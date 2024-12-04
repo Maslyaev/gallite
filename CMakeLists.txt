@@ -30,6 +30,7 @@ set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 # add_library(${PROJECT_NAME}) # src/gallite.cpp
 add_library(${PROJECT_NAME} src/gallite.cpp
+                            # src/deq/equation.cpp
 ) # 
 add_subdirectory("src")
 

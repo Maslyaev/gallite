@@ -1,7 +1,10 @@
+#pragma once
+
 #include <cstdlib>
 #include <Python.h>
 #include <stdexcept>
 #include <complex>
+#include <functional>
 
 #include <array/array.hpp>
 // #include <basisfunc/basis.hpp>
@@ -19,13 +22,24 @@ class FourierSeries : BasisFunction {
     //     :order{order}, dim{dim}{ // add domain definition?
     // }
 
-    void call(array::Array args){
+    T operator()(T args){
+
         // if (args.ndim > 1)
         // {
         //     throw std::runtime_error{"Only single dimensional arrays are implemented."}
         // }
-        // std::co
-        // return 
+        // return: function value at the arg. with type of std::complex (or real value of float?)
+        //  
+    }
+
+    void operator()(array::Array<T> args){
+
+        // if (args.ndim > 1)
+        // {
+        //     throw std::runtime_error{"Only single dimensional arrays are implemented."}
+        // }
+        // return: function value at the arg. with type of std::complex (or real value of float?)
+        //  
     }
 };
     

@@ -1,0 +1,151 @@
+#include <cstdlib>
+#include <functional>
+#include <stdexcept>
+#include <complex>
+#include <basisfunc/basis.cpp>
+
+// #include <array/array.hpp>
+// #include <basisfunc/basis.hpp>
+
+namespace gallite::basisfun{
+
+int factorial_straight(int n){ // Remove into some file for better code usability
+    // to-go method for low n (and factorials with high n are nonsensical anyways)
+    int res = 1;
+    for (int i = n; i > 0; i--){
+        res = res*i;
+    }
+    return res;
+}
+
+constexpr double PI = 3.14159265358979323846;
+// Add parent abstract class of basis functions
+
+// template <typename T> 
+// struct Heaviside{
+
+//     T operator()(T arg){
+//         if (arg < static_cast <T>(0)){
+//             return static_cast <T>(0);
+//         };
+//         else {
+//             return static_cast <T>(1);
+//         };
+
+//     T deriv(T arg){
+//         // assert, that the 
+//         return static_cast <T>(0);
+//     }
+//     }
+// }
+
+template <typename T> 
+T heaviside(T arg){
+    if (arg < static_cast <T>(0)){
+        return static_cast <T>(0);
+    }
+    else {
+        return static_cast <T>(1);
+    };
+}
+
+template <typename T>
+class CorrectedFourierSeries : BasisFunction {
+    int order;
+    // int n_points;
+    // int N_discont; // number of projected discontinuities 
+
+    std::vector<T> discont_loc;
+    std::vector<std::complex<T>> exp_comp;
+    std::vector<T> A_n;
+    std::vector<T> a_n;
+    std::vector<T> b_n;
+
+    std::function<std::complex<T>(T)> callable_form;
+
+    public:
+    CorrectedFourierSeries(int eq_order, std::vector<T>& grid, std::vector<T>& discont_idxs) 
+    : order{eq_order} //, discontinuities{discontinuities}
+    { // add domain definition?
+        int fourier_trunk_num = grid.size(); // Possibly, use higher number of terms: 2*grid.size() + 1
+        A_n.reserve(fourier_trunk_num); 
+        exp_comp.reserve(fourier_trunk_num);
+
+        a_n.reserve(this.eq_order + 1);
+        b_n.reserve(discont_idxs.size());
+
+        if(grid.front() != static_cast <T>(0) || grid.back() == static_cast <T>(0)){
+            throw std::invalid_argument{"Incorrect grid passed: it must begin with 0 and end in x_0 != 0."};
+        }
+
+        discont_loc.reserve(discont_idxs.size());
+        for (int & discont_idx : discont_idxs)
+            discont_loc.push_back(grid.at(discont_idx));
+
+        discont_loc.shrink_to_fit();
+
+        for (int grid_idx = 0; grid_idx < grid.size(); ++grid_idx)
+            exp_comp.push_back(static_cast <std::complex<T>> (1i * 2. * grid_idx * PI / grid.back()));
+    }
+
+    void set_parameters(std::vector<T>& A, std::vector<T>& a, std::vector<T>& b){
+        if (A.size() != A_n.size() || a.size() != a_n.size() || b.size() != b_n.size()){
+            throw std::invalid_argument{"Mismatching lengths of passed vectors with arguments"};
+        }
+        A_n = A;
+        a_n = a;
+        b_n = b;
+
+        callable_form = create_callable();        
+    }
+
+    std::function<std::complex<T>(T)> create_callable(){
+        return [this](T arg){ // Reference or object?
+                                std::complex<T> fourier_part = (static_cast <T> (0), static_cast <T> (0));
+                                for (int idx = 0; idx < this->A_n.size(); idx++)
+                                    fourier_part += this->A_n[idx] * std::exp(this->exp_comp[idx] * arg); 
+
+                                T polynomial_part = static_cast <T> (0);
+                                for (int idx = 0; idx < this->a_n.size(); idx++)
+                                    polynomial_part += this->a_n[idx] / static_cast <T> (factorial_straight(idx + 1)) *
+                                                       std::pow(arg, idx + 1);
+
+                                T discont_part = static_cast <T> (0);
+                                for (int idx = 0; idx < this->b_n.size(); idx++)
+                                    discont_part += b_n[idx] * std::pow((arg - this->discont_loc[idx]), order) / 
+                                                    static_cast <T> (factorial_straight(order)) *
+                                                    heaviside(arg - this->discont_loc[idx]);
+
+                                return fourier_part + polynomial_part + discont_part;
+                            };
+    }
+
+    std::complex<T> operator()(T arg){
+        return callable_form(arg);
+    }
+
+    array::Array<std::complex<T>> operator()(array::Array<T> arg){
+        return arg.apply(callable_form);
+    }
+
+    array::Array<std::complex<T>> grad(T arg){
+        std::vector result(A_n.size() + a_n.size() + b_n.size());
+        for (int idx = 0; idx < A_n.size(); idx++){
+
+        }
+    }
+
+    // array::Array<std::complex<T>> jacobian(array::Array<T> arg)
+
+    // void fit(array::Array<float> args){
+    //     // if (args.ndim > 1)
+    //     // {
+    //     //     throw std::runtime_error{"Only single dimensional arrays are implemented."}
+    //     // }
+    //     // std::co
+    //     // return 
+    // }
+
+};
+    
+} // namespace gallite::basisfun

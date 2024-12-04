@@ -3,9 +3,11 @@
 
 #include "numpy/arrayobject.h"
 
-// #include "numpy/arrayobject.h"
 
+namespace gallite::base{
 
-
-void test(){
+class PythonEquation{
+    
 }
+
+}   // namespace gallite::base

@@ -4,11 +4,12 @@
 
 set(BASE_SRC
     "src/gallite.cpp"
+    "src/deq/equation.cpp"
     )
 
-# set(BASIS_SRC
-#     "gallite/basisfunc/fourier.hpp"
-#     )
+set(BASIS_SRC
+    "gallite/basisfunc/fourier.hpp"
+    )
 
 set(SRC ${BASE_HDR} ${BASIS_HDR})
     #${LAYER_HDR})# ${MODEL_HDR} ${OPTIMIZER_HDR})
