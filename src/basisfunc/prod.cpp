@@ -58,13 +58,15 @@ array::Array<T> newton_opt(std::function<array::Array<T>(array::Array<T>)> func,
     }
     return pos;
 }
- 
-double newton_opt(std::function<array::Array<double>(array::Array<double>)> func, 
-                  std::function<array::Array<double>(array::Array<double>)> deriv, // Deriv shall be introduced as the vectorial
-                  int order, int root_ord, double eps = 1E-5){ // 10^(-5)
+
+template <typename T>
+double newton_opt(std::function<array::Array<T>(array::Array<T>)> func, 
+                  std::function<array::Array<T>(array::Array<T>)> deriv, // Deriv shall be introduced as the vectorial
+                  int order, int root_ord, T eps = 1E-5){ // 10^(-5)
+    // rework as intended
     // double pos = std::cos(PI * (4*root_ord - 1) / (4*order + 2));
-    array::Array<double> pos;
-    array::Array<double> prev_pos = pos + pos;//10000*eps;
+    array::Array<T> pos;
+    array::Array<T> prev_pos = pos + pos;//10000*eps;
     while(std::abs(prev_pos - pos) > eps){
         prev_pos = pos;
         pos = pos - func(pos)/deriv(pos);
@@ -94,7 +96,7 @@ class LegendrePoly {
     //add combnum table?: a bit more memory consumption for acceleration
 
     LegendrePoly(int order)
-    : order{order}
+    : order(order)
     {     
         int poly_terms_num = (int) std::floor(1.0 * order / 2.0); 
         alpha.reserve(poly_terms_num);
@@ -110,59 +112,50 @@ class LegendrePoly {
         }
 
         // std::function<double(double)> 
-        callable = [this](double x){double sum{0};
-                                    for (int cur_ord = 0; cur_ord < this->alpha.size(); cur_ord++)
-                                    {
-                                        sum += std::pow(-1, cur_ord) * this->alpha[cur_ord] *
-                                            std::pow(x, (this->order - 2*cur_ord));
-                                    }
-                                    return 1./std::pow(2., this->order) * sum;
-                                    };
+        callable = [this](T x){T sum{0};
+                               for (int cur_ord = 0; cur_ord < this->alpha.size(); cur_ord++)
+                               {
+                                   sum += std::pow(-1, cur_ord) * this->alpha[cur_ord] *
+                                       std::pow(x, (this->order - 2*cur_ord));
+                               }
+                               return 1./std::pow(2., this->order) * sum;
+                               };
 
         // std::function<double(double)> 
-        deriv_callable = [this](double x){double full_ord_poly = - x * this->callable(x);
-                                          double red_ord_poly = 0;
-                                          for (int cur_ord = 0; cur_ord < this->beta.size(); cur_ord++)
-                                          {
-                                              red_ord_poly += std::pow(-1, cur_ord) * this->beta[cur_ord] *
-                                                              std::pow(x, (this->order - 2*cur_ord));
-                                          }
-                                          red_ord_poly = 1./std::pow(2., this->order) * red_ord_poly;
-                                          return this->order / (1 - std::pow(x, 2)) * (red_ord_poly - full_ord_poly);
-                                          };
+        deriv_callable = [this](T x){T full_ord_poly = - x * this->callable(x);
+                                     T red_ord_poly = 0;
+                                     for (int cur_ord = 0; cur_ord < this->beta.size(); cur_ord++)
+                                     {
+                                         red_ord_poly += std::pow(-1, cur_ord) * this->beta[cur_ord] *
+                                                         std::pow(x, (this->order - 2*cur_ord));
+                                     }
+                                     red_ord_poly = 1./std::pow(2., this->order) * red_ord_poly;
+                                     return this->order / (1 - std::pow(x, 2)) * (red_ord_poly - full_ord_poly);
+                                     };
 
         roots = get_roots();
     }
 
-    array::Array<double> call(array::Array<double> inp){
+    array::Array<T> operator()(array::Array<T> inp){
         // Introduce call in Arrs of according types, applied to each element of the array 
         return inp.apply(callable);
     }
 
-    std::vector<double> get_roots(){
-        std::vector<double> _roots;
+    std::vector<T> get_roots(){
+        std::vector<T> _roots;
         _roots.reserve(order);
 
-        for (int root_idx = 1; root_idx <= order; root_idx++){
+        for (int root_idx = 1; root_idx <= order; root_idx++)
             _roots.push_back(newton_opt(callable, deriv_callable, order, root_idx));
-        }
+        
         return _roots;
     }
 };
 
-// array::Array<double> quad_points(std::vector<double> interval ){
-//     // implement Legendre polynomials ?
-//     return ;
-// }
-
-// array::Array<double> quad_points(array::Array<double> interval ){
-//     // implement Legendre polynomials ?
-//     return ;
-// }
-
-// double quad_int(){
-//     result = 0;
-// }
+std::vector<double> quad_points(std::vector<double> grid, int order){
+    LegendrePoly<double> polynomial{order};
+    return polynomial.roots;
+}
 
 template <typename T>
 double integrate(std::function<T(T)> func, array::Array<T> interval){

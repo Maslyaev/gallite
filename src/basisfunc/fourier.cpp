@@ -39,6 +39,10 @@ constexpr double PI = 3.14159265358979323846;
 //     }
 // }
 
+// class FourierDecomposer{
+//     int freq_number;
+// }
+
 template <typename T> 
 T heaviside(T arg){
     if (arg < static_cast <T>(0)){
@@ -65,7 +69,7 @@ class CorrectedFourierSeries : BasisFunction {
 
     public:
     CorrectedFourierSeries(int eq_order, std::vector<T>& grid, std::vector<T>& discont_idxs) 
-    : order{eq_order} //, discontinuities{discontinuities}
+    : order(eq_order) //, discontinuities{discontinuities}
     { // add domain definition?
         int fourier_trunk_num = grid.size(); // Possibly, use higher number of terms: 2*grid.size() + 1
         A_n.reserve(fourier_trunk_num); 
@@ -130,9 +134,15 @@ class CorrectedFourierSeries : BasisFunction {
 
     array::Array<std::complex<T>> grad(T arg){
         std::vector result(A_n.size() + a_n.size() + b_n.size());
-        for (int idx = 0; idx < A_n.size(); idx++){
+        for (int idx = 0; idx < A_n.size(); idx++)
+            result.push_back(std::exp(1i * exp_comp[idx] * arg));
+        
+        for (int idx = 0; idx < a_n.size(); idx++)
+            result.push_back(std::pow(arg, idx+1) / static_cast <T> (factorial_straight(idx+1)));
 
-        }
+        for (int idx = 0; idx < b_n.size(); idx++)
+            result.push_back(std::pow(arg - discont_loc[idx], order) / static_cast <T> (factorial_straight(order))) * 
+            heaviside(arg - discont_loc[idx]);
     }
 
     // array::Array<std::complex<T>> jacobian(array::Array<T> arg)
@@ -147,5 +157,9 @@ class CorrectedFourierSeries : BasisFunction {
     // }
 
 };
+
+// class CompositeCFSSolution{
+
+// }
     
 } // namespace gallite::basisfun

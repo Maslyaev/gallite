@@ -10,11 +10,9 @@
 // #include <basisfunc/basis.hpp>
 
 namespace gallite::basisfun{
-// Add parent abstract class of basis functions
-
 
 template <typename T>
-class LagrangePolynomial : BasisFunction {
+class LagrangePolynomial {
     int order;
     int dim;
     std::vector<T> coeffs_denom;
@@ -62,7 +60,7 @@ class LagrangePolynomial : BasisFunction {
         return callable_form(arg);
     }
 
-    array::Array<T> operator()(array::Array<T> arg){
+    array::Array<T> operator()(array::Array<double> arg){
         return arg.apply(callable_form);
     }
 }
