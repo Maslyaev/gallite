@@ -63,6 +63,6 @@ class LagrangePolynomial {
     array::Array<T> operator()(array::Array<double> arg){
         return arg.apply(callable_form);
     }
-}
+};
 
 }

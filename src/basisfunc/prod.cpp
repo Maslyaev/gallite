@@ -4,6 +4,7 @@
 #include <stdexcept>
 #include <functional>
 #include <complex>
+#include <numeric>
 
 #include <array/array.hpp>
 #include <basisfunc/basis.hpp>
@@ -85,24 +86,24 @@ int combnum(int n, int k){
 template <typename T>
 class LegendrePoly {
     int order;
-    std::vector<T> alpha; // Coefficients of the polynomials (undivided by 2^{-n})
-    std::vector<T> beta; // Coefficients of the polynomials of reduced order to calc derivs (undivided by 2^{-n})
+    array::Array<T> alpha; // Coefficients of the polynomials (undivided by 2^{-n})
+    array::Array<T> beta; // Coefficients of the polynomials of reduced order to calc derivs (undivided by 2^{-n})
 
     std::function<T(T)> callable; // Callable polynomial
     std::function<T(T)> deriv_callable; // Callable derivative of the polynomial
 
     public:
-    std::vector<T> roots;
+    array::Array<T> roots; // std::vector<T>
     //add combnum table?: a bit more memory consumption for acceleration
 
     LegendrePoly(int order)
     : order(order)
-    {     
+    {
         int poly_terms_num = (int) std::floor(1.0 * order / 2.0); 
-        alpha.reserve(poly_terms_num);
+        array::Array alpha{poly_terms_num};
 
-        int deriv_terms_num = (int) std::floor(1.0 * (order - 1) / 2.0); 
-        beta.reserve(deriv_terms_num);
+        int deriv_terms_num = (int) std::floor(1.0 * (order - 1) / 2.0);
+        array::Array alpha{deriv_terms_num};        
 
         double c = alpha[0];
         for(int cur_ord = 0; cur_ord < poly_terms_num; cur_ord++){
@@ -141,8 +142,9 @@ class LegendrePoly {
         return inp.apply(callable);
     }
 
-    std::vector<T> get_roots(){
-        std::vector<T> _roots;
+    array::Array<T> get_roots(){ // std::vector<T>
+        array::Array<T> _roots;
+        std::vector<T> res;
         _roots.reserve(order);
 
         for (int root_idx = 1; root_idx <= order; root_idx++)
@@ -150,19 +152,24 @@ class LegendrePoly {
         
         return _roots;
     }
+
+    array::Array<T> quadrature_coeff(){
+        return 2./((1 - roots.power(2))*roots.apply(deriv_callable).power(2))
+    }
 };
 
-std::vector<double> quad_points(std::vector<double> grid, int order){
-    LegendrePoly<double> polynomial{order};
-    return polynomial.roots;
+
+template <typename T>
+T glquad(std::function<T(T)> func, array::Array<T> interval, LegendrePoly<T> polynomial){
+    // insert procedure of calculating quad coeffs by the interval
+    return (polynomial.roots.apply(func) * polynomial.quadrature_coeff).sum();
 }
 
 template <typename T>
-double integrate(std::function<T(T)> func, array::Array<T> interval){
-    array::Array<T> quadrature_coeffs{}; // insert procedure of calculating quad coeffs by the interval
-    
-    return interval.apply(func) * quadrature_coeffs;
+T gldotprod(std::function<T(T)> a, std::function<T(T)> b, LegendrePoly<T> polynomial){
+    return (polynomial.roots.apply(a) * polynomial.roots.apply(b) * polynomial.quadrature_coeff).sum();
 }
+
 
 // template <typename T>
 // double dotprod(BasisFunction a, BasisFunction b){

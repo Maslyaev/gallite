@@ -41,7 +41,60 @@ constexpr double PI = 3.14159265358979323846;
 
 // class FourierDecomposer{
 //     int freq_number;
+    
 // }
+
+template <typename T>
+array::Array<std::complex<T>> fft(array::Array<T> f, int n_freq, int s = 1){
+    //simple fft implementation, improve by bitwise permutation addition, validate with 
+    if(n_freq == 1)
+    {
+        array::Array<T> res{1};
+        res.full(f[0]);
+        return res;         
+    }
+    else
+    {
+        int n_freq_half = static_cast <int> (std::floor(n_freq/2.));
+        array::Array<T> res{0};
+        res.append(fft(f[std::tuple(0, n_freq_half, 2*s)], n_freq_half, 2*s));
+        res.append(fft(f[std::tuple(s, n_freq_half, 2*s)], n_freq_half, 2*s));
+        for (int k = 0; k < n_freq_half - 1; k++)
+        {
+            T p = f[k];
+            std::complex<T> q = std::exp(-2.*PI*i1 / N * k) * res[k+n_freq_half];
+            res[k] = q + p;
+            res[k + n_freq_half] = p - q;
+            return res; 
+        }
+    }
+}
+
+template <typename T>
+array::Array<std::complex<T>> ifft(array::Array<std::complex<T>> f, int n_freq, int s){
+    //simple ifft implementation, improve by bitwise permutation addition, validate with 
+    if(n_freq == 1)
+    {
+        array::Array<std::complex<T>> res{1};
+        res.full(f[0]);
+        return res;         
+    }
+    else
+    {
+        int n_freq_half = static_cast <int> (std::floor(n_freq/2.));
+        array::Array<std::complex<T>> res{0};
+        res.append(fft(f[std::tuple(0, n_freq_half, 2*s)], n_freq_half, 2*s));
+        res.append(fft(f[std::tuple(s, n_freq_half, 2*s)], n_freq_half, 2*s));
+        for (int k = 0; k < n_freq_half - 1; k++)
+        {
+            T p = f[k];
+            std::complex<T> q = 1./N * std::exp(2.*PI*i1 / N * k) * res[k+n_freq_half];
+            res[k] = q + p;
+            res[k + n_freq_half] = p - q;
+            return res; 
+        }
+    }
+}
 
 template <typename T> 
 T heaviside(T arg){
@@ -155,7 +208,6 @@ class CorrectedFourierSeries : BasisFunction {
     //     // std::co
     //     // return 
     // }
-
 };
 
 // class CompositeCFSSolution{
