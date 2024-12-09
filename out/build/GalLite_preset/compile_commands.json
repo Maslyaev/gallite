@@ -1,0 +1,7 @@
+[
+{
+  "directory": "/home/mikemaslyaev/Documents/Gallite/out/build/GalLite_preset",
+  "command": "/usr/bin/c++ -DGalLite_EXPORTS -I/home/mikemaslyaev/Documents/Gallite/src -I/home/mikemaslyaev/Documents/Gallite/include -I/usr/include/python3.10 -I/home/mikemaslyaev/.local/lib/python3.10/site-packages/numpy/core/include -g -fPIC -std=gnu++17 -o CMakeFiles/GalLite.dir/src/gallite.cpp.o -c /home/mikemaslyaev/Documents/Gallite/src/gallite.cpp",
+  "file": "/home/mikemaslyaev/Documents/Gallite/src/gallite.cpp"
+}
+]
