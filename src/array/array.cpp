@@ -1,13 +1,52 @@
 #include <cstdlib>
 #include <cstddef>
 #include <stdexcept>
+
 #include <initializer_list>
 #include <vector>
+#include <tuple>
 #include <functional>
 #include <numeric>
 
 namespace gallite::array
 {
+
+template <int size>
+struct Index
+{
+    std::vector<int> internal_indexing; 
+
+    Index(int idx)
+    {
+
+    }
+
+    Index(int idx_1, int idx_2)
+    {
+
+    }
+
+    Index(std::tuple<int, int, int> idx)
+    {
+
+    }
+
+    Index(std::tuple<int, int, int> idx_1, int idx_2)
+    {
+
+    }
+
+    Index(int idx_1, std::tuple<int, int, int> idx_2)
+    {
+
+    }
+
+    Index(int idx_1, std::tuple<int, int, int> idx_2)
+    {
+
+    }
+};
+
 
 template <typename T> 
 Array<T> operator+ (T a, Array<T>& b){
@@ -45,54 +84,66 @@ class Array{
     int _size;
 
     public:
-
-    class iterator : public std::iterator{
-                                          std::forward_iterator_tag,
-                                          // implement iterator
-                                         }
-
-    int dim = 1;
+    int ndim;
     std::vector<int> shape;
     std::vector<T> vals; // Rewrite as array or even as a dynamical array (154)?
+    
+    using iterator = T*;
+    iterator begin() {return vals.data();}
+    iterator end() {return vals.data() + vals.size()}
+
+    using const_interator = T const*;
+    const_iterator begin() const {return vals.data();}
+    const_iterator end() const {return vals.data() + vals.size()}
 
     Array(std::vector<int> shape) : shape(shape)
     {
-        if (shape.size() != 1){
-            throw std::runtime_error('Expected a single integer for an array size.')
-        }
+        ndim = shape.size();
         _size = std::reduce(shape.begin(), shape.end());
-        vals = {};
+        vals.reserve(_size);
     }
 
     int size(){
         return _size;
     }
 
-    void from_zeros(){
-        vals = std::vector<T>(_size, static_cast <T> (0));
+    int get_flat_idx(std::tuple<int> idx)
+    {
+        int flat_idx = idx.get(0);
+        if (flat_idx >= this->size())
+            throw std::runtime_error("Accessing element out of allocated range.");
+        return flat_idx;
     }
 
-    void from_ones(){
-        vals = std::vector<T>(_size, static_cast <T> (1));
+    int get_flat_idx(std::tuple<int, int> idx)
+    {
+        if (idx.get(0) >= this->shape[0])
+            throw std::runtime_error("Accessing element out of allocated range.");        
+        
+        if (idx.get(1) >= this->shape[1])
+            throw std::runtime_error("Accessing element out of allocated range.");        
+        int flat_idx = idx.get(1) + idx.get(0) * this->shape[0];
+        return flat_idx;
     }
+
+    // Possibly, implement higher order array elements
 
     void full(T fill_value){
         vals = std::vector<T>(_size, fill_value);
     }
 
-    void from_initializer(std::initializer_list<T> input){
-        // Add initialization of vector of vals
-    }
-
     void from_vector(std::vector<double>& input){
-        if (input.size() != this.size()){
+        if (input.shape != this.shape) // input.size() != this.size() || 
             throw std::runtime_error("Mismatching shape of the array");
-        }
         vals = input;
     }
 
     std::vector<T> to_vector(){
         return vals;
+    }
+
+    void swap(int first, int second, int axis = 0){
+        std::swap(vals.begin() + first, vals.begin() + second)
     }
 
     T sum(){
@@ -247,50 +298,6 @@ class Array{
         vals.insert(vals.end(), arg.begin(), arg.end());
     }
 
-    
-};
-
-template <typename T> 
-struct Array{ // Edit naming
-    std::size_t dsize;
-    int _size;
-
-    public:
-
-    int dim = 2;
-    std::vector<int> shape;
-    std::vector<std::vector<T>> vals;
-
-    Array(std::tuple<int, int> shape) : shape(shape)
-    {
-        if (shape.size() != 2){
-            throw std::runtime_error('2D-array shall be initialized by num of rows and columns')
-        }
-        int size = std::reduce(shape.begin(), shape.end());
-    }
-
-    void from_zeros(){
-        std::vector<std::vector<T>> vals(shape[0], std::vector<T>(shape[1], static_cast <T> (0)));
-    }
-
-    void from_ones(){
-        std::vector<std::vector<T>> vals(shape[0], std::vector<T>(shape[1], static_cast <T> (1)));
-    }
-
-    void full(T fill_value){
-        std::vector<std::vector<T>> vals(shape[0], std::vector<T>(shape[1], fill_value));
-    }
-
-    void from_initializer(std::initializer_list<std::initializer_list<T>> input){
-        // Add initialization of vector of vals
-    }
-
-    vold from_vector(std::vector<std::vector<T>> input){
-        if (input.size() != size)
-            throw std::runtime_error("Mismatching shape of the array");
-        vals = input;
-    }
-
     Array<T> mmprod(Array<T> arg){
         // To improve the performance over the naive approach e.g. Winogradow
         if (arg.shape.size != 2)
@@ -319,6 +326,58 @@ struct Array{ // Edit naming
         }
         return result;
     }
+    
+};
+
+template <typename T> 
+struct Array{ // Edit naming 
+    std::size_t dsize;
+    int _size;
+
+    public:
+
+    int dim = 2;
+    std::vector<int> shape;
+    std::vector<std::vector<T>> vals;
+
+    Array(std::tuple<int, int> shape) : shape(shape)
+    {
+        if (shape.size() != 2){
+            throw std::runtime_error('2D-array shall be initialized by num of rows and columns')
+        }
+        int size = std::reduce(shape.begin(), shape.end());
+        std::vector<std::vector<T>> vals(size);
+    }
+
+    void push_back(T value){
+        // check allocated array size vs current size
+        vals.push_back(value);
+    }
+
+    void from_zeros(){
+        // std::vector<std::vector<T>> vals(shape[0], std::vector<T>(shape[1], static_cast <T> (0)));
+        std::fill(vals.begin(), vals.end(), 0);
+    }
+
+    void from_ones(){
+        std::fill(vals.begin(), vals.end(), 1);
+    }
+
+    void full(T fill_value){
+        std::fill(vals.begin(), vals.end(), fill_value);
+    }
+
+    void from_initializer(std::initializer_list<std::initializer_list<T>> input){
+        // Add initialization of vector of vals
+    }
+
+    vold from_vector(std::vector<std::vector<T>> input){
+        if (input.size() != size)
+            throw std::runtime_error("Mismatching shape of the array");
+        vals = input;
+    }
+
+
 
     Array<T> mvprod(Array<T> arg){
         Array<T> result{shape}

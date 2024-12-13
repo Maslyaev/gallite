@@ -7,7 +7,7 @@
 // #include <array/array.hpp>
 // #include <basisfunc/basis.hpp>
 
-namespace gallite::basisfun{
+namespace gallite::basisfunc{
 
 int factorial_straight(int n){ // Remove into some file for better code usability
     // to-go method for low n (and factorials with high n are nonsensical anyways)
@@ -109,10 +109,8 @@ T heaviside(T arg){
 template <typename T>
 class CorrectedFourierSeries : BasisFunction {
     int order;
-    // int n_points;
-    // int N_discont; // number of projected discontinuities 
 
-    std::vector<T> discont_loc;
+    std::vector<T> discont_loc; // projected discontinuities location 
     std::vector<std::complex<T>> exp_comp;
     std::vector<T> A_n;
     std::vector<T> a_n;
@@ -186,32 +184,53 @@ class CorrectedFourierSeries : BasisFunction {
     }
 
     array::Array<std::complex<T>> grad(T arg){
-        std::vector result(A_n.size() + a_n.size() + b_n.size());
+        std::vector<T> res_vec;
+        res_vec.reserve(A_n.size() + a_n.size() + b_n.size());
         for (int idx = 0; idx < A_n.size(); idx++)
-            result.push_back(std::exp(1i * exp_comp[idx] * arg));
+            res_vec.push_back(std::exp(1i * exp_comp[idx] * arg));
         
         for (int idx = 0; idx < a_n.size(); idx++)
-            result.push_back(std::pow(arg, idx+1) / static_cast <T> (factorial_straight(idx+1)));
+            res_vec.push_back(std::pow(arg, idx+1) / static_cast <T> (factorial_straight(idx+1)));
 
         for (int idx = 0; idx < b_n.size(); idx++)
-            result.push_back(std::pow(arg - discont_loc[idx], order) / static_cast <T> (factorial_straight(order))) * 
+            res_vec.push_back(std::pow(arg - discont_loc[idx], order) / static_cast <T> (factorial_straight(order))) * 
             heaviside(arg - discont_loc[idx]);
+
+        array::Array result(res_vec.size());
+        result.from_vector(res_vec);
+        return result;
     }
 
-    // array::Array<std::complex<T>> jacobian(array::Array<T> arg)
+    // template <> // implement template 
+    array::Array<std::function<std::complex<T>(std::complex<T>)>> pgrad(T arg, bool full = false)
+    {
+        std::vector<std::complex<T>> res_vec();
+        int grad_size = A_n.size();
+        if (! full)
+            grad_size += a_n.size() + b_n.size();
 
-    // void fit(array::Array<float> args){
-    //     // if (args.ndim > 1)
-    //     // {
-    //     //     throw std::runtime_error{"Only single dimensional arrays are implemented."}
-    //     // }
-    //     // std::co
-    //     // return 
-    // }
+        res_vec.reserve(grad_size);
+        // loop over param idxes
+        for (int param_idx = 0; param_idx < grad_size; param_idx++) 
+        {
+            if (param_idx < A_n.size())
+                res_vec.push_back(std::exp(this->exp_comp[idx] * arg));
+            else if (param_idx < A_n.size() + a_n.size())
+                res_vec.push_back(std::pow(arg, param_idx - A_n.size() + 1) / 
+                                  static_cast <T> (factorial_straight(param_idx - A_n.size() + 1)));
+            else
+                res_vec.push_back(std::pow((arg - this->discont_loc[param_idx - A_n.size()]), order) / 
+                                  static_cast <T> (factorial_straight(order)) *
+                                  heaviside(arg - this->discont_loc[param_idx - A_n.size()]));
+
+        }
+        res_vec.shrink_to_fit();
+        return res_vec;
+    }
 };
 
 // class CompositeCFSSolution{
 
 // }
     
-} // namespace gallite::basisfun
+} // namespace gallite::basisfunc
