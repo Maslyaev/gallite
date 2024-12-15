@@ -8,6 +8,7 @@
 
 #include <array/array.hpp>
 #include <basisfunc/basis.hpp>
+#include <array/linalig.cpp>
 
 namespace gallite::basisfun{
 
@@ -33,55 +34,11 @@ int factorial_straight(int n){
     return res;
 }
 
-
-double newton_opt(std::function<double(double)> func, 
-                  std::function<double(double)> deriv,
-                  int order, int root_ord, double eps = 1E-5){ // 10^(-5)
-    double pos = std::cos(PI * (4*root_ord - 1) / (4*order + 2));
-    double prev_pos = pos + 10000 * eps;
-    while(std::abs(prev_pos - pos) > eps){
-        prev_pos = pos;
-        pos = pos - func(pos)/deriv(pos);
-    }
-    return pos;
-}
-
-template <typename T>
-array::Array<T> newton_opt(std::function<array::Array<T>(array::Array<T>)> func, 
-                           std::function<array::Array<T>(array::Array<T>)> deriv, // Deriv shall be introduced as the vectorial
-                           int order, int root_ord, T eps = 1E-5){ // 10^(-5)
-    // double pos = std::cos(PI * (4*root_ord - 1) / (4*order + 2));
-    array::Array<T> pos;
-    array::Array<T> prev_pos = pos + static_cast<T>(10000 * eps);
-    while(std::abs(prev_pos - pos) > eps){
-        prev_pos = pos;
-        pos = pos - func(pos)/deriv(pos);
-    }
-    return pos;
-}
-
-template <typename T>
-double newton_opt(std::function<array::Array<T>(array::Array<T>)> func, 
-                  std::function<array::Array<T>(array::Array<T>)> deriv, // Deriv shall be introduced as the vectorial
-                  int order, int root_ord, T eps = 1E-5){ // 10^(-5)
-    // rework as intended
-    // double pos = std::cos(PI * (4*root_ord - 1) / (4*order + 2));
-    array::Array<T> pos;
-    array::Array<T> prev_pos = pos + pos;//10000*eps;
-    while(std::abs(prev_pos - pos) > eps){
-        prev_pos = pos;
-        pos = pos - func(pos)/deriv(pos);
-    }
-    return pos;
-}
-
-
 int combnum(int n, int k){
     double combs = 1.0 * factorial_straight(n) /
                    (factorial_straight(k) * factorial_straight(n-k));
     return  static_cast <int> (std::round(combs));
 }
-
 
 template <typename T>
 class LegendrePoly {

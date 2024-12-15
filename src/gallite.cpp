@@ -7,7 +7,11 @@
 namespace gallite::base{
 
 class PythonEquation{
-    
-}
+    int order
+
+    public:
+    PythonEquation()
+
+};
 
 }   // namespace gallite::base

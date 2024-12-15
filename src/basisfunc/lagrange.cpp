@@ -1,14 +1,10 @@
-#pragma once
-
+// #pragma once
 #include <cstdlib>
-// #include <Python.h>
 #include <stdexcept>
 #include <complex>
 #include <functional>
 
 #include <array/array.hpp>
-// #include <basisfunc/basis.hpp>
-
 namespace gallite::basisfun{
 
 template <typename T>
