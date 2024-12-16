@@ -11,7 +11,7 @@ namespace gallite::basisfunc{
 
 int factorial_straight(int n){ // Remove into some file for better code usability
     // to-go method for low n (and factorials with high n are nonsensical anyways)
-    int res = 1;
+    int res = 1; 
     for (int i = n; i > 0; i--){
         res = res*i;
     }
@@ -20,29 +20,6 @@ int factorial_straight(int n){ // Remove into some file for better code usabilit
 
 constexpr double PI = 3.14159265358979323846;
 // Add parent abstract class of basis functions
-
-// template <typename T> 
-// struct Heaviside{
-
-//     T operator()(T arg){
-//         if (arg < static_cast <T>(0)){
-//             return static_cast <T>(0);
-//         };
-//         else {
-//             return static_cast <T>(1);
-//         };
-
-//     T deriv(T arg){
-//         // assert, that the 
-//         return static_cast <T>(0);
-//     }
-//     }
-// }
-
-// class FourierDecomposer{
-//     int freq_number;
-    
-// }
 
 template <typename T>
 array::Array<std::complex<T>> fft(array::Array<T> f, int n_freq, int s = 1){
@@ -112,6 +89,8 @@ class CorrectedFourierSeries : BasisFunction {
 
     std::vector<T> discont_loc; // projected discontinuities location 
     std::vector<std::complex<T>> exp_comp;
+
+    std::vector<std::function<T(T)>> basis_multipliers;
     std::vector<T> A_n;
     std::vector<T> a_n;
     std::vector<T> b_n;
@@ -119,11 +98,12 @@ class CorrectedFourierSeries : BasisFunction {
     std::function<std::complex<T>(T)> callable_form;
 
     public:
-    CorrectedFourierSeries(int eq_order, std::vector<T>& grid, std::vector<T>& discont_idxs) 
-    : order(eq_order) //, discontinuities{discontinuities}
+    CorrectedFourierSeries(int eq_order, std::vector<T>& grid, std::vector<T>& discont_idxs,
+                           std::vector<std::function<std::complex<T>(std::complex<T>)>> multiplers = {})
+    : order(eq_order), basis_multipliers(multiplers) //, discontinuities{discontinuities}
     { // add domain definition?
         int fourier_trunk_num = grid.size(); // Possibly, use higher number of terms: 2*grid.size() + 1
-        A_n.reserve(fourier_trunk_num); 
+        A_n.reserve(fourier_trunk_num);
         exp_comp.reserve(fourier_trunk_num);
 
         a_n.reserve(this.eq_order + 1);
@@ -173,6 +153,17 @@ class CorrectedFourierSeries : BasisFunction {
 
                                 return fourier_part + polynomial_part + discont_part;
                             };
+    }
+
+    std::complex<T> get_multipliers(std::complex<T> arg, int idx){
+        if (basis_multipliers.empty())
+        {
+            return std.complex(static_cast <T> (1), static_cast <T> (0));
+        }
+        else
+        {
+            return basis_multipliers[idx](arg);
+        }
     }
 
     std::complex<T> operator()(T arg){
@@ -227,10 +218,46 @@ class CorrectedFourierSeries : BasisFunction {
         res_vec.shrink_to_fit();
         return res_vec;
     }
+
+    def operator+(CorrectedFourierSeries<T>& other){
+        if (this->basis_multipliers.size() == other.basis_multipliers.size())
+        {
+            if (this->basis_multipliers.empty())
+                std::vector<functional<std::complex>> coeff_mult = {};
+            else
+            {
+                int size = this->basis_multipliers.size();
+                std::vector<functional<std::complex<T>(std::complex<T>)>> coeff_mult;
+                coeff_mult.reserve(size);
+                for (int idx = 0; idx < size; idx++)
+                {
+                    auto func = [this_c = this->coeff_mult[idx], arg_c = other->coeff_mult[idx]](std::complex<T> arg)
+                    {
+                        return this_c(arg) + other_c(arg);  
+                    }
+                    coeff_mult.push_back(func);
+                }
+            }
+        }
+        else if (this->basis_multipliers.empty())
+        {
+
+        }
+        else if (other.basis_multipliers.empty())
+        {
+
+        }
+        else
+        {
+            throw std::runtime_error('Two funcs, represented by corrected Fourier series have different num of basis func.');
+        }
+
+        CorrectedFourierSeries<T> result{};
+
+
+    }
+
 };
 
-// class CompositeCFSSolution{
-
-// }
     
 } // namespace gallite::basisfunc

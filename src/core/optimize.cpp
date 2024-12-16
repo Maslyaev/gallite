@@ -23,11 +23,11 @@ struct InitPosGenerator{
 
 
 struct LegendrePolyInitPos : InitPosGenerator<double>{
-    using output_type = double;
+    // using output_type = double;
     int dim = 1;
 
-    output_type call(int root_ord, int order){
-        return static_cast <output_type> (std::cos(PI * (4*root_ord - 1) / (4*order + 2)));
+    double call(int root_ord, int order){
+        return static_cast <double> (std::cos(PI * (4*root_ord - 1) / (4*order + 2)));
     }
 };
 
@@ -37,7 +37,7 @@ double newton_opt(std::function<double(double)> func,
                   InitPosGenerator<double> initial_pos,
                   int order, int root_ord, 
                   double eps = 1E-5, int argdim = 1){
-    initial_pos.output_type pos = initial_pos.call();
+    double pos = initial_pos.call(root_ord, order);
     double prev_pos = pos + 10000 * eps;
 
     while(std::abs(prev_pos - pos) > eps){
@@ -57,6 +57,7 @@ double newton_opt(std::function<array::Array<T>(array::Array<T>)> func,
     // rework as intended
     // double pos = std::cos(PI * (4*root_ord - 1) / (4*order + 2));
     array::Array<T> pos{arg_dim};
+    
 
     array::Array<T> prev_pos = (1 + eps) * pos;
     while(std::abs(prev_pos - pos) > eps){

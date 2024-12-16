@@ -11,42 +11,43 @@
 namespace gallite::array
 {
 
-template <int size>
-struct Index
-{
-    std::vector<int> internal_indexing; 
+// template <int size>
+// struct Index
+// {
+//     std::vector<int> internal_indexing; 
 
-    Index(int idx)
-    {
+//     Index(int idx)
+//     {
 
-    }
+//     }
 
-    Index(int idx_1, int idx_2)
-    {
+//     Index(int idx_1, int idx_2)
+//     {
 
-    }
+//     }
 
-    Index(std::tuple<int, int, int> idx)
-    {
+//     Index(std::tuple<int, int, int> idx)
+//     {
 
-    }
+//     }
 
-    Index(std::tuple<int, int, int> idx_1, int idx_2)
-    {
+//     Index(std::tuple<int, int, int> idx_1, int idx_2)
+//     {
 
-    }
+//     }
 
-    Index(int idx_1, std::tuple<int, int, int> idx_2)
-    {
+//     Index(int idx_1, std::tuple<int, int, int> idx_2)
+//     {
 
-    }
+//     }
 
-    Index(int idx_1, std::tuple<int, int, int> idx_2)
-    {
+//     Index(int idx_1, std::tuple<int, int, int> idx_2)
+//     {
 
-    }
-};
+//     }
+// };
 
+// Play with references vs. objects
 
 template <typename T> 
 Array<T> operator+ (T a, Array<T>& b){
@@ -153,7 +154,7 @@ class Array{
     Array<T> apply(std::function<T(T)> func){
         // Apply function, passed as **func**, to all elements of the array.
         // Rewrite to transform for better map-reduce matching
-        Array result{shape};
+        Array<T> result{shape};
         result.from_vector(vals);
 
         for (int idx = 0; idx < shape[0]; idx++)
