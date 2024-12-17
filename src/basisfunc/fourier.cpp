@@ -2,14 +2,14 @@
 #include <functional>
 #include <stdexcept>
 #include <complex>
-#include <basisfunc/basis.cpp>
+// #include 
 
-// #include <array/array.hpp>
-// #include <basisfunc/basis.hpp>
+#include <array/array.hpp>
+#include <basisfunc/basis.hpp>
 
-namespace gallite::basisfunc{
+namespace gallite::fourier{
 
-int factorial_straight(int n){ // Remove into some file for better code usability
+int factorial_straight(int n){ // Remove into some file for better code usability?
     // to-go method for low n (and factorials with high n are nonsensical anyways)
     int res = 1; 
     for (int i = n; i > 0; i--){
@@ -28,7 +28,7 @@ array::Array<std::complex<T>> fft(array::Array<T> f, int n_freq, int s = 1){
     {
         array::Array<T> res{1};
         res.full(f[0]);
-        return res;         
+        return res;
     }
     else
     {
@@ -68,94 +68,152 @@ array::Array<std::complex<T>> ifft(array::Array<std::complex<T>> f, int n_freq, 
             std::complex<T> q = 1./N * std::exp(2.*PI*i1 / N * k) * res[k+n_freq_half];
             res[k] = q + p;
             res[k + n_freq_half] = p - q;
-            return res; 
+            return res;
         }
     }
 }
 
-template <typename T> 
-T heaviside(T arg){
-    if (arg < static_cast <T>(0)){
-        return static_cast <T>(0);
-    }
-    else {
-        return static_cast <T>(1);
-    };
-}
 
-template <typename T>
-class CorrectedFourierSeries : BasisFunction {
+
+template <typename T>   // Validate T or std::complex<T> usage
+class CorrectedFourierSeries { // : basisfunc::BasisFunction
     int order;
 
-    std::vector<T> discont_loc; // projected discontinuities location 
-    std::vector<std::complex<T>> exp_comp;
+    std::vector<basisfunc::Harmonic<T>> harmonic_terms; // why there is an issue?
+    std::vector<std::complex<T>> A_n;
 
-    std::vector<std::function<T(T)>> basis_multipliers;
-    std::vector<T> A_n;
-    std::vector<T> a_n;
-    std::vector<T> b_n;
+    std::vector<basisfunc::Monomial<T>> polynomial_terms;
+    std::vector<std::complex<T>> a_n;
+
+    std::vector<basisfunc::Monomial<T>> heaviside_terms;
+    std::vector<T> discont_loc; // projected discontinuities location 
+    std::vector<std::complex<T>> b_n;
 
     std::function<std::complex<T>(T)> callable_form;
 
     public:
-    CorrectedFourierSeries(int eq_order, std::vector<T>& grid, std::vector<T>& discont_idxs,
-                           std::vector<std::function<std::complex<T>(std::complex<T>)>> multiplers = {})
-    : order(eq_order), basis_multipliers(multiplers) //, discontinuities{discontinuities}
-    { // add domain definition?
-        int fourier_trunk_num = grid.size(); // Possibly, use higher number of terms: 2*grid.size() + 1
-        A_n.reserve(fourier_trunk_num);
-        exp_comp.reserve(fourier_trunk_num);
+    CorrectedFourierSeries(int order, std::vector<T>& grid, std::vector<T>& discont_idxs,
+                           int fourier_trunk_num = 0, 
+                           std::vector<basisfunc::Harmonic<T>> harmonic_comp = {}, 
+                           std::vector<basisfunc::Monomial<T>> polynomial_comp = {}, 
+                           std::vector<basisfunc::Monomial<T>> heaviside_comp = {}, 
+                           ) //, 
+                        //    std::vector<std::function<T(T)>> intrinsic_coeffs = {})
+                        //    std::vector<std::function<std::complex<T>(std::complex<T>)>> multiplers = {},
+                        //    std::vector<std::function<std::complex<T>(std::complex<T>)>> basis_func = {})
+    : order(order)
+    {
+        if (fourier_trunk_num == 0)
+            fourier_trunk_num = grid.size(); // Possibly, use higher number of terms: 2*grid.size() + 1
 
-        a_n.reserve(this.eq_order + 1);
-        b_n.reserve(discont_idxs.size());
+        // if (not intrinsic_coeffs.empty() &&
+        //     intrinsic_coeffs.size() != fourier_trunk_num + this.eq_order + 1 + discont_idxs.size())
+        //     throw std::invalid_argument('Incorrect number of coefficients passed.');
 
         if(grid.front() != static_cast <T>(0) || grid.back() == static_cast <T>(0)){
             throw std::invalid_argument{"Incorrect grid passed: it must begin with 0 and end in x_0 != 0."};
         }
 
-        discont_loc.reserve(discont_idxs.size());
-        for (int & discont_idx : discont_idxs)
-            discont_loc.push_back(grid.at(discont_idx));
-
-        discont_loc.shrink_to_fit();
-
-        for (int grid_idx = 0; grid_idx < grid.size(); ++grid_idx)
-            exp_comp.push_back(static_cast <std::complex<T>> (1i * 2. * grid_idx * PI / grid.back()));
-    }
-
-    void set_parameters(std::vector<T>& A, std::vector<T>& a, std::vector<T>& b){
-        if (A.size() != A_n.size() || a.size() != a_n.size() || b.size() != b_n.size()){
-            throw std::invalid_argument{"Mismatching lengths of passed vectors with arguments"};
+        A_n.reserve(fourier_trunk_num);
+        if (harmonic_comp.empty()){
+            harmonic_terms.reserve(fourier_trunk_num);
+            for (int idx = 0; idx < fourier_trunk_num; idx++)
+            {
+                std::function<T(T)> harmonic_callable = [=](T arg){return 1.};
+                // if (intrinsic_coeffs.empty())
+                    // harmonic_callable = [=](T arg){return 1.};
+                // else
+                //     harmonic_callable = intrinsic_coeffs[idx];
+                harmonic_terms.push_back(basisfunc::Harmonic<T>(1.* idx / grid.back(), harmonic_callable));
+            }
+            harmonic_terms.shrink_to_fit();
         }
-        A_n = A;
-        a_n = a;
-        b_n = b;
+        else
+        {
+            if (harmonic_comp.size() != fourier_trunk_num)
+                throw std::invalid_argument('Mismatching series length and a number of passed harmonics');
+            harmonic_terms = harmonic_comp;
+        }
 
-        callable_form = create_callable();        
+        a_n.reserve(this.eq_order + 1);
+        if (polynomial_comp.empty()){
+            polynomial_terms.reserve(this.eq_order + 1);
+            for (int idx = 0; idx < this.eq_order + 1; idx++)
+            {
+                std::function<T(T)> polynomial_callable = [=](T arg){return static_cast <T> (factorial_straight(idx + 1))};
+                // if (intrinsic_coeffs.empty())
+                //     polynomial_callable = [=](T arg){return static_cast <T> (factorial_straight(idx + 1))};
+                // else
+                //     polynomial_callable = intrinsic_coeffs[idx + fourier_trunk_num];
+                polynomial_terms.push_back(basisfunc::Monomial<T>(idx + 1, polynomial_callable));
+            }
+            polynomial_terms.shrink_to_fit();
+        }
+        else
+        {
+            if (polynomial_comp.size() != this.eq_order + 1)
+                throw std::invalid_argument('Mismatching series length and a number of passed polynomials');
+            polynomial_terms = polynomial_comp;            
+        }
+        
+        b_n.reserve(discont_idxs.size());
+        heaviside_terms.reserve(discont_idxs.size());
+        discont_loc.reserve(discont_idxs.size());
+
+        if (heaviside_comp.empty())
+        {
+            for (int idx = 0; idx < discont_idxs.size(); idx++)
+            {
+                T loc = discont_loc[discont_idxs[idx]];
+                std::function<T(T)> on_arg = [loc](T arg){return arg - loc};
+                std::function<T(T)> heaviside_callable = [=](T arg){return static_cast <T> (factorial_straight(order)) *
+                                                                    basisfunc::heaviside(arg - loc)};
+                // if (intrinsic_coeffs.empty())
+                //     heaviside_callable = [=](T arg){return static_cast <T> (factorial_straight(order)) *
+                //                                            basisfunc::heaviside(arg - loc)};
+                // else
+                //     heaviside_callable = intrinsic_coeffs[idx + fourier_trunk_num + this.eq_order + 1];
+                heaviside_terms.push_back(basisfunc::Monomial<T>(idx + 1, heaviside_callable, on_arg));
+            }
+            heaviside_terms.shrink_to_fit();
+            discont_loc.shrink_to_fit();
+        }
+        else
+        {
+            if (heaviside_comp.size() != discont_idxs.size())
+                throw std::invalid_argument('Mismatching series length and a number of passed harmonics');
+            heaviside_terms = heaviside_comp;
+        }
     }
 
-    std::function<std::complex<T>(T)> create_callable(){
-        return [this](T arg){ // Reference or object?
+    std::function<std::complex<T>(T)> create_callable() const 
+    {
+        return [this](T arg){
                                 std::complex<T> fourier_part = (static_cast <T> (0), static_cast <T> (0));
                                 for (int idx = 0; idx < this->A_n.size(); idx++)
-                                    fourier_part += this->A_n[idx] * std::exp(this->exp_comp[idx] * arg); 
+                                    fourier_part += this->A_n[idx] * this->harmonic_terms[idx](arg); 
 
                                 T polynomial_part = static_cast <T> (0);
                                 for (int idx = 0; idx < this->a_n.size(); idx++)
-                                    polynomial_part += this->a_n[idx] / static_cast <T> (factorial_straight(idx + 1)) *
-                                                       std::pow(arg, idx + 1);
+                                    polynomial_part += this->a_n[idx] * this->polynomial_terms[idx](arg); // / static_cast <T> (factorial_straight(idx + 1)) *
+                                                       // std::pow(arg, idx + 1);
 
                                 T discont_part = static_cast <T> (0);
                                 for (int idx = 0; idx < this->b_n.size(); idx++)
-                                    discont_part += b_n[idx] * std::pow((arg - this->discont_loc[idx]), order) / 
-                                                    static_cast <T> (factorial_straight(order)) *
-                                                    heaviside(arg - this->discont_loc[idx]);
+                                    discont_part += b_n[idx] * this->heaviside_terms[idx](arg); // std::pow((arg - this->discont_loc[idx]), order) / 
+                                                    // static_cast <T> (factorial_straight(order)) *
+                                                    // heaviside(arg - this->discont_loc[idx]);
 
                                 return fourier_part + polynomial_part + discont_part;
                             };
     }
 
-    std::complex<T> get_multipliers(std::complex<T> arg, int idx){
+    std::complex<T> operator()(T arg){
+        return callable_form(arg);
+    }
+
+    std::complex<T> get_multipliers(std::complex<T> arg, int idx) const
+    {
         if (basis_multipliers.empty())
         {
             return std.complex(static_cast <T> (1), static_cast <T> (0));
@@ -166,10 +224,6 @@ class CorrectedFourierSeries : BasisFunction {
         }
     }
 
-    std::complex<T> operator()(T arg){
-        return callable_form(arg);
-    }
-
     array::Array<std::complex<T>> operator()(array::Array<T> arg){
         return arg.apply(callable_form);
     }
@@ -178,21 +232,19 @@ class CorrectedFourierSeries : BasisFunction {
         std::vector<T> res_vec;
         res_vec.reserve(A_n.size() + a_n.size() + b_n.size());
         for (int idx = 0; idx < A_n.size(); idx++)
-            res_vec.push_back(std::exp(1i * exp_comp[idx] * arg));
+            res_vec.push_back(A_n * harmonic_terms[idx].diff()(arg)); // std::exp(1i * exp_comp[idx] * arg)
         
         for (int idx = 0; idx < a_n.size(); idx++)
-            res_vec.push_back(std::pow(arg, idx+1) / static_cast <T> (factorial_straight(idx+1)));
+            res_vec.push_back(a_n * polynomial_terms[idx].diff()(arg));
 
         for (int idx = 0; idx < b_n.size(); idx++)
-            res_vec.push_back(std::pow(arg - discont_loc[idx], order) / static_cast <T> (factorial_straight(order))) * 
-            heaviside(arg - discont_loc[idx]);
+            res_vec.push_back(b_n * heaviside_terms[idx].diff()(arg));
 
         array::Array result(res_vec.size());
         result.from_vector(res_vec);
         return result;
     }
 
-    // template <> // implement template 
     array::Array<std::function<std::complex<T>(std::complex<T>)>> pgrad(T arg, bool full = false)
     {
         std::vector<std::complex<T>> res_vec();
@@ -201,51 +253,66 @@ class CorrectedFourierSeries : BasisFunction {
             grad_size += a_n.size() + b_n.size();
 
         res_vec.reserve(grad_size);
-        // loop over param idxes
         for (int param_idx = 0; param_idx < grad_size; param_idx++) 
         {
             if (param_idx < A_n.size())
-                res_vec.push_back(std::exp(this->exp_comp[idx] * arg));
+                res_vec.push_back(harmonic_terms[param_idx](arg));
             else if (param_idx < A_n.size() + a_n.size())
-                res_vec.push_back(std::pow(arg, param_idx - A_n.size() + 1) / 
-                                  static_cast <T> (factorial_straight(param_idx - A_n.size() + 1)));
+                res_vec.push_back(polynomial_terms[param_idx - A_n.size() + 1](arg));
             else
-                res_vec.push_back(std::pow((arg - this->discont_loc[param_idx - A_n.size()]), order) / 
-                                  static_cast <T> (factorial_straight(order)) *
-                                  heaviside(arg - this->discont_loc[param_idx - A_n.size()]));
-
+                res_vec.push_back(heaviside_terms[param_idx - A_n.size() - a_n.size()](arg));
         }
         res_vec.shrink_to_fit();
         return res_vec;
     }
 
-    def operator+(CorrectedFourierSeries<T>& other){
+    CorrectedFourierSeries<T> operator+(CorrectedFourierSeries<T>& other){
         if (this->basis_multipliers.size() == other.basis_multipliers.size())
         {
             if (this->basis_multipliers.empty())
-                std::vector<functional<std::complex>> coeff_mult = {};
+                std::vector<std::function<std::complex>> coeff_mult = {};
             else
             {
                 int size = this->basis_multipliers.size();
-                std::vector<functional<std::complex<T>(std::complex<T>)>> coeff_mult;
+                std::vector<std::function<std::complex<T>(std::complex<T>)>> coeff_mult;
                 coeff_mult.reserve(size);
                 for (int idx = 0; idx < size; idx++)
                 {
-                    auto func = [this_c = this->coeff_mult[idx], arg_c = other->coeff_mult[idx]](std::complex<T> arg)
+                    auto func = [this_c = this->coeff_mult[idx], other_c = other.coeff_mult[idx]](std::complex<T> arg)
                     {
                         return this_c(arg) + other_c(arg);  
-                    }
+                    };
                     coeff_mult.push_back(func);
                 }
             }
         }
         else if (this->basis_multipliers.empty())
         {
-
+            int size = other.basis_multipliers.size();
+            std::vector<std::function<std::complex<T>(std::complex<T>)>> coeff_mult;
+            coeff_mult.reserve(size);
+            for (int idx = 0; idx < size; idx++)
+            {
+                auto func = [other_c = other.coeff_mult[idx]](std::complex<T> arg)
+                {
+                    return static_cast <T> (1.) + other_c(arg);  
+                }
+                coeff_mult.push_back(func);
+            }
         }
         else if (other.basis_multipliers.empty())
         {
-
+            int size = this->basis_multipliers.size();
+            std::vector<std::function<std::complex<T>(std::complex<T>)>> coeff_mult;
+            coeff_mult.reserve(size);
+            for (int idx = 0; idx < size; idx++)
+            {
+                auto func = [this_c = this->.coeff_mult[idx]](std::complex<T> arg)
+                {
+                    return static_cast <T> (1.) + this_c(arg);  
+                };
+                coeff_mult.push_back(func);
+            }
         }
         else
         {
@@ -253,11 +320,16 @@ class CorrectedFourierSeries : BasisFunction {
         }
 
         CorrectedFourierSeries<T> result{};
+    }
 
+    CorrectedFourierSeries<T> diff(){
+        std::vector<basisfunc::Monomial<T>> monomial_derivatives(order);
+        std::vector<basisfunc::Monomial<T>> monomial_derivatives(order);
 
     }
 
 };
+
 
     
 } // namespace gallite::basisfunc
