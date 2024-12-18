@@ -30,51 +30,6 @@ struct AbstractFunction{
 
 
 template <typename T>
-struct ConstFunction : public AbstractFunction{
-    T value;
-
-    ConstFunction(T value): value(value) {}
-
-    T operator()(T arg) const
-    {
-        return value;
-    }
-
-    std::function<T(T)> diff() const
-    {
-        return [=](T arg) {static_cast <T> (0.)};
-    }
-};
-
-
-template <typename T>
-struct LinearFunction : public AbstractFunction{
-    T slope;
-    T intercept;
-
-    LinearFunction(T slope = static_cast<T> (1.) , T intercept = static_cast<T> (0.), 
-                   std::function<T(T)> on_arg = [](T arg){return arg})
-        : slope(slope), intercept(intercept) 
-        {
-            std::function<T(T)> callable = [slope, on_arg, intercept](T arg)
-            {
-                return slope * on_arg(arg) + intercept;
-            };            
-        }
-
-    T operator()(T arg) const
-    {
-        return callable(arg);
-    }
-
-    std::function<T(T)> diff() const
-    {
-        return [slope](T arg) {return slope;};
-    }
-};
-
-
-template <typename T>
 struct Monomial : public AbstractFunction{
     int power;
     std::function<T(T)> intrinsic_coeff;
@@ -101,11 +56,21 @@ struct Monomial : public AbstractFunction{
     Monomial<T> diff() const
     {
         // Modify to return linear func if order is 1 and lower 
-        std::function<T(T)> new_intrinsic_coeff = [pow = this->power, prev_coeff = this->intrinsic_coeff](T arg)
+        if (power >= 1)
         {
-            return pow * prev_coeff(arg);
-        };
-        return Monomial<T>(power - 1, new_intrinsic_coeff, on_arg);
+            std::function<T(T)> new_intrinsic_coeff = [pow = this->power, prev_coeff = this->intrinsic_coeff](T arg)
+            {
+                return pow * prev_coeff(arg);
+            };
+
+            return Monomial<T>(power - 1, new_intrinsic_coeff, on_arg);
+        }
+        else
+        {
+            std::function<T(T)> new_intrinsic_coeff = [=](T arg){ return 0; };
+
+            return Monomial<T>(0, new_intrinsic_coeff, on_arg);
+        }
     }
 };
 
@@ -119,7 +84,7 @@ struct Harmonic : public AbstractFunction{
     Harmonic(std::complex<T> freq, std::function<T(T)> intrinsic_coeff)
     : freq(freq), intrinsic_coeff(intrinsic_coeff)
     {
-        exponent = - i1 * 2 * PI * freq;
+        exponent = i1 * 2 * PI * freq;
     }
 
     std::complex<T> operator()(std::complex<T> arg)
@@ -147,7 +112,7 @@ template <typename T>
 class BasisFunction{
     int order; // Number of linarily independent functions, used to form basis 
     std::vector<T> params;
-    std::vector<functional<T(T)>> basis_multiplier; // multipliers for basis functions, implemented for differentiation
+    std::vector<std::function<T(T)>> basis_multiplier; // multipliers for basis functions, implemented for differentiation
 
     public:
 
@@ -165,7 +130,7 @@ class BasisFunction{
 
     virtual array::Array<std::function<std::complex<T>(std::complex<T>)>> pgrad(T arg, bool full = false) = 0;
 
-    virtual CorrectedFourierSeries<T> operator+(CorrectedFourierSeries<T>& other) = 0;
+    virtual BasisFunction<T> operator+(BasisFunction<T>& other) = 0;
 };
 
 }

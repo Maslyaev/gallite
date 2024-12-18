@@ -4,40 +4,37 @@
 #include <string>
 #include <tuple>
 
-#include <array/array.cpp>
-#include <basisfunc/basis.cpp>
-#include <basisfunc/fourier.cpp>
+#include <array/array.hpp>
+#include <basisfunc/basis.hpp>
+#include <basisfunc/fourier.hpp>
 
 namespace gallite::equation{
 
-class DefaultSystem
+class System
 {
     private:
-    std::vector<basisfunc::CorrectedFourierSeries<double>> solutions;
+    std::vector<fourier::CorrectedFourierSeries<double>> solution_comps;
 
     public:
-    DefaultSystem(std::vector<Equation> equations){}
-
-    std::function<array::Array<double>(array::Array<double>)> variational_form(){
-        
-    }
+    System(std::vector<std::vector<Term>>){
+        for 
 
     }
 };
 
 
-class Equation
-{
-    private:
-    std::function<array::Array<double>(array::Array<double>)>
+// class Equation
+// {
+//     private:
+//     std::function<array::Array<double>(array::Array<double>)> 
     
-    public:
-    Equation();
+//     public:
+//     Equation();
 
-    void add_operator(std::map<std::string, std::tuple<double, std::vector<int>, std::vector<int>, std::vector<int>>> symb_form);
+//     void add_operator(std::map<std::string, std::tuple<double, std::vector<int>, std::vector<int>, std::vector<int>>> symb_form);
 
 
-    // ~equation();
-};
+//     // ~equation();
+// };
 
 }

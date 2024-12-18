@@ -18,30 +18,6 @@ struct AbstractFunction{
 
 
 template <typename T>
-struct ConstFunction : public AbstractFunction{
-    
-    ConstFunction(T value); // : value(value)
-
-    T operator()(T arg);
-
-    std::function<T(T)> diff();
-};
-
-
-template <typename T>
-struct LinearFunction : public AbstractFunction{
-
-    LinearFunction(T slope = static_cast<T> (1.) , T intercept = static_cast<T> (0.), 
-                   std::function<T(T)> on_arg = [](T arg){return arg});
-
-    T operator()(T arg);
-
-
-    std::function<T(T)> diff();
-};
-
-
-template <typename T>
 struct Monomial : public AbstractFunction{
 
     Monomial(int power, std::function<T(T)> intrinsic_coeff = TrivialFunction() ,

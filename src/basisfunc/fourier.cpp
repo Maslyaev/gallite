@@ -208,20 +208,20 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
                             };
     }
 
+    // std::complex<T> get_multipliers(std::complex<T> arg, int idx) const
+    // {
+    //     if (basis_multipliers.empty())
+    //     {
+    //         return std.complex(static_cast <T> (1), static_cast <T> (0));
+    //     }
+    //     else
+    //     {
+    //         return basis_multipliers[idx](arg);
+    //     }
+    // }
+
     std::complex<T> operator()(T arg){
         return callable_form(arg);
-    }
-
-    std::complex<T> get_multipliers(std::complex<T> arg, int idx) const
-    {
-        if (basis_multipliers.empty())
-        {
-            return std.complex(static_cast <T> (1), static_cast <T> (0));
-        }
-        else
-        {
-            return basis_multipliers[idx](arg);
-        }
     }
 
     array::Array<std::complex<T>> operator()(array::Array<T> arg){
@@ -266,65 +266,92 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
         return res_vec;
     }
 
-    CorrectedFourierSeries<T> operator+(CorrectedFourierSeries<T>& other){
-        if (this->basis_multipliers.size() == other.basis_multipliers.size())
-        {
-            if (this->basis_multipliers.empty())
-                std::vector<std::function<std::complex>> coeff_mult = {};
-            else
-            {
-                int size = this->basis_multipliers.size();
-                std::vector<std::function<std::complex<T>(std::complex<T>)>> coeff_mult;
-                coeff_mult.reserve(size);
-                for (int idx = 0; idx < size; idx++)
-                {
-                    auto func = [this_c = this->coeff_mult[idx], other_c = other.coeff_mult[idx]](std::complex<T> arg)
-                    {
-                        return this_c(arg) + other_c(arg);  
-                    };
-                    coeff_mult.push_back(func);
-                }
-            }
-        }
-        else if (this->basis_multipliers.empty())
-        {
-            int size = other.basis_multipliers.size();
-            std::vector<std::function<std::complex<T>(std::complex<T>)>> coeff_mult;
-            coeff_mult.reserve(size);
-            for (int idx = 0; idx < size; idx++)
-            {
-                auto func = [other_c = other.coeff_mult[idx]](std::complex<T> arg)
-                {
-                    return static_cast <T> (1.) + other_c(arg);  
-                }
-                coeff_mult.push_back(func);
-            }
-        }
-        else if (other.basis_multipliers.empty())
-        {
-            int size = this->basis_multipliers.size();
-            std::vector<std::function<std::complex<T>(std::complex<T>)>> coeff_mult;
-            coeff_mult.reserve(size);
-            for (int idx = 0; idx < size; idx++)
-            {
-                auto func = [this_c = this->.coeff_mult[idx]](std::complex<T> arg)
-                {
-                    return static_cast <T> (1.) + this_c(arg);  
-                };
-                coeff_mult.push_back(func);
-            }
-        }
-        else
-        {
-            throw std::runtime_error('Two funcs, represented by corrected Fourier series have different num of basis func.');
-        }
-
-        CorrectedFourierSeries<T> result{};
+    array::Array<std::complex<T>>& get_harmonic_coeff()
+    {
+        return &A_n;
     }
 
+    array::Array<std::complex<T>>& get_poly_coeff()
+    {
+        return &a_n;
+    }
+
+    array::Array<std::complex<T>>& get_heaviside_coeff()
+    {
+        return &b_n;
+    }
+
+    // CorrectedFourierSeries<T> operator+(CorrectedFourierSeries<T>& other){
+    //     if (this->basis_multipliers.size() == other.basis_multipliers.size())
+    //     {
+    //         if (this->basis_multipliers.empty())
+    //             std::vector<std::function<std::complex>> coeff_mult = {};
+    //         else
+    //         {
+    //             int size = this->basis_multipliers.size();
+    //             std::vector<std::function<std::complex<T>(std::complex<T>)>> coeff_mult;
+    //             coeff_mult.reserve(size);
+    //             for (int idx = 0; idx < size; idx++)
+    //             {
+    //                 auto func = [this_c = this->coeff_mult[idx], other_c = other.coeff_mult[idx]](std::complex<T> arg)
+    //                 {
+    //                     return this_c(arg) + other_c(arg);  
+    //                 };
+    //                 coeff_mult.push_back(func);
+    //             }
+    //         }
+    //     }
+    //     else if (this->basis_multipliers.empty())
+    //     {
+    //         int size = other.basis_multipliers.size();
+    //         std::vector<std::function<std::complex<T>(std::complex<T>)>> coeff_mult;
+    //         coeff_mult.reserve(size);
+    //         for (int idx = 0; idx < size; idx++)
+    //         {
+    //             auto func = [other_c = other.coeff_mult[idx]](std::complex<T> arg)
+    //             {
+    //                 return static_cast <T> (1.) + other_c(arg);  
+    //             }
+    //             coeff_mult.push_back(func);
+    //         }
+    //     }
+    //     else if (other.basis_multipliers.empty())
+    //     {
+    //         int size = this->basis_multipliers.size();
+    //         std::vector<std::function<std::complex<T>(std::complex<T>)>> coeff_mult;
+    //         coeff_mult.reserve(size);
+    //         for (int idx = 0; idx < size; idx++)
+    //         {
+    //             auto func = [this_c = this->.coeff_mult[idx]](std::complex<T> arg)
+    //             {
+    //                 return static_cast <T> (1.) + this_c(arg);  
+    //             };
+    //             coeff_mult.push_back(func);
+    //         }
+    //     }
+    //     else
+    //     {
+    //         throw std::runtime_error('Two funcs, represented by corrected Fourier series have different num of basis func.');
+    //     }
+
+    //     CorrectedFourierSeries<T> result{};
+    // }
+
     CorrectedFourierSeries<T> diff(){
-        std::vector<basisfunc::Monomial<T>> monomial_derivatives(order);
-        std::vector<basisfunc::Monomial<T>> monomial_derivatives(order);
+        std::vector<basisfunc::Harmonic<T>> harmonic_derivatives(harmonic_terms.size());
+        std::vector<basisfunc::Monomial<T>> monomial_derivatives(monomial_terms.size());
+        std::vector<basisfunc::Monomial<T>> heaviside_derivatives(heaviside_terms.size());
+
+        for (basisfunc::Harmonic<T>& term : harmonic_terms)
+            harmonic_derivatives.push_back(term.diff());
+
+        for (basisfunc::Monomial<T>& term : polynomial_terms)
+            monomial_derivatives.push_back(term.diff());
+
+        for (basisfunc::Monomial<T>& term : heaviside_terms)
+            heaviside_derivatives.push_back(term.diff());
+
+
 
     }
 
