@@ -30,6 +30,50 @@ struct AbstractFunction{
 
 
 template <typename T>
+Harmonic<T> operator*(Harmonic<T> left, Harmonic<T> right){
+    std::function<T(T)> new_coeff = [cleft = left.intrinsic_coeff, cright = right.intrinsic_coeff](T arg){
+        return cleft(arg) * cright(arg)};
+    return Harmonic<T>{left.freq + right.freq, new_coeff};
+}
+
+
+// Rework all coeffs to have double types
+template <typename T>
+struct ProductFunc : public AbstractFunction{
+    std::function<T(T)> intrinsic_coeff;
+    AbstractFunction<T> left;
+    AbstractFunction<T> right;
+
+    std::function<T(T)> callable;    
+
+    ProductFunc(AbstractFunction<T> left, AbstractFunction<T> right) 
+    : left(left), right(right)
+    {
+        intrinsic_coeff = [cleft = this->left.intrinsic_coeff, cright = this->right.intrinsic_coeff](T arg){
+            return cleft(arg) * cright(arg)};
+        left.intrinsic_coeff = [=](T arg){return static_cast <T> (1.)};
+        right.intrinsic_coeff = [=](T arg){return static_cast <T> (1.)};
+
+        std::function<T(T)> callable = [left, right, intrinsic_coeff](T arg)
+        {
+            return intrinsic_coeff(arg) * left(arg) * right(arg);
+        };    
+    }
+
+    T operator()(T arg) const
+    {
+        return callable(arg);
+    }
+
+    // std::tuple<std::function<T(T)>, ProductFunc<T>, ProductFunc<T>> diff() const
+    // {
+    //     return 
+    // }
+
+};
+
+
+template <typename T>
 struct Monomial : public AbstractFunction{
     int power;
     std::function<T(T)> intrinsic_coeff;
@@ -42,7 +86,7 @@ struct Monomial : public AbstractFunction{
     {
         // example of an on_arg function is [t_0](T arg){return arg - t_0}
         // that is the linear function with slope = 1., thus its derivative is 1.
-        std::function<T(T)> callable = [power = this->power, func = this->on_arg](T arg)
+        callable = [power = this->power, func = this->on_arg](T arg)
         {
             return intrinsic_coeff(arg) * std::power(func(arg), power);
         };
@@ -81,7 +125,7 @@ struct Harmonic : public AbstractFunction{
     std::complex<T> exponent;
     std::function<T(T)> intrinsic_coeff;
 
-    Harmonic(std::complex<T> freq, std::function<T(T)> intrinsic_coeff)
+    Harmonic(std::complex<T> freq, std::function<T(T)> intrinsic_coeff  = [](T arg){return static_cast<T> (1.)})
     : freq(freq), intrinsic_coeff(intrinsic_coeff)
     {
         exponent = i1 * 2 * PI * freq;
@@ -105,6 +149,7 @@ struct Harmonic : public AbstractFunction{
         };
         return Harmonic<T>(freq, new_intrinsic_coeff);        
     }
+    
 };
 
 
@@ -132,5 +177,11 @@ class BasisFunction{
 
     virtual BasisFunction<T> operator+(BasisFunction<T>& other) = 0;
 };
+
+template <typename T>
+void transform(BasisFunction<T> func, )
+{
+    fu
+}
 
 }

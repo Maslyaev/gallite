@@ -13,14 +13,36 @@ namespace gallite::equation{
 class System
 {
     private:
-    std::vector<fourier::CorrectedFourierSeries<double>> solution_comps;
+    std::map<int, fourier::CorrectedFourierSeries<double>> solution_comps;
+    array::Array<double> grid;
+    array::Array<int> discontinuities_loc;
 
-    public:
-    System(std::vector<std::vector<Term>>){
-        for 
+    // public:
+    // System(std::vector<std::vector<Term>>){
 
+    // }
+
+    std::vector<double> prepare_term(Term<T> )
+
+    void solve(){
+        for (auto const& [key, val] : solution_comps)
+        {
+            return
+        }
     }
+
 };
+
+struct Term
+{
+    double coeff;
+    std::vector<char> vars;
+    std::vector<int> deriv; // Diff for ODE only
+    std::vector<int> pow;
+
+    double dotprod(basisfunc::Harmonic<double> exp){}
+};
+
 
 
 // class Equation
