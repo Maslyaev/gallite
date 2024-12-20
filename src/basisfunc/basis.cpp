@@ -37,40 +37,40 @@ Harmonic<T> operator*(Harmonic<T> left, Harmonic<T> right){
 }
 
 
-// Rework all coeffs to have double types
-template <typename T>
-struct ProductFunc : public AbstractFunction{
-    std::function<T(T)> intrinsic_coeff;
-    AbstractFunction<T> left;
-    AbstractFunction<T> right;
+// // Rework all coeffs to have double types
+// template <typename T>
+// struct ProductFunc : public AbstractFunction{
+//     std::function<T(T)> intrinsic_coeff;
+//     AbstractFunction<T> left;
+//     AbstractFunction<T> right;
 
-    std::function<T(T)> callable;    
+//     std::function<T(T)> callable;    
 
-    ProductFunc(AbstractFunction<T> left, AbstractFunction<T> right) 
-    : left(left), right(right)
-    {
-        intrinsic_coeff = [cleft = this->left.intrinsic_coeff, cright = this->right.intrinsic_coeff](T arg){
-            return cleft(arg) * cright(arg)};
-        left.intrinsic_coeff = [=](T arg){return static_cast <T> (1.)};
-        right.intrinsic_coeff = [=](T arg){return static_cast <T> (1.)};
+//     ProductFunc(AbstractFunction<T> left, AbstractFunction<T> right) 
+//     : left(left), right(right)
+//     {
+//         intrinsic_coeff = [cleft = this->left.intrinsic_coeff, cright = this->right.intrinsic_coeff](T arg){
+//             return cleft(arg) * cright(arg)};
+//         left.intrinsic_coeff = [=](T arg){return static_cast <T> (1.)};
+//         right.intrinsic_coeff = [=](T arg){return static_cast <T> (1.)};
 
-        std::function<T(T)> callable = [left, right, intrinsic_coeff](T arg)
-        {
-            return intrinsic_coeff(arg) * left(arg) * right(arg);
-        };    
-    }
+//         std::function<T(T)> callable = [left, right, intrinsic_coeff](T arg)
+//         {
+//             return intrinsic_coeff(arg) * left(arg) * right(arg);
+//         };    
+//     }
 
-    T operator()(T arg) const
-    {
-        return callable(arg);
-    }
+//     T operator()(T arg) const
+//     {
+//         return callable(arg);
+//     }
 
-    // std::tuple<std::function<T(T)>, ProductFunc<T>, ProductFunc<T>> diff() const
-    // {
-    //     return 
-    // }
+//     // std::tuple<std::function<T(T)>, ProductFunc<T>, ProductFunc<T>> diff() const
+//     // {
+//     //     return 
+//     // }
 
-};
+// };
 
 
 template <typename T>

@@ -8,9 +8,9 @@
 
 #include <array/array.hpp>
 #include <basisfunc/basis.hpp>
-#include <array/linalig.cpp>
+#include <array/linalig.hpp>
 
-namespace gallite::basisfun{
+namespace gallite::prod{
 
 // implement aliases
 constexpr double PI = 3.14159265358979323846;
@@ -42,6 +42,7 @@ int combnum(int n, int k){
 
 template <typename T>
 class LegendrePoly {
+    bool default_domain;
     int order;
     array::Array<T> alpha; // Coefficients of the polynomials (undivided by 2^{-n})
     array::Array<T> beta; // Coefficients of the polynomials of reduced order to calc derivs (undivided by 2^{-n})
@@ -51,11 +52,14 @@ class LegendrePoly {
 
     public:
     array::Array<T> roots; // std::vector<T>
+    array::Array<T> quadrature_coeff; // std::vector<T>
+
     //add combnum table?: a bit more memory consumption for acceleration
 
     LegendrePoly(int order)
     : order(order)
     {
+        default_domain = true;
         int poly_terms_num = (int) std::floor(1.0 * order / 2.0); 
         array::Array alpha{poly_terms_num};
 
@@ -111,7 +115,20 @@ class LegendrePoly {
     }
 
     array::Array<T> quadrature_coeff(){
-        return 2./((1 - roots.power(2))*roots.apply(deriv_callable).power(2))
+        if (default_domain)//(roots.back() > static_cast <T> (1.) || roots.front() > static_cast <T> (1.))
+        {
+            return 2./((1 - this->roots.power(2)) * this->roots.apply(deriv_callable).power(2));
+        }
+        else
+        {
+            array::Array local_roots = this->get_roots();
+            return 2./((1 - local_roots.power(2)) * local_roots.apply(deriv_callable).power(2));
+        }
+    }
+
+    array::Array<T> shift_roots(T left, T right){
+        default_domain = false;
+        return (right - left) / (this->roots.back() - this->back.front()) * (- this->roots.front() + left + this->roots);
     }
 };
 

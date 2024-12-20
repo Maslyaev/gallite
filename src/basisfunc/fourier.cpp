@@ -7,7 +7,10 @@
 #include <array/array.hpp>
 #include <basisfunc/basis.hpp>
 
+# define PARAMREF(T) std::vector<std::reference_wrapper<std::complex<T>>> // Does T even work here?
+
 namespace gallite::fourier{
+
 
 int factorial_straight(int n){ // Remove into some file for better code usability?
     // to-go method for low n (and factorials with high n are nonsensical anyways)
@@ -93,14 +96,14 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
 
     public:
     char var;
-        
-    CorrectedFourierSeries(char var, int order, std::vector<T>& grid, std::vector<T>& discont_idxs = {},
+
+    CorrectedFourierSeries(char var, int order, std::vector<T> discont_loc, //std::vector<T>& grid, std::vector<T>& discont_idxs = {},
                            int fourier_trunk_num = 0,
                            std::vector<basisfunc::Harmonic<T>> harmonic_comp = {},
                            std::vector<basisfunc::Monomial<T>> polynomial_comp = {},
                            std::vector<basisfunc::Monomial<T>> heaviside_comp = {},
                            )
-    : char(char), order(order)
+    : var(var), order(order), discont_loc(discont_loc)
     {
         if (fourier_trunk_num == 0)
             fourier_trunk_num = grid.size(); // Possibly, use higher number of terms: 2*grid.size() + 1
@@ -146,13 +149,11 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
         
         b_n.reserve(discont_idxs.size());
         heaviside_terms.reserve(discont_idxs.size());
-        discont_loc.reserve(discont_idxs.size());
 
         if (heaviside_comp.empty())
         {
             for (int idx = 0; idx < discont_idxs.size(); idx++)
             {
-                T loc = discont_loc[discont_idxs[idx]];
                 std::function<T(T)> on_arg = [loc](T arg){return arg - loc};
                 std::function<T(T)> heaviside_callable = [=](T arg){return static_cast <T> (factorial_straight(order)) *
                                                                     basisfunc::heaviside(arg - loc)};
@@ -160,7 +161,6 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
                 heaviside_terms.push_back(basisfunc::Monomial<T>(idx + 1, heaviside_callable, on_arg));
             }
             heaviside_terms.shrink_to_fit();
-            discont_loc.shrink_to_fit();
         }
         else
         {
@@ -235,19 +235,33 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
         return res_vec;
     }
 
-    array::Array<std::complex<T>>& get_harmonic_coeff()
-    {
-        return &A_n;
-    }
+    // array::Array<std::complex<T>>& get_harmonic_coeff()
+    // {
+    //     return &A_n;
+    // }
 
-    array::Array<std::complex<T>>& get_poly_coeff()
-    {
-        return &a_n;
-    }
+    // array::Array<std::complex<T>>& get_poly_coeff()
+    // {
+    //     return &a_n;
+    // }
 
-    array::Array<std::complex<T>>& get_heaviside_coeff()
-    {
-        return &b_n;
+    // array::Array<std::complex<T>>& get_heaviside_coeff()
+    // {
+    //     return &b_n;
+    // }
+
+    // std::tuple<PARAMREF(T), PARAMREF(T), PARAMREF(T)> coeffref(){
+    //     PARAMREF(T) A_n_refs(A_n.begin(), A_n.end());
+    //     PARAMREF(T) a_n_refs(a_n.begin(), a_n.end());
+    //     PARAMREF(T) b_n_refs(b_n.begin(), b_n.end());
+
+    //     return A_n_refs;
+    // }
+
+    void coeffref(PARAMREF(T) A_n, PARAMREF(T) a_n, PARAMREF(T) b_n){ // validate if references are neccessary
+        this->A_n = A_n;
+        this->a_n = a_n;
+        this->b_n = b_n;
     }
 
     // CorrectedFourierSeries<T> operator+(CorrectedFourierSeries<T>& other){
