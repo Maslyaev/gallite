@@ -19,7 +19,6 @@ class System
     private:
     std::map<char, std::tuple<PARAMREF(double), PARAMREF(double), PARAMREF(double)>> solution_params;
     std::map<char, fourier::CorrectedFourierSeries<double>> solution;
-    // array::Array<double> grid;
     array::Array<double> discontinuities;
     
 
