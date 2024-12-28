@@ -11,52 +11,11 @@
 namespace gallite::array
 {
 
-// template <int size>
-// struct Index
-// {
-//     std::vector<int> internal_indexing; 
-
-//     Index(int idx)
-//     {
-
-//     }
-
-//     Index(int idx_1, int idx_2)
-//     {
-
-//     }
-
-//     Index(std::tuple<int, int, int> idx)
-//     {
-
-//     }
-
-//     Index(std::tuple<int, int, int> idx_1, int idx_2)
-//     {
-
-//     }
-
-//     Index(int idx_1, std::tuple<int, int, int> idx_2)
-//     {
-
-//     }
-
-//     Index(int idx_1, std::tuple<int, int, int> idx_2)
-//     {
-
-//     }
-// };
-
 // Play with references vs. objects
 
 template <typename T> 
 Array<T> operator+ (T a, Array<T>& b){
     return b + a;
-}
-
-template <typename T> 
-Array<T> operator* (T a, Array<T>& b){
-    return b * a;
 }
 
 template <typename T> 
@@ -91,11 +50,11 @@ class Array{
     
     using iterator = T*;
     iterator begin() {return vals.data();}
-    iterator end() {return vals.data() + vals.size()}
+    iterator end() {return vals.data() + vals.size();}
 
-    using const_interator = T const*;
+    using const_iterator = T const*;
     const_iterator begin() const {return vals.data();}
-    const_iterator end() const {return vals.data() + vals.size()}
+    const_iterator end() const {return vals.data() + vals.size();}
 
     Array(std::vector<int> shape) : shape(shape)
     {
@@ -110,7 +69,7 @@ class Array{
 
     int get_flat_idx(std::tuple<int> idx)
     {
-        int flat_idx = idx.get(0);
+        int flat_idx = std::get<0>(idx); // .get(0)
         if (flat_idx >= this->size())
             throw std::runtime_error("Accessing element out of allocated range.");
         return flat_idx;
@@ -118,12 +77,12 @@ class Array{
 
     int get_flat_idx(std::tuple<int, int> idx)
     {
-        if (idx.get(0) >= this->shape[0])
+        if (std::get<0>(idx) >= this->shape[0])
             throw std::runtime_error("Accessing element out of allocated range.");        
         
-        if (idx.get(1) >= this->shape[1])
+        if (std::get<1>(idx) >= this->shape[1])
             throw std::runtime_error("Accessing element out of allocated range.");        
-        int flat_idx = idx.get(1) + idx.get(0) * this->shape[0];
+        int flat_idx = std::get<1>(idx) + std::get<0>(idx) * this->shape[0];
         return flat_idx;
     }
 
@@ -134,8 +93,8 @@ class Array{
     }
 
     void from_vector(std::vector<double>& input){
-        if (input.shape != this.shape) // input.size() != this.size() || 
-            throw std::runtime_error("Mismatching shape of the array");
+        // if (input.size() != this.shape) // input.size() != this.size() || 
+        //     throw std::runtime_error("Mismatching shape of the array");
         vals = input;
     }
 
@@ -144,7 +103,7 @@ class Array{
     }
 
     void swap(int first, int second, int axis = 0){
-        std::swap(vals.begin() + first, vals.begin() + second)
+        std::swap(vals.begin() + first, vals.begin() + second);
     }
 
     T sum(){
@@ -167,7 +126,7 @@ class Array{
 
     double vvprod(Array<T>& arg){
         // Scalar vector product, takes two vectors as args, and returns scalar.
-        if (arg.shape.size > 1)
+        if (arg.shape.size() > 1)
         {
             throw std::invalid_argument{"Only 1D-array can be passed as arg to vector-vector mult."};
         }
@@ -198,7 +157,7 @@ class Array{
     }
 
     Array<T> operator*(Array<T>& arg){
-        if (arg.shape.size > 1)
+        if (arg.shape.size() > 1)
         {
             throw std::invalid_argument{"Only 1D-array can be passed as arg to vector-vector mult."};
         }
@@ -236,13 +195,13 @@ class Array{
 
         for (int idx = 0; idx < shape[0]; idx++)
         {
-            result.vals[idx] *= std::power(result.vals[idx], exp);
+            result.vals[idx] *= std::pow(result.vals[idx], exp);
         }
         return result;
     }
 
     Array<T> operator+(Array<T>& arg){
-        if (arg.shape.size > 1)
+        if (arg.shape.size() > 1)
         {
             throw std::invalid_argument{"Only 1D-array can be passed as arg to vector-vector mult."};
         }
@@ -274,22 +233,52 @@ class Array{
         return result;
     }
 
-    T &operator[](int index){
+    T at(int index){
         return vals.at(index);
     }
 
-    Array<T> &operator[](std::tuple<int, int, int> indexes){
-        int slice_size = static_cast <int> (std::ceil((indexes[1] - indexes[0])/indexes[2]));
-        Array res{slice_size};
-        if (indexes[2] == 1) 
-            res.from_vector(vals[vals.begin() + indexes[0], vals.begin() + indexes[1]]); //indexes[0] +
+    T at(std::tuple<int, int> index){
+        return vals.at(this->get_flat_idx(index));
+    }
+
+    Array<T> at(std::tuple<int, int, int> indexes){
+        int slice_size = static_cast <int> (std::ceil((std::get<1>(indexes) - std::get<0>(indexes))/
+                                                      std::get<2>(indexes)));
+        Array<T> res{slice_size};
+        if (std::get<2>(indexes) == 1)
+        {
+            res.from_vector(vals[vals.begin() + std::get<0>(indexes), vals.begin() + std::get<1>(indexes)]); //indexes[0] +
+        }
         else
-            std::vector<T> res_vals;
+        {
+            std::vector<T> res_vals = {}; 
             res_vals.reserve(slice_size);
-            for (int idx = indexes[0]; idx < indexes[1]; idx + indexes[2]){
+            for (int idx = std::get<0>(indexes); idx < std::get<1>(indexes); idx + std::get<2>(indexes)){
                 res_vals.push_back(vals.at[idx]);
             }
             res_vals.shrink_to_fit();
+        }
+        return res;
+    }
+
+    Array<T> at(std::tuple<std::tuple<int, int, int>, std::tuple<int, int, int>> indexes){
+        // Insert logic
+        int slice_size = static_cast <int> (std::ceil((std::get<1>(indexes) - std::get<0>(indexes))/
+                                                      std::get<2>(indexes)));
+        Array<T> res{slice_size};
+        if (std::get<2>(indexes) == 1)
+        {
+            res.from_vector(vals[vals.begin() + std::get<0>(indexes), vals.begin() + std::get<1>(indexes)]); //indexes[0] +
+        }
+        else
+        {
+            std::vector<T> res_vals = {};
+            res_vals.reserve(slice_size);
+            for (int idx = std::get<0>(indexes); idx < std::get<1>(indexes); idx + std::get<2>(indexes)){
+                res_vals.push_back(vals.at[idx]);
+            }
+            res_vals.shrink_to_fit();
+        }
         return res;
     }
 
@@ -301,7 +290,7 @@ class Array{
 
     Array<T> mmprod(Array<T> arg){
         // To improve the performance over the naive approach e.g. Winogradow
-        if (arg.shape.size != 2)
+        if (arg.shape.size() != 2)
         {
             throw std::invalid_argument{"Only 2D-array can be passed as arg to matrix-matrix mult."};
         }
@@ -385,18 +374,17 @@ struct Array{ // Edit naming
         // To implement
     }
 
-    T &operator[](std::tuple<int, int> index){
-        return vals.at(index[0]).at(index[1]);
-    }
+    // T &operator[](std::tuple<int, int> index){
+    //     return vals.at(index[0]).at(index[1]);
+    // }
 
-    Array<T> &operator[](std::tuple<std::tuple<int, int>, std::tuple<int, int>> indexes){
-        // modifiy accordingly
-        Array res{std::tuple(indexes[0][1] - indexes[0][0], indexes[1][1] - indexes[1][0])};
-        // res.from_vector(vals[vals.begin() + indexes[0], vals.begin() + indexes[0] + indexes[1]]);
-        // res_vector = e
-        res.from_vector(vals);
-        return res;
-    }
+    // Array<T> &operator[](std::tuple<std::tuple<int, int>, std::tuple<int, int>> indexes){
+    //     // modifiy accordingly
+    //     Array res{std::tuple(indexes[0][1] - indexes[0][0], indexes[1][1] - indexes[1][0])};
+    //     // res.from_vector(vals[vals.begin() + indexes[0], vals.begin() + indexes[0] + indexes[1]]);
+    //     // res_vector = e
+    //     res.from_vector(vals);
+    //     return res;
 
 
 

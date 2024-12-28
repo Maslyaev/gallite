@@ -131,17 +131,17 @@ struct Harmonic : public AbstractFunction{
         exponent = i1 * 2 * PI * freq;
     }
 
-    std::complex<T> operator()(std::complex<T> arg)
+    std::complex<T> operator()(std::complex<T> arg) const
     {
         return intrinsic_coeff(arg) * std::exp(exponent * arg);
     }
 
-    std::complex<T> operator()(T arg)
+    std::complex<T> operator()(T arg) const
     {
         return intrinsic_coeff(arg) * std::exp(exponent * arg);
     }
 
-    Harmonic<T> diff()
+    Harmonic<T> diff() const
     {
         std::function<T(T)> new_intrinsic_coeff = [exp = this->exponent, prev_coeff = this->intrinsic_coeff](T arg)
         {
@@ -178,10 +178,10 @@ class BasisFunction{
     virtual BasisFunction<T> operator+(BasisFunction<T>& other) = 0;
 };
 
-template <typename T>
-void transform(BasisFunction<T> func, )
-{
-    fu
-}
+// template <typename T>
+// void transform(BasisFunction<T> func, )
+// {
+//     fu
+// }
 
 }

@@ -8,6 +8,8 @@
 #include <array/array.hpp>
 #include <basisfunc/basis.hpp>
 
+# define PARAMREF(T) std::vector<std::reference_wrapper<std::complex<T>>>
+
 namespace gallite::fourier{
 
 int factorial_straight(int n);
@@ -17,7 +19,6 @@ array::Array<std::complex<T>> fft(array::Array<T> f, int n_freq, int s = 1);
 
 template <typename T>
 array::Array<std::complex<T>> ifft(array::Array<std::complex<T>> f, int n_freq, int s);
-
 
 
 template <typename T> 
@@ -35,13 +36,13 @@ class CorrectedFourierSeries : public BasisFunction {
     //     :order{order}, dim{dim}{ // add domain definition?
     // }
 
-    std::function<std::complex<T>(T)> create_callable();
+    std::function<std::complex<T>(T)> create_callable() const;
 
     std::complex<T> get_multipliers(std::complex<T> arg, int idx) const;
 
-    std::complex<T> operator()(T arg);
+    std::complex<T> operator()(T arg) const;
 
-    array::Array<std::complex<T>> operator()(array::Array<T> arg);
+    array::Array<std::complex<T>> operator()(array::Array<T> arg) const;
 
     array::Array<std::complex<T>> grad(T arg);
 
@@ -49,5 +50,10 @@ class CorrectedFourierSeries : public BasisFunction {
 
     CorrectedFourierSeries<T> operator+(CorrectedFourierSeries<T>& other);
 };
-    
+
+template <typename T>
+std::complex<T> term_deriv(std::vector<CorrectedFourierSeries<T>> terms, 
+                           std::tuple<PARAMREF(T), PARAMREF(T), PARAMREF(T)> params,
+                           T arg, char var, int param_idx);
+
 } // namespace gallite::basisfun

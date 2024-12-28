@@ -1,0 +1,28 @@
+#pragma once
+
+#include <iostream>
+#include <stdexcept>
+#include <vector>
+#include <map>
+#include <string>
+#include <tuple>
+
+#include <array/array.hpp>
+
+namespace gallite::op{
+
+enum class CondType{
+    Operator,
+    Dirichlet,
+    Neumann,
+    Periodic
+};
+
+template <typename GridType, typename ValType>
+struct BoundaryCond{
+    BoundaryCond(char var, GridType loc, ValType value, CondType type);
+
+    CondType type() const; 
+};
+
+}

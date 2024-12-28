@@ -45,7 +45,7 @@ array::Array<std::complex<T>> fft(array::Array<T> f, int n_freq, int s = 1){
             std::complex<T> q = std::exp(-2.*PI*i1 / N * k) * res[k+n_freq_half];
             res[k] = q + p;
             res[k + n_freq_half] = p - q;
-            return res; 
+            return res;
         }
     }
 }
@@ -92,7 +92,7 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
     std::vector<T> discont_loc; // projected discontinuities location 
     std::vector<std::complex<T>> b_n;
 
-    std::function<std::complex<T>(T)> callable_form;
+    // std::function<std::complex<T>(T)> callable_form;
 
     public:
     char var;
@@ -189,11 +189,15 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
                             };
     }
 
-    std::complex<T> operator()(T arg){
+    std::complex<T> operator()(T arg) const
+    {
+        std::function<std::complex<T>(T)> callable_form = create_callable();
         return callable_form(arg);
     }
 
-    array::Array<std::complex<T>> operator()(array::Array<T> arg){
+    array::Array<std::complex<T>> operator()(array::Array<T> arg) const
+    {
+        std::function<std::complex<T>(T)> callable_form = create_callable();
         return arg.apply(callable_form);
     }
 
@@ -224,15 +228,20 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
         res_vec.reserve(grad_size);
         for (int param_idx = 0; param_idx < grad_size; param_idx++) 
         {
-            if (param_idx < A_n.size())
-                res_vec.push_back(harmonic_terms[param_idx](arg));
-            else if (param_idx < A_n.size() + a_n.size())
-                res_vec.push_back(polynomial_terms[param_idx - A_n.size() + 1](arg));
-            else
-                res_vec.push_back(heaviside_terms[param_idx - A_n.size() - a_n.size()](arg));
+            res_vec.push_back(pderiv(arg, param_idx));
         }
         res_vec.shrink_to_fit();
         return res_vec;
+    }
+
+    std::function<std::complex<T>(std::complex<T>)> pderiv(T arg, int param_idx)
+    {
+        if (param_idx < A_n.size())
+            return harmonic_terms[param_idx](arg);
+        else if (param_idx < A_n.size() + a_n.size())
+            return polynomial_terms[param_idx - A_n.size() + 1](arg);
+        else
+            return heaviside_terms[param_idx - A_n.size() - a_n.size()](arg);
     }
 
     // array::Array<std::complex<T>>& get_harmonic_coeff()
@@ -258,67 +267,12 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
     //     return A_n_refs;
     // }
 
-    void coeffref(PARAMREF(T) A_n, PARAMREF(T) a_n, PARAMREF(T) b_n){ // validate if references are neccessary
-        this->A_n = A_n;
-        this->a_n = a_n;
-        this->b_n = b_n;
+    void set_coeffref(std::tuple<PARAMREF(T), PARAMREF(T), PARAMREF(T)> parameters){ // validate if references are neccessary PARAMREF(T) A_n, PARAMREF(T) a_n, PARAMREF(T) b_n
+        this->A_n = std::get<0>(parameters);
+        this->a_n = std::get<1>(parameters);
+        this->b_n = std::get<2>(parameters);
     }
 
-    // CorrectedFourierSeries<T> operator+(CorrectedFourierSeries<T>& other){
-    //     if (this->basis_multipliers.size() == other.basis_multipliers.size())
-    //     {
-    //         if (this->basis_multipliers.empty())
-    //             std::vector<std::function<std::complex>> coeff_mult = {};
-    //         else
-    //         {
-    //             int size = this->basis_multipliers.size();
-    //             std::vector<std::function<std::complex<T>(std::complex<T>)>> coeff_mult;
-    //             coeff_mult.reserve(size);
-    //             for (int idx = 0; idx < size; idx++)
-    //             {
-    //                 auto func = [this_c = this->coeff_mult[idx], other_c = other.coeff_mult[idx]](std::complex<T> arg)
-    //                 {
-    //                     return this_c(arg) + other_c(arg);  
-    //                 };
-    //                 coeff_mult.push_back(func);
-    //             }
-    //         }
-    //     }
-    //     else if (this->basis_multipliers.empty())
-    //     {
-    //         int size = other.basis_multipliers.size();
-    //         std::vector<std::function<std::complex<T>(std::complex<T>)>> coeff_mult;
-    //         coeff_mult.reserve(size);
-    //         for (int idx = 0; idx < size; idx++)
-    //         {
-    //             auto func = [other_c = other.coeff_mult[idx]](std::complex<T> arg)
-    //             {
-    //                 return static_cast <T> (1.) + other_c(arg);  
-    //             }
-    //             coeff_mult.push_back(func);
-    //         }
-    //     }
-    //     else if (other.basis_multipliers.empty())
-    //     {
-    //         int size = this->basis_multipliers.size();
-    //         std::vector<std::function<std::complex<T>(std::complex<T>)>> coeff_mult;
-    //         coeff_mult.reserve(size);
-    //         for (int idx = 0; idx < size; idx++)
-    //         {
-    //             auto func = [this_c = this->.coeff_mult[idx]](std::complex<T> arg)
-    //             {
-    //                 return static_cast <T> (1.) + this_c(arg);  
-    //             };
-    //             coeff_mult.push_back(func);
-    //         }
-    //     }
-    //     else
-    //     {
-    //         throw std::runtime_error('Two funcs, represented by corrected Fourier series have different num of basis func.');
-    //     }
-
-    //     CorrectedFourierSeries<T> result{};
-    // }
 
     CorrectedFourierSeries<T> diff(){
         std::vector<basisfunc::Harmonic<T>> harmonic_derivatives(harmonic_terms.size());
@@ -333,13 +287,51 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
 
         for (basisfunc::Monomial<T>& term : heaviside_terms)
             heaviside_derivatives.push_back(term.diff());
-
-
-
     }
 
 };
 
+template <typename T>
+T eval_term(std::vector<CorrectedFourierSeries<T>> terms, 
+            std::tuple<PARAMREF(T), PARAMREF(T), PARAMREF(T)> params, T arg)
+{
+    T val = static_cast <T> (1.);
+    for (CorrectedFourierSeries<T>& term : terms)
+    {
+        term.coeffref(std::get<0>(params), std::get<1>(params), std::get<2>(params));
+        val *= term(arg);
+    }
+    return val;
+}
 
-    
+template <typename T>
+std::complex<T> term_deriv(std::vector<CorrectedFourierSeries<T>> terms, 
+                           std::tuple<PARAMREF(T), PARAMREF(T), PARAMREF(T)> params,
+                           T arg, char var, int param_idx)
+{
+    // TODO: Optimize calls of exponential due to higher cost of exp(a)*exp(b), than exp(a+b)
+    std::complex<T> val;
+    if (terms.size() == 2)    // T val = static_cast <T> (1.);
+    {
+        T deriv_val = static_cast <T> (0.);
+        for (int term_idx = 0; term_idx < terms.size(); term_idx++) // CorrectedFourierSeries<T>& term : terms
+        {
+            if (term.var != var)
+                continue; 
+            terms.at(term_idx).set_coeffref(params);
+            T term_deriv = terms.at(term_idx).pderiv(arg, param_idx);
+            for (int outer_idx = 0; outer_idx < terms.size(); outer_idx++)
+            {
+                if (outer_idx == term_idx)
+                    continue;
+                
+                term_deriv *= terms.at(term_idx)(arg);
+            }
+            deriv_val += term_deriv;
+        }
+        return deriv_val;
+    }
+}
+
+
 } // namespace gallite::basisfunc

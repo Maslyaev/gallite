@@ -1,7 +1,7 @@
-// #include <cstdlib>
-// #include <functional>
-// #include <math.h>
-// #include <complex>
+#include <cstdlib>
+#include <functional>
+#include <math.h>
+#include <complex>
 
 #include <array/array.hpp>
 
@@ -23,21 +23,21 @@ struct Monomial : public AbstractFunction{
     Monomial(int power, std::function<T(T)> intrinsic_coeff = TrivialFunction() ,
              std::function<T(T)> on_arg = [=](T arg){return arg});
 
-    T operator()(T arg);
+    T operator()(T arg) const;
 
-    Monomial<T> diff();
+    Monomial<T> diff() const;
 };
 
 
 template <typename T>
 struct Harmonic : public AbstractFunction{
-    Harmonic(std::complex<T> freq, std::function<T(T)> intrinsic_coeff);
+    Harmonic(std::complex<T> freq, std::function<T(T)> intrinsic_coeff = [](T arg){return static_cast<T> (1.)});
 
-    std::complex<T> operator()(std::complex<T> arg);
+    std::complex<T> operator()(std::complex<T> arg) const;
 
-    std::complex<T> operator()(T arg);
+    std::complex<T> operator()(T arg) const;
 
-    Harmonic<T> diff();
+    Harmonic<T> diff() const;
 };
 
 

@@ -1,4 +1,6 @@
 // #include <basisfunc/basis.hpp>
+#include <complex>
+#include <functional>
 
 namespace gallite::prod{
 
@@ -27,9 +29,9 @@ int factorial_straight(int n);
 int combnum(int n, int k);
 
 template <typename T>
-T glquad(std::function<T(T)> func, array::Array<T> interval, LegendrePoly<T> polynomial);
+T gldotprod(std::function<T(T)> a, std::function<T(T)> b, LegendrePoly<T> polynomial);
 
 template <typename T>
-T gldotprod(std::function<T(T)> a, std::function<T(T)> b, LegendrePoly<T> polynomial);
+T gldotprod(std::function<std::complex<T>(T)> a, std::function<std::complex<T>(T)> b, LegendrePoly<T> polynomial);
 
 } // namespace gallite::basisfun

@@ -133,14 +133,19 @@ class LegendrePoly {
 };
 
 
-template <typename T>
-T glquad(std::function<T(T)> func, array::Array<T> interval, LegendrePoly<T> polynomial){
-    // insert procedure of calculating quad coeffs by the interval
-    return (polynomial.roots.apply(func) * polynomial.quadrature_coeff).sum();
-}
+// template <typename T>
+// T glquad(std::function<T(T)> func, array::Array<T> interval, LegendrePoly<T> polynomial){
+//     // insert procedure of calculating quad coeffs by the interval
+//     return (polynomial.roots.apply(func) * polynomial.quadrature_coeff).sum();
+// }
 
 template <typename T>
 T gldotprod(std::function<T(T)> a, std::function<T(T)> b, LegendrePoly<T> polynomial){
+    return (polynomial.roots.apply(a) * polynomial.roots.apply(b) * polynomial.quadrature_coeff).sum();
+}
+
+template <typename T>
+T gldotprod(std::function<std::complex<T>(T)> a, std::function<std::complex<T>(T)> b, LegendrePoly<T> polynomial){
     return (polynomial.roots.apply(a) * polynomial.roots.apply(b) * polynomial.quadrature_coeff).sum();
 }
 

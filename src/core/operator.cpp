@@ -1,6 +1,6 @@
 #pragma once
 
-// using namespace std;
+#include <iostream>
 #include <stdexcept>
 #include <vector>
 #include <map>
@@ -10,10 +10,6 @@
 #include <array/array.hpp>
 
 namespace gallite::operators{
-
-// mimic solver architecture
-
-
 
 enum class CondType{
     Operator,
@@ -25,30 +21,35 @@ enum class CondType{
 template <typename GridType, typename ValType>
 struct BoundaryCond{
     bool condset;
-    CondType type;
+    CondType bctype;
+
+    char var;
+    std::vector<int> diff_axes;    
     GridType loc;
     ValType value;
 
-    BoundaryCond(GridType loc, ValType value, CondType type)
-    : loc(loc), value(value), type(type)
+    BoundaryCond(char var, GridType loc, ValType value, CondType type)
+    : var(var), loc(loc), value(value), bctype(type)
     {
-        switch (type)
+        switch (bctype)
         {
-        case Dirichlet:
-            /* code */
+        case CondType::Dirichlet:
+            diff_axes = {}
             break;
-        case Neumann:
-
+        case CondType::Neumann:
+            diff_axes = {0};
             break;
-        case Periodic:
-
+        case CondType::Periodic:
+            throw std::runtime_error('Periodic bconds are not yet implemented.');
             break;
         default:
+            throw std::runtime_error('Arbitrary operator bconds are not yet implemented.');
             break;
-        }
+        }  
     }
-
-}
-
+    
+    CondType type():
+        return bctype;
+};
 
 }
