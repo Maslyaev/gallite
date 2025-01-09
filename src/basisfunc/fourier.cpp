@@ -102,6 +102,7 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
                            std::vector<basisfunc::Harmonic<T>> harmonic_comp = {},
                            std::vector<basisfunc::Monomial<T>> polynomial_comp = {},
                            std::vector<basisfunc::Monomial<T>> heaviside_comp = {},
+                           std::vector<T> freq = {}
                            )
     : var(var), order(order), discont_loc(discont_loc)
     {
@@ -118,8 +119,10 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
             for (int idx = 0; idx < fourier_trunk_num; idx++)
             {
                 std::function<T(T)> harmonic_callable = [=](T arg){return 1.};
-
-                harmonic_terms.push_back(basisfunc::Harmonic<T>(1.* idx / grid.back(), harmonic_callable));
+                if (freq.size() == 0)
+                    harmonic_terms.push_back(basisfunc::Harmonic<T>(1.* idx / grid.back(), harmonic_callable));
+                else
+                    harmonic_terms.push_back(basisfunc::Harmonic<T>(freq[idx], harmonic_callable));                    
             }
             harmonic_terms.shrink_to_fit();
         }

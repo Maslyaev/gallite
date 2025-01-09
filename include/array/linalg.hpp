@@ -1,0 +1,22 @@
+#pragma once
+
+#include <cstdlib>
+#include <cstddef>
+#include <initializer_list>
+#include <vector>
+
+#include <array.hpp>
+
+namespace gallite::linalg
+{
+
+template <typename T>
+double norm(array::Array<T> A, int ord = 2);
+
+template <typename T>
+std::tuple<array::Array<T>, array::Array<T>, array::Array<T>> lup(array::Array<T> A);
+
+template <typename T>
+array::Array<T> solve(array::Array<T> A, array::Array<T> b);
+
+} // namespace gallite::linalg

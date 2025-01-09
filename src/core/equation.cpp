@@ -1,10 +1,14 @@
+#include <algorithm>
 #include <functional>
 #include <vector>
 #include <map>
 #include <string>
 #include <tuple>
 
+
 #include <array/array.hpp>
+#include <array/linalg.hpp>
+
 #include <basisfunc/prod.hpp>
 #include <basisfunc/basis.hpp>
 #include <basisfunc/fourier.hpp>
@@ -39,17 +43,45 @@ class Integrate
 {
     private:
 
-    std::map<char, std::tuple<PARAMVEC(double), PARAMVEC(double), PARAMVEC(double)>> solution_params;
+    std::map<char, std::vector<PARAMVEC(double)>> solution_params; // , PARAMVEC(double), PARAMVEC(double)>
     std::map<char, Equation> equations;
+
     std::vector<int> orders;
     int n_freq;
-    array::Array<double> discontinuities;
+    std::vector<std::complex<double>> fourier_basis_freqs; // Define domain associated fourier basis declaration. 
+    // array::Array<double> discontinuities;
 
     public:
-    Integrate(int n_freq = 0)
+    Integrate(std::vector<double> grid, int n_freq = 0)
     : n_freq(n_freq)
     {
+        std::vector<std::complex<double>> fourier_basis_freqs(n_freq);
+        for (int idx = 0; idx < n_freq; idx++)
+            fourier_basis_freqs.push_back(1.* idx / grid.back());
 
+    }
+
+    PARAMREF(double) get_param_references(int include_fourier = 1, int include_poly = 1, int include_discr = 1){
+        int total_param_num = 0;
+        for (auto const& [key, params] : solution_params)
+        {
+            total_param_num += params.at(0).size() * include_fourier + params.at(1).size() * include_poly +
+                               params.at(2).size() * include_discr;
+        }
+
+        PARAMREF(double) references(total_param_num);
+        for (auto& [key, params] : solution_params) // is const here neccessary?
+        {
+            for (int param_idx = 0; param_idx < params.at(0).size() * include_fourier; param_idx++)
+                references.push_back(std::ref(params.at(0)[param_idx])); // play with references to const/mut variables
+
+            for (int param_idx = 0; param_idx < params.at(1).size() * include_poly; param_idx++)
+                references.push_back(std::ref(params.at(0)[param_idx])); // play with references to const/mut variables
+            
+            for (int param_idx = 0; param_idx < params.at(2).size() * include_discr; param_idx++)
+                references.push_back(std::ref(params.at(2)[param_idx])); // play with references to const/mut variables
+        }
+        return references;
     }
 
     void set_domain(array::Array<double> grid, array::Array<double> discontinuities){
@@ -77,9 +109,68 @@ class Integrate
         prod::LegendrePoly<double> legendre_roots_gen(interp_points);
         legendre_roots_gen.shift_roots(0, right);
 
-        for (auto const& [key, val] : solution_comps)
-        {
+        // for (auto const& [key, val] : solution_comps)
+        // {
             
+        // }
+    }
+
+    array::Array<std::complex<double>> values(int include_fourier, int include_poly, int include_discr){
+        if (include_fourier)
+        {
+            std::vector<int> discr_size(1);
+            discr_size[0] = n_freq * solution_params.size();  // 0;
+            // for (auto const& [key, params] : solution_params)
+            //     discr_size[0] += params.at(0).size();
+            array::Array<std::complex<double>> discr_fourier = array::zeros_like<std::complex<double>>(discr_size);
+
+            // Check if all equations have to be scalarly-produced by all basis functions
+            // for (int idx = 0; idx < n_freq * solution_params.size(); idx += solution_params.size())
+        
+            for (int idx = 0; idx < n_freq; idx++)
+            {
+                // std::complex<double> discr(0., 0.);
+                for (auto const& [key, eq] : equations)
+                    ba
+
+                    discr_fourier.at(idx) = eq.dotprod() 
+            }
+        }
+
+        if (include_poly)
+        {
+
+        }
+
+        if (include_discr)
+        {
+
+        }
+
+
+    }    
+
+    array::Array<std::complex<double>> jacobian(int include_fourier, int include_poly, int include_discr){
+
+    }
+
+    void newton_raphson_solve(double eps, int epochs_max = 1E5, 
+                              int include_fourier = 1, int include_poly = 1, int include_discr = 1){        
+        PARAMREF(double) param_references = get_param_references(include_fourier, include_poly, include_discr);
+        for (int epoch_idx = 0; epoch_idx < epochs_max; epoch_idx++)
+        {
+            std::vector<std::complex<double>> param_step = linalg::solve(this->jacobian(include_fourier, include_poly,
+                                                                                        include_discr),
+                                                                         this->values(include_fourier, include_poly,
+                                                                                      include_discr)).to_vector();
+            // TODO: define this->jacobian and this->values
+            std::transform(param_references.begin(), param_references.end(),
+                           param_step.begin(), param_references.begin(),
+                           std::plus<std::complex<double>>()); // Verify correctness
+            if (std::all_of(param_step.begin(), param_step.end(), [eps](std::complex<double> p){return std::abs(p) < eps;}))
+            {
+                break;
+            }
         }
     }
 
@@ -138,15 +229,15 @@ class Term
     std::map<char, fourier::CorrectedFourierSeries<double>> * pseries;
 
     std::vector<char> vars;
-    std::vector<int> deriv; // Diff for ODE only
+    std::vector<int> deriv_keys; // Diff for ODE only
     std::vector<int> pow;
     std::vector<std::tuple<std::function<double(double)>, std::function<double(double)>>> functions_on_factors; // Functions, assosiated with their derivatives
     
 
     public:
-    Term(std::vector<char> vars, std::vector<int> deriv, std::vector<int> pow, 
+    Term(std::vector<char> vars, std::vector<int> deriv_keys, std::vector<int> pow, 
          std::tuple<double, std::function<double(double)>> coeff = {1., [=](double arg){return 1.;}})
-    : vars(vars), deriv(deriv), pow(pow)
+    : vars(vars), deriv_keys(deriv_keys), pow(pow)
     {
         coeff_const_part = std::get<0>(coeff);
         coeff_eval_part = std::get<1>(coeff);
@@ -176,24 +267,27 @@ class Term
     }
 
     std::complex<double> param_grad(double arg, int param_idx, char var) const 
-    // std::function<(double)>
     // double arg shall be passed to the return val function or refactor to make it return double valued function. 
     {
-        // std::vector<fourier::CorrectedFourierSeries<double>> term_f_series(deriv.size());
         std::complex<double> gradval(0.0, 0.0);
-        for (int term_idx = 0; term_idx < deriv.size(); term_idx++)
+        for (int term_idx = 0; term_idx < deriv_keys.size(); term_idx++)
         {
             // char term_key = ; // implement pseries dereferencing
-            if (deriv.at(term_idx) >= 2 && var == vars[term_idx])
+
+            if (deriv_keys.at(term_idx) >= 1 && var == vars[term_idx]) // Why prev value was 2?
             {
-                gradval += pseries->at(term_key).differentiate(deriv.at(term_idx));
-            }
-            elif 
-            {
-                gradval += pseries->at(term_key);
+                std::complex<double> termval(1.0, 0.0); 
+                for (int factor_idx = 0; factor_idx < deriv_keys.size(); factor_idx++)
+                {
+                    if (factor_idx == term_idx)
+                        continue;
+                    termval *= pseries->at(deriv_keys.at(term_idx))(arg);
+                }
+                termval *= pseries->at(deriv_keys.at(term_idx)).differentiate(arg); // check args: deriv.at(term_idx)?
+                gradval += termval;
             }
         }
-        fourier::term_deriv();
+        return gradval;
     }
 
     std::complex<double> dotprod(basisfunc::Harmonic<double> exp, 

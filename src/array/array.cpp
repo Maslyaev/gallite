@@ -14,6 +14,33 @@ namespace gallite::array
 // Play with references vs. objects
 
 template <typename T> 
+Array<T> default_constructor(std::vector<int> shape, T value){
+    Array<T> arr(shape);
+    arr.full(value);
+    return arr;
+}
+
+template <typename T> 
+Array<T> zeros(std::vector<int> shape){
+    return default_constructor(shape, static_cast <T> (0.));
+}
+
+template <typename T> 
+Array<T> zeros_like(Array<T> like){
+    return default_constructor(like.shape, static_cast <T> (0.));
+}
+
+template <typename T> 
+Array<T> ones(std::vector<int> shape){
+    return default_constructor(shape, static_cast <T> (1.));
+}
+
+template <typename T> 
+Array<T> ones_like(Array<T> like){
+    return default_constructor(like.shape, static_cast <T> (1.));
+}
+
+template <typename T> 
 Array<T> operator+ (T a, Array<T>& b){
     return b + a;
 }

@@ -9,6 +9,36 @@ namespace gallite::array
 {
 
 template <typename T> 
+Array<T> default_constructor(std::vector<int> shape, T value);
+
+template <typename T> 
+Array<T> zeros(std::vector<int> shape);
+
+template <typename T> 
+Array<T> zeros_like(Array<T> like);
+
+template <typename T> 
+Array<T> ones(std::vector<int> shape);
+
+template <typename T> 
+Array<T> ones_like(Array<T> like);
+
+template <typename T> 
+Array<T> operator+ (T a, Array<T>& b);
+
+template <typename T> 
+Array<T> operator* (T a, Array<T>& b);
+
+template <typename T> 
+Array<T> operator- (Array<T>& a, Array<T>& b);
+
+template <typename T> 
+Array<T> operator- (T a, Array<T>& b);
+
+template <typename T> 
+Array<T> operator/ (Array<T>& a, Array<T>& b);
+
+template <typename T> 
 struct Array{
     int dim;
     std::vector<int> shape;

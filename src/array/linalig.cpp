@@ -5,7 +5,7 @@
 #include <stdexcept>
 #include <math.h>
 
-#include <array.cpp>
+#include <array.hpp>
 
 namespace gallite::linalg{
 

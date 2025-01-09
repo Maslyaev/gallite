@@ -9,6 +9,7 @@ namespace gallite::basisfunc{
 
 constexpr double PI = 3.14159265358979323846;
 constexpr double E = 2.71828182845904523536;
+constexpr std::complex<double> I1(0., 1.);
 
 template <typename T> 
 T heaviside(T arg)
@@ -128,7 +129,7 @@ struct Harmonic : public AbstractFunction{
     Harmonic(std::complex<T> freq, std::function<T(T)> intrinsic_coeff  = [](T arg){return static_cast<T> (1.)})
     : freq(freq), intrinsic_coeff(intrinsic_coeff)
     {
-        exponent = i1 * 2 * PI * freq;
+        exponent = I1 * 2 * PI * freq;
     }
 
     std::complex<T> operator()(std::complex<T> arg) const
