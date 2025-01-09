@@ -175,19 +175,22 @@ class Term
                                                                 };
     }
 
-    std::function<std::complex<double>(double)> param_grad(double arg, int param_idx, char var) const 
+    std::complex<double> param_grad(double arg, int param_idx, char var) const 
+    // std::function<(double)>
+    // double arg shall be passed to the return val function or refactor to make it return double valued function. 
     {
-        std::vector<fourier::CorrectedFourierSeries<double>> term_f_series(deriv.size());
+        // std::vector<fourier::CorrectedFourierSeries<double>> term_f_series(deriv.size());
+        std::complex<double> gradval(0.0, 0.0);
         for (int term_idx = 0; term_idx < deriv.size(); term_idx++)
         {
-            char term_key = vars[term_idx]; // implement pseries dereferencing
-            if (deriv.at(term_idx) >= 2)
+            // char term_key = ; // implement pseries dereferencing
+            if (deriv.at(term_idx) >= 2 && var == vars[term_idx])
             {
-                term_f_series.push_back(*pseries.at(term_key).differentiate(deriv.at(term_idx)));
+                gradval += pseries->at(term_key).differentiate(deriv.at(term_idx));
             }
-            else
+            elif 
             {
-                term_f_series.push_back(*pseries.at(term_key));
+                gradval += pseries->at(term_key);
             }
         }
         fourier::term_deriv();
