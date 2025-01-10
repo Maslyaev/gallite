@@ -118,11 +118,11 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
             harmonic_terms.reserve(fourier_trunk_num);
             for (int idx = 0; idx < fourier_trunk_num; idx++)
             {
-                std::function<T(T)> harmonic_callable = [=](T arg){return 1.};
+                // std::function<T(T)> harmonic_callable = [=](T arg){return 1.};
                 if (freq.size() == 0)
-                    harmonic_terms.push_back(basisfunc::Harmonic<T>(1.* idx / grid.back(), harmonic_callable));
+                    harmonic_terms.push_back(basisfunc::Harmonic<T>(1.* idx / grid.back()));
                 else
-                    harmonic_terms.push_back(basisfunc::Harmonic<T>(freq[idx], harmonic_callable));                    
+                    harmonic_terms.push_back(basisfunc::Harmonic<T>(freq[idx]));                    
             }
             harmonic_terms.shrink_to_fit();
         }

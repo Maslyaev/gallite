@@ -115,7 +115,8 @@ class Integrate
         // }
     }
 
-    array::Array<std::complex<double>> values(int include_fourier, int include_poly, int include_discr){
+    array::Array<std::complex<double>> values(prod::LegendrePoly<double> interp_polynomial, 
+                                              int include_fourier, int include_poly, int include_discr){
         if (include_fourier)
         {
             std::vector<int> discr_size(1);
@@ -131,15 +132,21 @@ class Integrate
             {
                 // std::complex<double> discr(0., 0.);
                 for (auto const& [key, eq] : equations)
-                    ba
+                    basisfunc::Harmonic<double> exponential_basis(fourier_basis_freqs[idx]);
 
-                    discr_fourier.at(idx) = eq.dotprod() 
+                    discr_fourier.at(idx) = eq.dotprod(exponential_basis, interp_polynomial);
             }
         }
 
         if (include_poly)
         {
-
+            for (int const& order : orders)
+            {
+                for (int poly_idx = order + 1; poly_idx > 0; poly_idx--)
+                {
+                    discr_poly.at
+                }
+            }
         }
 
         if (include_discr)
