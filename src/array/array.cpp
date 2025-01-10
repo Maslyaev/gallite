@@ -2,6 +2,7 @@
 #include <cstddef>
 #include <stdexcept>
 
+#include <complex>
 #include <initializer_list>
 #include <vector>
 #include <tuple>
@@ -83,6 +84,13 @@ class Array{
     const_iterator begin() const {return vals.data();}
     const_iterator end() const {return vals.data() + vals.size();}
 
+    Array(int shape) : _size(shape)
+    {
+        ndim = 1;
+        std::vector<int> shape{shape};
+        vals.reserve(_size);
+    }
+
     Array(std::vector<int> shape) : shape(shape)
     {
         ndim = shape.size();
@@ -127,6 +135,14 @@ class Array{
 
     std::vector<T> to_vector(){
         return vals;
+    }
+
+    Array<std::complex<T>> to_complex(){
+        Array<std::complex<T>> complex_arr(this->shape);
+        for (int internal_idx = 0; internal_idx < this->size; internal_idx++)
+            complex_arr.vals[internal_idx] = static_cast <std::complex<T>> (this->vals[internal_idx]);
+
+        return complex_arr;
     }
 
     void swap(int first, int second, int axis = 0){

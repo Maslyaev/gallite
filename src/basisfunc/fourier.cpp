@@ -97,12 +97,14 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
     public:
     char var;
 
+    CorrectedFourierSeries(){}
+
     CorrectedFourierSeries(char var, int order, std::vector<T> discont_loc, //std::vector<T>& grid, std::vector<T>& discont_idxs = {},
                            int fourier_trunk_num = 0,
+                           std::vector<std::complex<T>> freq = {},                           
                            std::vector<basisfunc::Harmonic<T>> harmonic_comp = {},
                            std::vector<basisfunc::Monomial<T>> polynomial_comp = {},
                            std::vector<basisfunc::Monomial<T>> heaviside_comp = {},
-                           std::vector<T> freq = {}
                            )
     : var(var), order(order), discont_loc(discont_loc)
     {
@@ -175,7 +177,7 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
 
     std::function<std::complex<T>(T)> create_callable() const 
     {
-        return [this](T arg){
+        return [this](std::complex<T> arg){
                                 std::complex<T> fourier_part = (static_cast <T> (0), static_cast <T> (0));
                                 for (int idx = 0; idx < this->A_n.size(); idx++)
                                     fourier_part += this->A_n[idx] * this->harmonic_terms[idx](arg);
@@ -192,16 +194,27 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
                             };
     }
 
-    std::complex<T> operator()(T arg) const
+    std::complex<T> operator()(std::complex<T> arg) const
     {
         std::function<std::complex<T>(T)> callable_form = create_callable();
         return callable_form(arg);
     }
 
+    std::complex<T> operator()(T arg) const
+    {
+        return (*this)(static_cast <std::complex<double>> arg);
+    }
+
+    array::Array<std::complex<T>> operator()(array::Array<std::complex<T>> arg) const
+    {
+        std::function<std::complex<T>(std::complex<T>)> callable_form = create_callable();
+        return arg.apply(callable_form);
+    }
+
+
     array::Array<std::complex<T>> operator()(array::Array<T> arg) const
     {
-        std::function<std::complex<T>(T)> callable_form = create_callable();
-        return arg.apply(callable_form);
+        return (*this)(arg.to_complex());
     }
 
     array::Array<std::complex<T>> grad(T arg){
@@ -270,10 +283,10 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
     //     return A_n_refs;
     // }
 
-    void set_coeffref(std::tuple<PARAMREF(T), PARAMREF(T), PARAMREF(T)> parameters){ // validate if references are neccessary PARAMREF(T) A_n, PARAMREF(T) a_n, PARAMREF(T) b_n
-        this->A_n = std::get<0>(parameters);
-        this->a_n = std::get<1>(parameters);
-        this->b_n = std::get<2>(parameters);
+    void set_coeffref(std::vector<PARAMREF(T)> parameters){ // validate if references are neccessary PARAMREF(T) A_n, PARAMREF(T) a_n, PARAMREF(T) b_n
+        this->A_n = parameters.at(0);
+        this->a_n = parameters.at(1);
+        this->b_n = parameters.at(2);
     }
 
 

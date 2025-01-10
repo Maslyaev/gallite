@@ -45,6 +45,8 @@ struct Array{
     std::size_t dsize;
 
     // public 
+    Array(int shape);
+
     Array(std::vector<int> shape);
 
     int size();
@@ -61,13 +63,11 @@ struct Array{
 
     T& at(int index);
 
-    
-
     std::vector<T> to_vector();
 
-    Array<T> apply(std::function<T(T)> func);
+    Array<std::complex<T>> to_complex();
 
-    double vvprod(Array<T>& arg);
+    Array<T> apply(std::function<T(T)> func);
 
     Array<T> operator*(Array<T>& arg);
 
@@ -76,6 +76,12 @@ struct Array{
     Array<T> operator+(Array<T>& arg);
 
     Array<T> operator+(T& arg);
+
+    void append(Array& arg)
+
+    double vvprod(Array<T>& arg);
+
+    Array<T> mmprod(Array<T> arg);    
 };
 
 // template <typename T> 

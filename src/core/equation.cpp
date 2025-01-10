@@ -4,7 +4,7 @@
 #include <map>
 #include <string>
 #include <tuple>
-
+#include <numeric>
 
 #include <array/array.hpp>
 #include <array/linalg.hpp>
@@ -15,17 +15,17 @@
 #include <core/operator.hpp>
 
 # define PARAMREF(T) std::vector<std::reference_wrapper<std::complex<T>>>  // was std::complex<T> inside that neccessary
-# define PARAMVEC(T) std::vector<std::complex<double>> 
+# define PARAMVEC(T) std::vector<std::complex<double>>
 
 namespace gallite::equation{
 
 template <typename T>
-class Solution{
+class Interface{
     private:
     std::map<char, fourier::CorrectedFourierSeries<T>> solution;
 
     public:
-    Solution(std::vector<char> variables, std::vector<int> orders; std::vector<int> n_comp)
+    Interface(std::vector<char> variables, std::vector<int> orders; std::vector<int> n_comp)
     // : variables(variables)
     {
         // Insert solution declarations
@@ -38,56 +38,96 @@ class Solution{
     }
 };
 
+struct Domain{
+    double left, right;
+    std::vector<int> size;
+    std::vector<array::Array<double>> grids;
+    array::Array<double> discrepancy;
+};
+
+struct Solution{
+    char var;
+    int order;
+    std::vector<PARAMREF(double)> parameters;
+    fourier::CorrectedFourierSeries<double> series_representation;
+
+    Solution(char var, int order, std::vector<PARAMREF(double)> parameters,
+             std::vector<double> discont_loc, std::vector<std::complex<double>> freq)
+    : parameters(parameters), var(var), order(order)
+    {
+        fourier::CorrectedFourierSeries<double> series_representation(var, order, discont_loc, 
+                                                                      parameters.size(), freq);
+        series_representation.set_coeffref(parameters);
+    }
+
+    std::complex<double> operator()(std::complex<double> arg){
+        return series_representation(arg);
+    }
+
+    array::Array<std::complex<double>> operator()(array::Array<std::complex<double>> arg){
+        return series_representation(arg);
+    }
+
+    std::complex<double> diff(double arg, int order){
+
+    }
+};
 
 class Integrate
 {
     private:
+    std::vector<char> variables;
+    // std::map<char, std::vector<PARAMVEC(double)>> solution_params; // , PARAMVEC(double), PARAMVEC(double)>
+    // std::map<char, Equation> equations;
+    std::map<char, Solution> solutions;
 
-    std::map<char, std::vector<PARAMVEC(double)>> solution_params; // , PARAMVEC(double), PARAMVEC(double)>
-    std::map<char, Equation> equations;
+    std::vector<Equation> equations;
 
     std::vector<int> orders;
     int n_freq;
     std::vector<std::complex<double>> fourier_basis_freqs; // Define domain associated fourier basis declaration. 
     // array::Array<double> discontinuities;
 
+    Domain domain;
+
     public:
-    Integrate(std::vector<double> grid, int n_freq = 0)
+    Integrate(Domain domain, int n_freq = 0)
     : n_freq(n_freq)
     {
         std::vector<std::complex<double>> fourier_basis_freqs(n_freq);
         for (int idx = 0; idx < n_freq; idx++)
-            fourier_basis_freqs.push_back(1.* idx / grid.back());
+            fourier_basis_freqs.push_back(1.* idx / domain.right);
 
     }
+
+    // void set_domain(array::Array<double> grid, array::Array<double> discontinuities){
+    //     if (grid.at(0) > grid.at(grid.size() - 1)){
+
+    //     }
+    // }
 
     PARAMREF(double) get_param_references(int include_fourier = 1, int include_poly = 1, int include_discr = 1){
         int total_param_num = 0;
-        for (auto const& [key, params] : solution_params)
+        for (auto const& [key, solution] : solutions)
         {
-            total_param_num += params.at(0).size() * include_fourier + params.at(1).size() * include_poly +
-                               params.at(2).size() * include_discr;
+            total_param_num += solution.parameters.at(0).size() * include_fourier +
+                               solution.parameters.at(1).size() * include_poly +
+                               solution.parameters.at(2).size() * include_discr;
         }
 
         PARAMREF(double) references(total_param_num);
-        for (auto& [key, params] : solution_params) // is const here neccessary?
+        for (auto& [key, solution] : solutions) // is const here neccessary?
         {
-            for (int param_idx = 0; param_idx < params.at(0).size() * include_fourier; param_idx++)
-                references.push_back(std::ref(params.at(0)[param_idx])); // play with references to const/mut variables
+            for (int param_idx = 0; param_idx < solution.parameters.at(0).size() * include_fourier; param_idx++)
+                references.push_back(std::ref(solution.parameters.at(0)[param_idx])); // play with references to const/mut variables
 
-            for (int param_idx = 0; param_idx < params.at(1).size() * include_poly; param_idx++)
-                references.push_back(std::ref(params.at(0)[param_idx])); // play with references to const/mut variables
+            for (int param_idx = 0; param_idx < solution.parameters.at(1).size() * include_poly; param_idx++)
+                references.push_back(std::ref(solution.parameters.at(1)[param_idx])); // play with references to const/mut variables
             
-            for (int param_idx = 0; param_idx < params.at(2).size() * include_discr; param_idx++)
-                references.push_back(std::ref(params.at(2)[param_idx])); // play with references to const/mut variables
+            for (int param_idx = 0; param_idx < solution.parameters.at(2).size() * include_discr; param_idx++)
+                references.push_back(std::ref(solution.parameters.at(2)[param_idx])); // play with references to const/mut variables
         }
         return references;
-    }
-
-    void set_domain(array::Array<double> grid, array::Array<double> discontinuities){
-        if (grid.at(0) > grid.at(grid.size() - 1)){
-
-        }
     }
 
     // std::tuple<PARAMVEC(double), PARAMVEC(double), PARAMVEC(double)> get_initial_params(std::vector<op::BoundaryCond<double, double>> cond){
@@ -119,42 +159,54 @@ class Integrate
                                               int include_fourier, int include_poly, int include_discr){
         if (include_fourier)
         {
-            std::vector<int> discr_size(1);
-            discr_size[0] = n_freq * solution_params.size();  // 0;
-            // for (auto const& [key, params] : solution_params)
-            //     discr_size[0] += params.at(0).size();
-            array::Array<std::complex<double>> discr_fourier = array::zeros_like<std::complex<double>>(discr_size);
+            std::vector<int> f_discr_size = {n_freq * static_cast <int> (solutions.size()),};
+            array::Array<std::complex<double>> discr_fourier = array::zeros<std::complex<double>>(f_discr_size);
 
             // Check if all equations have to be scalarly-produced by all basis functions
             // for (int idx = 0; idx < n_freq * solution_params.size(); idx += solution_params.size())
         
             for (int idx = 0; idx < n_freq; idx++)
             {
-                // std::complex<double> discr(0., 0.);
-                for (auto const& [key, eq] : equations)
+                for (auto const& eq : equations)
+                {
                     basisfunc::Harmonic<double> exponential_basis(fourier_basis_freqs[idx]);
-
                     discr_fourier.at(idx) = eq.dotprod(exponential_basis, interp_polynomial);
+                }
             }
         }
 
         if (include_poly)
         {
-            for (int const& order : orders)
+            array::Array<std::complex<double>> discr_poly(0); // = array::zeros<std::complex<double>>(p_discr_size);
+            for (int var_idx = 0; var_idx < variables.size(); var_idx++)// (int const& order : orders)
             {
-                for (int poly_idx = order + 1; poly_idx > 0; poly_idx--)
+                array::Array<std::complex<double>> discr_poly_var{orders[var_idx] + 1};
+
+                for (int poly_idx = orders[var_idx] + 1; poly_idx >= 0; poly_idx--)
                 {
-                    discr_poly.at
+                    std::complex<double> higher_ord_term_sum(0, 0);
+                    for (int higher_ord_idx = poly_idx; higher_ord_idx < orders[var_idx] + 1; higher_ord_idx++)
+                        higher_ord_term_sum += discr_poly_var.at(higher_ord_idx) *
+                                               std::pow(domain.right - domain.right, higher_ord_idx - poly_idx) /
+                                               static_cast<std::complex<double>> (fourier::factorial_straight(higher_ord_idx -
+                                                                                                              poly_idx + 1));
+
+                    discr_poly_var.at(poly_idx) = (solutions[variables[var_idx]].diff(domain.right, poly_idx-1) -
+                                                   solutions[variables[var_idx]].diff(domain.left, poly_idx-1)) /
+                                                  (domain.right - domain.left) - higher_ord_term_sum;
                 }
+                discr_poly.append(discr_poly_var);
             }
         }
 
         if (include_discr)
         {
-
+            array::Array<std::complex<double>> discr_poly(domain.discrepancy.size());
+            for (int discr_idx = 0; discr_idx < domain.discrepancy.size(); discr_idx++)
+            {
+                
+            }
         }
-
-
     }    
 
     array::Array<std::complex<double>> jacobian(int include_fourier, int include_poly, int include_discr){
