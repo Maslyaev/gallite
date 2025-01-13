@@ -42,7 +42,7 @@ struct Domain{
     double left, right;
     std::vector<int> size;
     std::vector<array::Array<double>> grids;
-    array::Array<double> discrepancy;
+    array::Array<double> discontinuities;
 };
 
 struct Solution{
@@ -157,10 +157,12 @@ class Integrate
 
     array::Array<std::complex<double>> values(prod::LegendrePoly<double> interp_polynomial, 
                                               int include_fourier, int include_poly, int include_discr){
+        array::Array<std::complex<double>> values_output(0); 
         if (include_fourier)
         {
-            std::vector<int> f_discr_size = {n_freq * static_cast <int> (solutions.size()),};
-            array::Array<std::complex<double>> discr_fourier = array::zeros<std::complex<double>>(f_discr_size);
+            // std::vector<int> f_discr_size = {,};
+            array::Array<std::complex<double>> 
+            discr_fourier = array::zeros<std::complex<double>>(n_freq * static_cast <int> (solutions.size()));
 
             // Check if all equations have to be scalarly-produced by all basis functions
             // for (int idx = 0; idx < n_freq * solution_params.size(); idx += solution_params.size())
@@ -173,6 +175,7 @@ class Integrate
                     discr_fourier.at(idx) = eq.dotprod(exponential_basis, interp_polynomial);
                 }
             }
+            values_output.append(discr_fourier);
         }
 
         if (include_poly)
@@ -191,25 +194,37 @@ class Integrate
                                                static_cast<std::complex<double>> (fourier::factorial_straight(higher_ord_idx -
                                                                                                               poly_idx + 1));
 
-                    discr_poly_var.at(poly_idx) = (solutions[variables[var_idx]].diff(domain.right, poly_idx-1) -
-                                                   solutions[variables[var_idx]].diff(domain.left, poly_idx-1)) /
-                                                  (domain.right - domain.left) - higher_ord_term_sum;
+                    discr_poly_var.at(poly_idx) = // get parameter index
+                                                  ((solutions[variables[var_idx]].diff(domain.right, poly_idx-1) -
+                                                    solutions[variables[var_idx]].diff(domain.left, poly_idx-1)) /
+                                                   (domain.right - domain.left) - higher_ord_term_sum);
                 }
                 discr_poly.append(discr_poly_var);
             }
+            values_output.append(discr_poly);
         }
 
         if (include_discr)
         {
-            array::Array<std::complex<double>> discr_poly(domain.discrepancy.size());
-            for (int discr_idx = 0; discr_idx < domain.discrepancy.size(); discr_idx++)
+            double EPS = 1E-6;
+            array::Array<std::complex<double>> discr_discontinuities(domain.discontinuities.size() * equations.size());
+            for (int equation_idx = 0; equation_idx < equations.size(); equation_idx++)
             {
-                
+                for (int discr_idx = 0; discr_idx < domain.discontinuities.size(); discr_idx++)
+                {
+                    double disc_loc = domain.discontinuities[discr_idx];
+                    discr_discontinuities[equation_idx * equations.size() + discr_idx] = equations[idx](disc_loc + EPS) - 
+                                                                                         equations[idx](disc_loc - EPS);
+                }
             }
+            values_output.append(discr_discontinuities);          
         }
+        return values_output;
     }    
 
     array::Array<std::complex<double>> jacobian(int include_fourier, int include_poly, int include_discr){
+
+    for (int param_idx = 0; param_idx < 
 
     }
 
