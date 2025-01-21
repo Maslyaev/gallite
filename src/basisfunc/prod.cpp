@@ -8,7 +8,7 @@
 
 #include <array/array.hpp>
 #include <basisfunc/basis.hpp>
-#include <array/linalig.hpp>
+#include <array/linalg.hpp>
 
 namespace gallite::prod{
 
@@ -140,15 +140,20 @@ class LegendrePoly {
 // }
 
 template <typename T>
-T gldotprod(std::function<T(T)> a, std::function<T(T)> b, LegendrePoly<T> polynomial){
-    return (polynomial.roots.apply(a) * polynomial.roots.apply(b) * polynomial.quadrature_coeff).sum();
+T integrate(std::function<T(T)> func, LegendrePoly<T> polynomial){
+    return (polynomial.roots.apply(func) * polynomial.quadrature_coeff).sum();
 }
 
 template <typename T>
-T gldotprod(std::function<std::complex<T>(T)> a, std::function<std::complex<T>(T)> b, LegendrePoly<T> polynomial){
-    return (polynomial.roots.apply(a) * polynomial.roots.apply(b) * polynomial.quadrature_coeff).sum();
+T gldotprod(std::function<T(T)> a, std::function<T(T)> b, LegendrePoly<T> polynomial){
+    std::function<T(T)> comp = [a, b](T arg){a(arg) * b(arg);};
+    return integrate(comp, polynomial); //(polynomial.roots.apply(comp) * polynomial.quadrature_coeff).sum();
 }
 
+// template <typename T>
+// T gldotprod(basisfunc::Harmonic<T> a, basisfunc::Harmonic<T> b, LegendrePoly<T> polynomial){
+//     return (polynomial.roots.apply(a) * polynomial.roots.apply(b) * polynomial.quadrature_coeff).sum();
+// }
 
 // template <typename T>
 // double dotprod(BasisFunction a, BasisFunction b){

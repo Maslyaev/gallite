@@ -9,62 +9,12 @@
 #include <functional>
 #include <numeric>
 
+#define index2d std::tuple<int, int>
+
 namespace gallite::array
 {
 
 // Play with references vs. objects
-
-template <typename T> 
-Array<T> default_constructor(std::vector<int> shape, T value){
-    Array<T> arr(shape);
-    arr.full(value);
-    return arr;
-}
-
-template <typename T> 
-Array<T> zeros(std::vector<int> shape){
-    return default_constructor(shape, static_cast <T> (0.));
-}
-
-template <typename T> 
-Array<T> zeros_like(Array<T> like){
-    return default_constructor(like.shape, static_cast <T> (0.));
-}
-
-template <typename T> 
-Array<T> ones(std::vector<int> shape){
-    return default_constructor(shape, static_cast <T> (1.));
-}
-
-template <typename T> 
-Array<T> ones_like(Array<T> like){
-    return default_constructor(like.shape, static_cast <T> (1.));
-}
-
-template <typename T> 
-Array<T> operator+ (T a, Array<T>& b){
-    return b + a;
-}
-
-template <typename T> 
-Array<T> operator* (T a, Array<T>& b){
-    return b * a;
-}
-
-template <typename T> 
-Array<T> operator- (Array<T>& a, Array<T>& b){
-    return a + (-b);
-}
-
-template <typename T> 
-Array<T> operator- (T a, Array<T>& b){
-    return (-b) + a;
-}
-
-template <typename T> 
-Array<T> operator/ (Array<T>& a, Array<T>& b){
-    return b + (-a);
-}
 
 template <typename T> 
 class Array{
@@ -84,18 +34,29 @@ class Array{
     const_iterator begin() const {return vals.data();}
     const_iterator end() const {return vals.data() + vals.size();}
 
-    Array(int shape) : _size(shape)
+    Array(){}
+
+    Array(int sh) : _size(sh)
     {
         ndim = 1;
-        std::vector<int> shape{shape};
-        vals.reserve(_size);
+    
+        shape = {sh,}; // todo: workaround
+        if (sh == 0)
+            vals.reserve(1000);
+        // else
+            // vals.reserve(_size);
+        this->full(static_cast <T> (0));
     }
 
-    Array(std::vector<int> shape) : shape(shape)
+    Array(std::vector<int> sh) : shape(sh)
     {
-        ndim = shape.size();
-        _size = std::reduce(shape.begin(), shape.end());
-        vals.reserve(_size);
+        ndim = sh.size();
+        _size = std::reduce(sh.begin(), sh.end(), 1, std::multiplies<int>());
+        if (_size == 0)
+            vals.reserve(1000);
+        else
+            vals.reserve(_size);
+        this->full(static_cast <T> (0));        
     }
 
     int size(){
@@ -110,7 +71,7 @@ class Array{
         return flat_idx;
     }
 
-    int get_flat_idx(std::tuple<int, int> idx)
+    int get_flat_idx(index2d idx)
     {
         if (std::get<0>(idx) >= this->shape[0])
             throw std::runtime_error("Accessing element out of allocated range.");        
@@ -118,6 +79,7 @@ class Array{
         if (std::get<1>(idx) >= this->shape[1])
             throw std::runtime_error("Accessing element out of allocated range.");        
         int flat_idx = std::get<1>(idx) + std::get<0>(idx) * this->shape[0];
+        std::cout << "flat idx " << flat_idx << '\n';    
         return flat_idx;
     }
 
@@ -145,8 +107,28 @@ class Array{
         return complex_arr;
     }
 
+    // void swap(int first, int second, int axis = 0){
+    //     std::iter_swap(vals.begin() + first, vals.begin() + second);
+    // }
+
     void swap(int first, int second, int axis = 0){
-        std::swap(vals.begin() + first, vals.begin() + second);
+        if (shape.size() == 1)
+        {
+            std::iter_swap(vals.begin() + first, vals.begin() + second);
+        }
+        else if (shape.size() == 2)
+        {
+            int shift_axis = 1 - axis;
+            for (int pair_idx = 0; pair_idx < shape[shift_axis]; pair_idx++)
+            {
+                int pair_step = shape[1] * axis + 1 * shift_axis;
+                int interpair_step = shape[1] * shift_axis + 1 *  axis;
+                std::iter_swap(vals.begin() + pair_idx * pair_step + first * interpair_step, 
+                               vals.begin() + pair_idx * pair_step + second * interpair_step);
+                // std::iter_swap(vals.begin() + shift_base * shape[shift_idx] + first * shape[axis], 
+                //                vals.begin() + shift_base * shape[shift_idx] + second * shape[axis]);            
+            }
+        }
     }
 
     T sum(){
@@ -276,11 +258,11 @@ class Array{
         return result;
     }
 
-    T at(int index){
+    T& at(int index){
         return vals.at(index);
     }
 
-    T at(std::tuple<int, int> index){
+    T& at(index2d index){
         return vals.at(this->get_flat_idx(index));
     }
 
@@ -304,31 +286,45 @@ class Array{
         return res;
     }
 
-    Array<T> at(std::tuple<std::tuple<int, int, int>, std::tuple<int, int, int>> indexes){
-        // Insert logic
-        int slice_size = static_cast <int> (std::ceil((std::get<1>(indexes) - std::get<0>(indexes))/
-                                                      std::get<2>(indexes)));
-        Array<T> res{slice_size};
-        if (std::get<2>(indexes) == 1)
-        {
-            res.from_vector(vals[vals.begin() + std::get<0>(indexes), vals.begin() + std::get<1>(indexes)]); //indexes[0] +
-        }
-        else
-        {
-            std::vector<T> res_vals = {};
-            res_vals.reserve(slice_size);
-            for (int idx = std::get<0>(indexes); idx < std::get<1>(indexes); idx + std::get<2>(indexes)){
-                res_vals.push_back(vals.at[idx]);
-            }
-            res_vals.shrink_to_fit();
-        }
-        return res;
-    }
+    // Array<T> at(std::tuple<std::tuple<int, int, int>, std::tuple<int, int, int>> indexes){
+    //     // Insert logic
+    //     int slice_size = static_cast <int> (std::ceil((std::get<1>(indexes) - std::get<0>(indexes))/
+    //                                                   std::get<2>(indexes)));
+    //     Array<T> res{slice_size};
+    //     if (std::get<2>(indexes) == 1)
+    //     {
+    //         res.from_vector(vals[vals.begin() + std::get<0>(indexes), vals.begin() + std::get<1>(indexes)]); //indexes[0] +
+    //     }
+    //     else
+    //     {
+    //         std::vector<T> res_vals = {};
+    //         res_vals.reserve(slice_size);
+    //         for (int idx = std::get<0>(indexes); idx < std::get<1>(indexes); idx + std::get<2>(indexes)){
+    //             res_vals.push_back(vals.at[idx]);
+    //         }
+    //         res_vals.shrink_to_fit();
+    //     }
+    //     return res;
+    // }
 
     void append(Array& arg){
         shape[0] += arg.shape.at(0);
         _size += arg._size;
         vals.insert(vals.end(), arg.begin(), arg.end());
+    }
+
+    void push_back(T elem){
+        if (shape.size() == 0)
+        {
+
+        }
+        if (shape.size() > 1)
+            throw std::range_error{"Trying to push_back to an array of dim > 1"};
+
+        _size += 1;    
+        shape[0] += 1;
+                 
+        vals.push_back(elem);
     }
 
     Array<T> mmprod(Array<T> arg){
@@ -351,7 +347,7 @@ class Array{
         for(int i = 0; i < shape[0]; i++){
             for(int j = 0; j < arg.shape[1]; j++){
                 T sum {static_cast <T> (0)};
-                for(int k = 0; i < shape[1]; i++){
+                for(int k = 0; i < shape[1]; k++){
                     sum += this.vals[i][k] * arg.vals[k][j];
                 }
                 result.vals[i][j] = sum;
@@ -363,81 +359,56 @@ class Array{
 };
 
 template <typename T> 
-struct Array{ // Edit naming 
-    std::size_t dsize;
-    int _size;
+Array<T> default_constructor(std::vector<int> shape, T value){
+    Array<T> arr(shape);
+    arr.full(value);
+    return arr;
+}
 
-    public:
+template <typename T> 
+Array<T> zeros(std::vector<int> shape){
+    return default_constructor(shape, static_cast <T> (0.));
+}
 
-    int dim = 2;
-    std::vector<int> shape;
-    std::vector<std::vector<T>> vals;
+template <typename T> 
+Array<T> zeros_like(Array<T> like){
+    return default_constructor(like.shape, static_cast <T> (0.));
+}
 
-    Array(std::tuple<int, int> shape) : shape(shape)
-    {
-        if (shape.size() != 2){
-            throw std::runtime_error('2D-array shall be initialized by num of rows and columns')
-        }
-        int size = std::reduce(shape.begin(), shape.end());
-        std::vector<std::vector<T>> vals(size);
-    }
+template <typename T> 
+Array<T> ones(std::vector<int> shape){
+    return default_constructor(shape, static_cast <T> (1.));
+}
 
-    void push_back(T value){
-        // check allocated array size vs current size
-        vals.push_back(value);
-    }
+template <typename T> 
+Array<T> ones_like(Array<T> like){
+    return default_constructor(like.shape, static_cast <T> (1.));
+}
 
-    void from_zeros(){
-        // std::vector<std::vector<T>> vals(shape[0], std::vector<T>(shape[1], static_cast <T> (0)));
-        std::fill(vals.begin(), vals.end(), 0);
-    }
+template <typename T> 
+Array<T> operator+ (T a, Array<T>& b){
+    return b + a;
+}
 
-    void from_ones(){
-        std::fill(vals.begin(), vals.end(), 1);
-    }
+template <typename T> 
+Array<T> operator* (T a, Array<T>& b){
+    return b * a;
+}
 
-    void full(T fill_value){
-        std::fill(vals.begin(), vals.end(), fill_value);
-    }
+template <typename T> 
+Array<T> operator- (Array<T>& a, Array<T>& b){
+    return a + (-b);
+}
 
-    void from_initializer(std::initializer_list<std::initializer_list<T>> input){
-        // Add initialization of vector of vals
-    }
+template <typename T> 
+Array<T> operator- (T a, Array<T>& b){
+    return (-b) + a;
+}
 
-    vold from_vector(std::vector<std::vector<T>> input){
-        if (input.size() != size)
-            throw std::runtime_error("Mismatching shape of the array");
-        vals = input;
-    }
-
-
-
-    Array<T> mvprod(Array<T> arg){
-        Array<T> result{shape}
-        // To implement
-    }
-
-    // T &operator[](std::tuple<int, int> index){
-    //     return vals.at(index[0]).at(index[1]);
-    // }
-
-    // Array<T> &operator[](std::tuple<std::tuple<int, int>, std::tuple<int, int>> indexes){
-    //     // modifiy accordingly
-    //     Array res{std::tuple(indexes[0][1] - indexes[0][0], indexes[1][1] - indexes[1][0])};
-    //     // res.from_vector(vals[vals.begin() + indexes[0], vals.begin() + indexes[0] + indexes[1]]);
-    //     // res_vector = e
-    //     res.from_vector(vals);
-    //     return res;
-
-
-
-    // public 
-    // Array(std::initializer_list<std::initializer_list<T>>)
-    // {
-    //     throw std::runtime_error{"Only single dimensional arrays are implemented."};
-    // } 
-};
-
+template <typename T> 
+Array<T> operator/ (Array<T>& a, Array<T>& b){
+    return b + (-a);
+}
 
 
 } // namespace gallite::array

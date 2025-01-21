@@ -5,6 +5,8 @@
 #include <initializer_list>
 #include <vector>
 
+#define index2d std::vector<int, int>
+
 namespace gallite::array
 {
 
@@ -45,6 +47,8 @@ struct Array{
     std::size_t dsize;
 
     // public 
+    Array(){}
+
     Array(int shape);
 
     Array(std::vector<int> shape);
@@ -62,6 +66,8 @@ struct Array{
     void from_vector(std::vector<double> input);
 
     T& at(int index);
+
+    T& at(index2d index);
 
     std::vector<T> to_vector();
 

@@ -31,11 +31,17 @@ struct Monomial : public AbstractFunction{
 
 template <typename T>
 struct Harmonic : public AbstractFunction{
-    Harmonic(std::complex<T> freq, std::function<T(T)> intrinsic_coeff = [](T arg){return static_cast<T> (1.)});
+    T freq;
+    T exponent;
+    std::function<T(T)> intrinsic_coeff;
+    
+    Harmonic(T freq, std::function<T(T)> intrinsic_coeff = [](T arg){return static_cast<T> (1.)});
 
-    std::complex<T> operator()(std::complex<T> arg) const;
+    std::tuple<std::function<T(T)>, T> split_exp() const;
 
-    std::complex<T> operator()(T arg) const;
+    // T operator()(std::complex<T> arg) const;
+
+    T operator()(T arg) const;
 
     Harmonic<T> diff() const;
 };
@@ -50,15 +56,15 @@ class BasisFunction{
 
     virtual std::function<T(T)> create_callable();
 
-    virtual std::complex<T> get_multipliers(std::complex<T> arg, int idx);
+    virtual T get_multipliers(T arg, int idx);
 
-    virtual std::complex<T> operator()(T arg);
+    virtual T operator()(T arg);
     
-    virtual array::Array<std::complex<T>> operator()(array::Array<T> arg);
+    virtual array::Array<T> operator()(array::Array<T> arg);
 
-    virtual array::Array<std::complex<T>> grad(T arg);
+    virtual array::Array<T> grad(T arg);
 
-    virtual array::Array<std::function<std::complex<T>(std::complex<T>)>> pgrad(T arg, bool full = false);
+    virtual array::Array<std::function<T(T)>> pgrad(T arg, bool full = false);
 
     virtual CorrectedFourierSeries<T> operator+(CorrectedFourierSeries<T>& other);
 };

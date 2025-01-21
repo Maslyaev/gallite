@@ -120,24 +120,29 @@ struct Monomial : public AbstractFunction{
 };
 
 
-template <typename T>
+template <typename T> // Assume types like std::complex<T>
 struct Harmonic : public AbstractFunction{
-    std::complex<T> freq;
-    std::complex<T> exponent;
+    T freq;
+    T exponent;
     std::function<T(T)> intrinsic_coeff;
 
-    Harmonic(std::complex<T> freq, std::function<T(T)> intrinsic_coeff  = [](T arg){return static_cast<T> (1.)})
+    Harmonic(T freq, std::function<T(T)> intrinsic_coeff  = [](T arg){return static_cast<T> (1.)})
     : freq(freq), intrinsic_coeff(intrinsic_coeff)
     {
         exponent = I1 * 2 * PI * freq;
     }
 
-    std::complex<T> operator()(std::complex<T> arg) const
+    T operator()(T arg) const
     {
         return intrinsic_coeff(arg) * std::exp(exponent * arg);
     }
 
-    std::complex<T> operator()(T arg) const
+    // std::tuple<std::function<T(T)>, T> split_exp_coeff() const
+    // {
+    //     return {intrinsic_coeff, exponent};
+    // }
+
+    T operator()(T arg) const
     {
         return intrinsic_coeff(arg) * std::exp(exponent * arg);
     }
@@ -150,7 +155,6 @@ struct Harmonic : public AbstractFunction{
         };
         return Harmonic<T>(freq, new_intrinsic_coeff);        
     }
-    
 };
 
 
