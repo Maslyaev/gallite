@@ -2,12 +2,15 @@
 #include <functional>
 #include <stdexcept>
 #include <complex>
+#include <utility>
 // #include 
 
 #include <array/array.hpp>
 #include <basisfunc/basis.hpp>
 
-# define PARAMREF(T) std::vector<std::reference_wrapper<T>> // Does T even work here?
+#define PARAMREF(T) std::vector<std::reference_wrapper<T>> // Does T even work here?
+#define COMPLEX_TO_COMPLEX_LAMBDA std::function<std::complex<double>(std::complex<double>)>
+
 
 namespace gallite::fourier{
 
@@ -23,6 +26,9 @@ int factorial_straight(int n){ // Remove into some file for better code usabilit
 
 constexpr std::complex<double> I1(0., 1.);
 constexpr double PI = 3.14159265358979323846;
+static COMPLEX_TO_COMPLEX_LAMBDA SCOMPLEXIDENTITY = [](std::complex<double> arg){return arg;};
+
+
 // Add parent abstract class of basis functions
 
 template <typename T>
@@ -179,7 +185,7 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
         comp_num = {A_n.size(), a_n.size(), b_n.size()};
     }
 
-    std::function<T(T)> create_callable() const 
+    std::function<T(T)> createCallable() const 
     {
         return [this](T arg){
                                 T fourier_part = (static_cast <T> (0), static_cast <T> (0));
@@ -198,24 +204,24 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
                             };
     }
 
-    std::tuple<std::vector<std::function<T(T)>>, std::vector<T>> split_exp() const // PARAMREF(T), 
-    {
-        std::vector<std::function<T(T)>> coeffs(A_n.size());
-        std::vector<T> exponentials(A_n.size());
+    // std::tuple<std::vector<std::function<T(T)>>, std::vector<T>> split_exp() const // PARAMREF(T), 
+    // {
+    //     std::vector<std::function<T(T)>> coeffs(A_n.size());
+    //     std::vector<T> exponentials(A_n.size());
         
-        for (basisfunc::Harmonic<T> const& harmonic : harmonic_terms)
-        {
-            auto [coeff, exp] = harmonic.split_exp();
+    //     for (basisfunc::Harmonic<T> const& harmonic : harmonic_terms)
+    //     {
+    //         auto [coeff, exp] = harmonic.split_exp();
 
-            coeffs.push_back(coeff);
-            exponentials.push_back(exp);
-        }
-        return {coeffs, exponentials}; // A_n, 
-    }
+    //         coeffs.push_back(coeff);
+    //         exponentials.push_back(exp);
+    //     }
+    //     return {coeffs, exponentials}; // A_n, 
+    // }
 
     T operator()(T arg) const
     {
-        std::function<T(T)> callable_form = create_callable();
+        std::function<T(T)> callable_form = createCallable();
         return callable_form(arg);
     }
 
@@ -226,64 +232,88 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
 
     array::Array<T> operator()(array::Array<T> arg) const
     {
-        std::function<T(T)> callable_form = create_callable();
+        std::function<T(T)> callable_form = createCallable();
         return arg.apply(callable_form);
     }
 
 
-    array::Array<T> operator()(array::Array<T> arg) const
+    // array::Array<T> operator()(array::Array<T> arg) const
+    // {
+    //     return (*this)(arg.to_complex());
+    // }
+
+
+    void setCoeffRef(PARAMREF(T) parameters) // validate if references are neccessary PARAMREF(T) A_n, PARAMREF(T) a_n, PARAMREF(T) b_n
     {
-        return (*this)(arg.to_complex());
+        size_t const A_n_size = A_n.size();
+        size_t const a_n_size = a_n.size();
+        size_t const b_n_size = b_n.size();
+        
+        // Validate correctness of parameter setting
+        A_n(parameters.begin(), parameters.begin() + A_n_size);
+        a_n(parameters.begin() + A_n_size, parameters.begin() + A_n_size + a_n_size);
+        b_n(parameters.begin() + A_n_size + a_n_size, parameters.end());
     }
 
-    // array::Array<T> grad(T arg){
-    //     std::vector<T> res_vec;
-    //     res_vec.reserve(A_n.size() + a_n.size() + b_n.size());
-    //     for (int idx = 0; idx < A_n.size(); idx++)
-    //         res_vec.push_back(A_n * harmonic_terms[idx].diff()(arg)); // std::exp(1i * exp_comp[idx] * arg)
-        
-    //     for (int idx = 0; idx < a_n.size(); idx++)
-    //         res_vec.push_back(a_n * polynomial_terms[idx].diff()(arg));
+    std::tuple<std::function<T(T)>, T, int> getFactor(int index, int diff_ord = 0)
+    {
+        if (index < A_n.size())
+            return getHarmonicFactor(index, diff_ord);
+        else if (index >= A_n.size() && index < A_n.size() + a_n.size())
+            return getPolynomialFactor(index - A_n.size(), diff_ord);
+        else if (index >= A_n.size() + a_n.size() && index < A_n.size() + a_n.size() + b_n.size())
+            return getHeavisideFactor(index - A_n.size() - a_n.size(), diff_ord);
+        else
+            throw std::out_of_range("Incorrect parameter index: out of length of param vector");
+    }
 
-    //     for (int idx = 0; idx < b_n.size(); idx++)
-    //         res_vec.push_back(b_n * heaviside_terms[idx].diff()(arg));
+    std::tuple<std::function<T(T)>, T, int> getHarmonicFactor(int index, int diff_ord = 0)
+    {
+        // TODO: In refactoring move to the corresponding class in basis.cpp file
+        if (diff_ord == 0)
+            return std::make_tuple(harmonic_terms[index].intrinsic_coeff, harmonic_terms[index].exponent, 0); // [](T arg){return static_cast<T> (1.)}
+        else
+            return std::make_tuple([diff_ord, exp=harmonic_terms[index].exponent, coeff=harmonic_terms[index].intrinsic_coeff]
+                                   (T arg){return coeff(arg) * std::pow(exp, diff_ord)},
+                                   harmonic_terms[index].exponent, 0);
+    }
 
-    //     array::Array result(res_vec.size());
-    //     result.from_vector(res_vec);
-    //     return result;
-    // }
+    std::tuple<std::function<T(T)>, T, int> getPolynomialFactor(int index, int diff_ord = 0)
+    {
+        // TODO: In refactoring move to the corresponding class in basis.cpp file        
+        if (diff_ord == 0)
+            return std::make_tuple(polynomial_terms[index].intrinsic_coeff, 0, polynomial_terms[index].power); // If need be, modify to include intrinsic coeff
+        else
+            if (polynomial_terms[index].power - diff_ord >= 0)
+            {
+                T deriv_power_factors = static_cast <T> (1.);
+                for (int pow_idx = 0; pow_idx < diff_ord; pow_idx++)
+                    deriv_power_factors *= (polynomial_terms[index].power - pow_idx);
+                return std::make_tuple([deriv_power_factors, coeff = polynomial_terms[index].intrinsic_coeff](T arg)
+                                       {return deriv_power_factors * coeff(arg)},
+                                       0, polynomial_terms[index].power - diff_ord);
+            }
+            else
+                return std::make_tuple([](T arg){return static_cast <T> (0.)}, 0, 0);
+    }
 
-    // array::Array<std::function<T(T)>> pgrad(T arg, bool full = false)
-    // {
-    //     std::vector<T> res_vec();
-    //     int grad_size = A_n.size();
-    //     if (! full)
-    //         grad_size += a_n.size() + b_n.size();
-
-    //     res_vec.reserve(grad_size);
-    //     for (int param_idx = 0; param_idx < grad_size; param_idx++) 
-    //     {
-    //         res_vec.push_back(pderiv(arg, param_idx));
-    //     }
-    //     res_vec.shrink_to_fit();
-    //     return res_vec;
-    // }
-
-    // std::function<T(T)> pderiv(T arg, int param_idx)
-    // {
-    //     if (param_idx < A_n.size())
-    //         return harmonic_terms[param_idx](arg);
-    //     else if (param_idx < A_n.size() + a_n.size())
-    //         return polynomial_terms[param_idx - A_n.size() + 1](arg);
-    //     else
-    //         return heaviside_terms[param_idx - A_n.size() - a_n.size()](arg);
-    // }
-
-
-    void set_coeffref(std::vector<PARAMREF(T)> parameters){ // validate if references are neccessary PARAMREF(T) A_n, PARAMREF(T) a_n, PARAMREF(T) b_n
-        this->A_n = parameters.at(0);
-        this->a_n = parameters.at(1);
-        this->b_n = parameters.at(2);
+    std::tuple<std::function<T(T)>, T, int> getHeavisideFactor(int index, int diff_ord = 0)
+    {
+        // TODO: In refactoring move to the corresponding class in basis.cpp file        
+        if (diff_ord == 0)
+            return std::make_tuple(heaviside_terms[index].intrinsic_coeff, 0, heaviside_terms[index].power); // If need be, modify to include intrinsic coeff
+        else
+            if (heaviside_terms[index].power - diff_ord >= 0)
+            {
+                T deriv_power_factors = static_cast <T> (1.);
+                for (int pow_idx = 0; pow_idx < diff_ord; pow_idx++)
+                    deriv_power_factors *= (heaviside_terms[index].power - pow_idx);
+                return std::make_tuple([deriv_power_factors, coeff = heaviside_terms[index].intrinsic_coeff](T arg)
+                                       {return deriv_power_factors * coeff(arg)},
+                                       0, heaviside_terms[index].power - diff_ord);
+            }
+            else
+                return std::make_tuple([](T arg){return static_cast <T> (0.)}, 0, 0);
     }
 
     // std::tuple<std::vector<T>, std::vector<T>> arg_diff_exp(T arg, int diff_order){
@@ -355,7 +385,7 @@ T term_deriv(std::vector<CorrectedFourierSeries<T, G>> terms,
         {
             if (term.var != var)
                 continue; 
-            terms.at(term_idx).set_coeffref(params);
+            terms.at(term_idx).setCoeffRef(params);
             T term_deriv = terms.at(term_idx).pderiv(arg, param_idx);
             for (int outer_idx = 0; outer_idx < terms.size(); outer_idx++)
             {

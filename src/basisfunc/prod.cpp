@@ -95,7 +95,7 @@ class LegendrePoly {
                                      return this->order / (1 - std::pow(x, 2)) * (red_ord_poly - full_ord_poly);
                                      };
 
-        roots = get_roots();
+        roots = getRoots();
     }
 
     array::Array<T> operator()(array::Array<T> inp){
@@ -103,7 +103,7 @@ class LegendrePoly {
         return inp.apply(callable);
     }
 
-    array::Array<T> get_roots(){ // std::vector<T>
+    array::Array<T> getRoots(){ // std::vector<T>
         array::Array<T> _roots;
         std::vector<T> res;
         _roots.reserve(order);
@@ -114,19 +114,19 @@ class LegendrePoly {
         return _roots;
     }
 
-    array::Array<T> quadrature_coeff(){
+    array::Array<T> getQuadratureCoeff(){
         if (default_domain)//(roots.back() > static_cast <T> (1.) || roots.front() > static_cast <T> (1.))
         {
             return 2./((1 - this->roots.power(2)) * this->roots.apply(deriv_callable).power(2));
         }
         else
         {
-            array::Array local_roots = this->get_roots();
+            array::Array local_roots = this->getRoots();
             return 2./((1 - local_roots.power(2)) * local_roots.apply(deriv_callable).power(2));
         }
     }
 
-    array::Array<T> shift_roots(T left, T right){
+    array::Array<T> shiftRoots(T left, T right){
         default_domain = false;
         return (right - left) / (this->roots.back() - this->back.front()) * (- this->roots.front() + left + this->roots);
     }
@@ -141,14 +141,41 @@ class LegendrePoly {
 
 template <typename T>
 T integrate(std::function<T(T)> func, LegendrePoly<T> polynomial){
-    return (polynomial.roots.apply(func) * polynomial.quadrature_coeff).sum();
+    return (polynomial.roots.apply(func) * polynomial.quadratureCoeff).sum();
 }
 
 template <typename T>
-T gldotprod(std::function<T(T)> a, std::function<T(T)> b, LegendrePoly<T> polynomial){
+T glDotProd(std::function<T(T)> a, std::function<T(T)> b, LegendrePoly<T> polynomial){
     std::function<T(T)> comp = [a, b](T arg){a(arg) * b(arg);};
     return integrate(comp, polynomial); //(polynomial.roots.apply(comp) * polynomial.quadrature_coeff).sum();
 }
+
+// // #define complexdouble std::complex<double> 
+
+// complexdouble partwiseIntegration(std::function<complexdouble(complexdouble)> coeff, complexdouble exponential, int power,
+//                                 LegendrePoly<complexdouble> polynomial)
+// {
+//     std::function<complexdouble(complexdouble)> evalfun = [coeff, exponential, power](complexdouble arg)
+//                                                     {return coeff(arg)* std::exp(exponential*arg) * std::pow(arg, power);};
+//     return integrate(evalfun, polynomial);
+// }
+
+// complexdouble partwiseIntegration(std::vector<std::function<complexdouble(complexdouble)>> coeff, complexdouble exponential, int power,
+//                                 LegendrePoly<complexdouble> polynomial)
+// {
+//     std::function<complexdouble(complexdouble)> 
+//     evalfun = [coeff, exponential, power](complexdouble arg)
+//               {   
+//                 //   complexdouble coeff_val(1.);
+//                 //   for 
+//                   complexdouble  
+//                   std::reduce(coeff.begin(), coeff.end(), complexdouble(1.0),
+//                               [arg](complexdouble v1, std::function<complexdouble(complexdouble)> v2)
+//                               {return v1 * v2(arg);})
+//                   return coeff_val(arg)*std::exp(exponential*arg)*std::pow(arg, power);
+//                };
+//     return integrate(evalfun, polynomial);
+// }
 
 // template <typename T>
 // T gldotprod(basisfunc::Harmonic<T> a, basisfunc::Harmonic<T> b, LegendrePoly<T> polynomial){

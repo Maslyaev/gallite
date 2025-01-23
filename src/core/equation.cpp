@@ -15,17 +15,18 @@
 #include <basisfunc/fourier.hpp>
 #include <core/operator.hpp>
 
-#define COMPLEX_TO_COMPLEX_FUNC std::function<std::complex<double>(std::complex<double>)>
+#define COMPLEX_TO_COMPLEX_LAMBDA std::function<std::complex<double>(std::complex<double>)>
 #define PARAMREF(T) std::vector<std::reference_wrapper<T>> // was std::complex<T> inside that neccessary
 #define PARAMVEC(T) std::vector<T>
 #define index2d std::tuple<int, int>
+#define param_triplet std::tuple<char, int, int>
 
 namespace gallite::equation{
 
 constexpr std::complex<double> I1(0., 1.);
 
 template<typename RangeType> // , typename OutputIteratorInserter
-std::vector<RangeType> cartesian_product(std::vector<RangeType> const &r1, RangeType const &r2)
+std::vector<RangeType> cartprod_by_elem(std::vector<RangeType> const &r1, RangeType const &r2)
 {
     // Modified tool from reference in https://stackoverflow.com/questions/29451291/cartesian-product-in-c
     std::vector<RangeType> res;
@@ -41,6 +42,21 @@ std::vector<RangeType> cartesian_product(std::vector<RangeType> const &r1, Range
     }
     return res;
 }
+
+template <typename RangeType>
+std::vector<RangeType> cartesian_product(std::vector<RangeType> const &args)
+{
+    std::vector<RangeType> res;
+    for (auto const& elem : args[0])
+    {
+        RangeType elem_vectorized = {elem};
+        res.push_back(elem_vectorized);        
+    }
+    for (auto arg_pointer = std::begin(args) + 1; arg_pointer < std::end(args); ++arg_pointer)
+        res = cartprod_by_elem(res, *arg_pointer);
+    return res;
+}
+
 
 template <typename T>
 class Interface{
@@ -281,7 +297,7 @@ class Integrate
             // TODO: define this->jacobian and this->values
             std::transform(param_references.begin(), param_references.end(),
                            param_step.begin(), param_references.begin(),
-                           std::plus<std::complex<double>>()); // Verify correctness
+                           std::plus<std::complex<double>>());
             if (std::all_of(param_step.begin(), param_step.end(), [eps](std::complex<double> p){return std::abs(p) < eps;}))
             {
                 break;
@@ -335,57 +351,105 @@ class Equation
         params_occurence.reserve(terms.size()); // Detect parameter occurence in equation
         for (Term const& term : terms)
         {
-            std::vector<char> term_vec(std::reduce(term.pow.begin(), term.pow.end()));
-            for (int term_var_idx = 0; term_var_idx < term.vars.size(); term_var_idx++)
-            {
-                for (int internal_pow = 0; internal_pow < term.pow[term_var_idx]; internal_pow++)
-                    term_vec.push_back(term.vars[term_var_idx]);
-            }
+            std::pair<std::vector<char>, std::vector<int>> term_vec = term.getFactorKeys();
 
-            std::sort(term_vec.begin(), term_vec.end(),
+            std::sort(term_vec.first.begin(), term_vec.first.end(),
                       [](unsigned char c1, unsigned char c2){ return std::tolower(c1) < std::tolower(c2);});            
-            if (std::find(params_occurence.begin(), params_occurence.end(), term_vec) == params_occurence.end())
-                params_occurence.push_back(term_vec);
+            if (std::find(params_occurence.begin(), params_occurence.end(), term_vec.first) == params_occurence.end())
+                params_occurence.push_back(term_vec.first);
         }
         params_occurence.shrink_to_fit();
     }
 
-    int param_dependent_multipl_num()
+    int paramDependentMultiplierCount()
     {
         return params_occurence.size();
     }
 
-    std::vector<std::vector<std::pair<char, int>>> parameters_keys(int param_num)
+    std::vector<std::vector<std::pair<char, int>>> getParametersKeys(int param_num)
     {
-        // int total_keys_num = 0;
-        // for (std::vector<char> const& vec : params_occurence)
-        //     total_keys_num += std::pow(vec.size(), param_num);
-
-        std::vector<std::vector<std::pair<char, int>>> keys; // (total_keys_num)
+        std::vector<std::vector<std::pair<char, int>>> keys;
         for (std::vector<char> const& vec : params_occurence)
+        {
+            std::vector<std::vector<std::pair<char, int>>> param_keys;
+            for (char var : vec)// (auto var_idx = vec.begin(); var_idx != vec.end(); var_idx++)
             {
-                std::vector<std::vector<std::pair<char, int>>> param_keys;
+                std::vector<std::pair<char, int>> var_param_keys;
                 for (int idx_coef = 0; idx_coef < param_num; idx_coef++)
                 {
-                    auto pair = std::make_pair(vec.at(0), idx_coef);
-                    std::vector<std::pair<char, int>> single_param_pair_vec = {pair};
-                    param_keys.push_back(single_param_pair_vec);  // std::accumulate(param_keys.begin(), 
+                    std::pair<char, int> pair = std::make_pair(var, idx_coef);
+                    // std::vector<std::pair<char, int>> single_param_pair_vec = {pair};
+                    var_param_keys.push_back(pair);
                 }
-
-
-                for (auto var_idx = vec.begin()+1; var_idx != vec.end(); var_idx++)
-                {
-                    std::vector<std::pair<char, int>> extra_param_keys;
-                    for (int idx_coef = 0; idx_coef < param_num; idx_coef++)
-                    {
-                        auto pair = std::make_pair(vec.at(0), idx_coef);
-                        extra_param_keys.push_back(pair);
-                    }
-                    param_keys = cartesian_product(param_keys, extra_param_keys);
-                }
-                keys.insert(keys.end(), param_keys.begin(), param_keys.end());
+                param_keys.push_back(var_param_keys);
             }
-        
+            param_keys = cartesian_product(param_keys);
+
+            keys.insert(keys.end(), param_keys.begin(), param_keys.end());
+        }
+        return keys;
+    }
+
+    std::vector<std::complex<double>> getParamMultipliers(basisfunc::Harmonic<std::complex<double>>& basis_exp,
+                                                          std::map<char, 
+                                                                   fourier::CorrectedFourierSeries<std::complex<double>, double>>& series, // Code swell
+                                                          std::vector<std::vector<std::pair<char, int>>>& keys,
+                                                          prod::LegendrePoly<std::complex<double>>& integration_polynomial
+                                                          ) const
+    {
+        std::vector<std::complex<double>> output(keys.size(), static_cast <std::complex<double>> (0.));
+        for (Term const& term : terms)
+        {
+            std::pair<std::vector<char>, std::vector<int>> term_info = term.getFactorKeys();
+            
+            std::vector<std::vector<std::pair<char, int>>> mentioned_terms;
+            for (char key : term_info.first)
+            {
+                int params_num = std::get<0>(series.at(key).comp_num);
+                std::vector<std::pair<char, int>> term_params_keys_matched(params_num);
+                for (int param_idx = 0; param_idx < params_num; param_idx++)
+                    term_params_keys_matched[params_num] = std::make_pair(key, param_idx);
+                mentioned_terms.push_back(term_params_keys_matched);
+            }
+            mentioned_terms = cartesian_product(mentioned_terms); // reassure 
+
+            for (auto const& term_repr_for_parsing : mentioned_terms)
+            {
+                std::vector<COMPLEX_TO_COMPLEX_LAMBDA> intrinsic_coeffs = {};
+                std::complex<double> exponential = basis_exp.exponent;
+                int power = 0;
+
+                for (int factor_idx = 0; factor_idx < term_repr_for_parsing.size(); factor_idx++)
+                {
+                    std::tuple<COMPLEX_TO_COMPLEX_LAMBDA, std::complex<double>, int> factor_eval_parts = 
+                    series.at(term_repr_for_parsing[factor_idx].first).getFactor(term_repr_for_parsing[factor_idx].second,
+                                                                                 term_info.second.at(factor_idx));
+
+                    intrinsic_coeffs.push_back(std::get<0>(factor_eval_parts));
+                    exponential += std::get<1>(factor_eval_parts);
+                    power += std::get<2>(factor_eval_parts);
+                }
+
+                COMPLEX_TO_COMPLEX_LAMBDA eval_fun = [intrinsic_coeffs, exponential, power](std::complex<double> arg)
+                                                     {
+                                                        std::function<std::complex<double>(std::complex<double>, 
+                                                                                           COMPLEX_TO_COMPLEX_LAMBDA)> 
+                                                        accfunc = [arg](std::complex<double> accval, 
+                                                                        COMPLEX_TO_COMPLEX_LAMBDA next_func)
+                                                                  {
+                                                                    return accval * next_func(arg);
+                                                                  };
+                                                        std::complex<double> coeff_val = std::accumulate(intrinsic_coeffs.begin(),
+                                                                                                         intrinsic_coeffs.end(), 
+                                                                                                         std::complex(1., 0.), 
+                                                                                                         accfunc);
+                                                        return coeff_val * std::exp(exponential * arg) * std::pow(arg, power);
+                                                     };
+                 
+                int multiplier_idx = std::find(keys.begin(), keys.end(), term_repr_for_parsing) - keys.begin();
+                output[multiplier_idx] += prod::integrate(eval_fun, integration_polynomial); 
+            }
+        }
     }
 
     // std::function<double(std::complex<double>)> 
@@ -409,23 +473,39 @@ class Equation
 struct Term
 {
     std::complex<double> coeff_const_part;
-    COMPLEX_TO_COMPLEX_FUNC coeff_eval_part; 
-    std::map<char, fourier::CorrectedFourierSeries<std::complex<double>, double>>>* pseries;
+    COMPLEX_TO_COMPLEX_LAMBDA coeff_eval_part; 
+    std::map<char, fourier::CorrectedFourierSeries<std::complex<double>, double>>* pseries;
 
     std::vector<char> vars;
     std::vector<int> deriv_keys; // Diff for ODE only
     std::vector<int> pow;
     std::vector<std::tuple<std::function<double(double)>, std::function<double(double)>>> functions_on_factors; // Functions, assosiated with their derivatives
-    
 
     // public:
     Term(std::vector<char> vars, std::vector<int> deriv_keys, std::vector<int> pow, 
-         std::tuple<std::complex<double>, COMPLEX_TO_COMPLEX_FUNC>
+         std::tuple<std::complex<double>, COMPLEX_TO_COMPLEX_LAMBDA>
          coeff = {static_cast <std::complex<double>> (1.), [=](std::complex<double> arg){return 1.;}})
     : vars(vars), deriv_keys(deriv_keys), pow(pow)
     {
         coeff_const_part = std::get<0>(coeff);
         coeff_eval_part = std::get<1>(coeff);
+    }
+
+    std::pair<std::vector<char>, std::vector<int>>  getFactorKeys() const // output as variable - deriv order 
+    {
+        std::vector<char> resulting_factors(std::reduce(pow.begin(), pow.end()));
+        std::vector<int>  resulting_deriv_ords(std::reduce(pow.begin(), pow.end()));
+        int outer_idx = 0; // A workaround, TODO: less code swell 
+        for (int term_var_idx = 0; term_var_idx < vars.size(); term_var_idx++)
+        {
+            for (int internal_pow = 0; internal_pow < pow[term_var_idx]; internal_pow++)
+            {
+                resulting_factors.at(outer_idx) = vars[term_var_idx];
+                resulting_deriv_ords.at(outer_idx) = deriv_keys[term_var_idx];
+                outer_idx++;
+            }
+        }       
+        return std::make_pair(resulting_factors, resulting_deriv_ords);
     }
 
     void set_pointer_to_series(std::map<char, fourier::CorrectedFourierSeries<std::complex<double>, double>>* pseries)
@@ -435,7 +515,7 @@ struct Term
 
     std::function<std::complex<double>(double)> value() const // std::map<char, fourier::CorrectedFourierSeries<double>>& series
     {
-        COMPLEX_TO_COMPLEX_FUNC coeff_full = [ccp = this->coeff_const_part, 
+        COMPLEX_TO_COMPLEX_LAMBDA coeff_full = [ccp = this->coeff_const_part, 
                                               cep = this->coeff_eval_part]
                                               (std::complex<double> arg)
                                               {
@@ -456,7 +536,8 @@ struct Term
                 };
     }
 
-    std::complex<double> discr_derivative(basisfunc::Harmonic<std::complex<double>> basis_exponential, char deriv_var, int param_idx) const
+    std::complex<double> discr_derivative(basisfunc::Harmonic<std::complex<double>> basis_exponential, 
+                                          char deriv_var, int param_idx) const
     {
         if (std::find(vars.begin(), vars.end(), deriv_var) == vars.end())
         {
@@ -464,9 +545,9 @@ struct Term
         }
 
         std::complex<double> deriv_sum(0., 0.);
-        // std::vector<COMPLEX_TO_COMPLEX_FUNC> res_coeff_funcs(vars.size()+1);
+        // std::vector<COMPLEX_TO_COMPLEX_LAMBDA> res_coeff_funcs(vars.size()+1);
 
-        // COMPLEX_TO_COMPLEX_FUNC coeff = basis_exponential.intrinsic_coeff;
+        // COMPLEX_TO_COMPLEX_LAMBDA coeff = basis_exponential.intrinsic_coeff;
         std::complex<double> basis_exp = basis_exponential.exponent;
 
         for (int var_idx = 0; var_idx < vars.size(); var_idx++)
@@ -525,7 +606,6 @@ struct Term
 
 template <typename T>
 class Discrepancy{
-
     std::function<T(std::map<char, PARAMREF(T)>)> eval_lambda; 
     std::unordered_map<std::pair<char, int>, std::function<T(std::map<char, PARAMREF(T)>)>> grad_lambdas;
     // Discrepancy(Equation input_equation) = 0;
@@ -558,30 +638,28 @@ class OperatorDiscrepancy : Discrepancy<T>{
     // variable key '0' represents static value factors, having no dependent variables inside
 
     public:
-    OperatorDiscrepancy(basisfunc::Harmonic& basis_harmonic, Equation input_equation) // , int intermed_vals_num
+    OperatorDiscrepancy(basisfunc::Harmonic& basis_harmonic, Equation input_equation, 
+                        std::vector<T> precalculated_multipliers) // , int intermed_vals_num
+    // : precalculated_multipliers(precalculated_multipliers)
     {
         // int intermed_vals_num = std::reduce(input_equation.begin(), input_equation.end(), 
                                             // 0, [](int x, Term const y){return x + y.intermed_var_num();});
-        int precalculated_multipliers_num = Equation.param_dependent_multipl_num(); // TODO: more fancy naming
-        this->precalculated_multipliers.reserve(precalculated_multipliers_num);
-        this->parameters_keys.reserve(precalculated_multipliers_num);
+        int precalculated_multipliers_num = Equation.paramDependentMultiplierCount(); // TODO: more fancy naming
 
-        // for (Term const& term : input_equation) // TODO: change logic
-        // {
-        //     for (double param : term.get_intermed_vars())
-        //         precalculated_multipliers.push_back(param);
-        // }
+        // this->precalculated_multipliers.reserve(precalculated_multipliers_num);
 
-        set_eval_lambda();
+        this->parameters_keys = Equation.getParametersKeys();
+
+        setEvalLambda();
 
         int total_params_num = std::accumulate(Equation.parameters, Equation.parameters, 0, // TODO: check eq params selection  
                                                [](const int previous, const std::pair<const char, int>& p)
                                                {return previous + p.second;});
 
-        set_grad_lambdas(total_params_num);
+        setGradLambdas(total_params_num);
     }
 
-    void set_eval_lambda()
+    void setEvalLambda()
     {
         if (precalculated_multipliers.size() != parameters_keys.size())
             throw std::runtime_error{"Mismatch of param multipliers & their keys."};
@@ -603,17 +681,17 @@ class OperatorDiscrepancy : Discrepancy<T>{
                             }
     }
 
-    void set_grad_lambdas(int param_num)
+    void setGradLambdas(int param_num)
     {
         this->grad_lambdas.reserve(param_num);
 
         for (int deriv_param_idx = 0; deriv_param_idx < param_num; deriv_param_idx++)
         {
-            grad_lambdas.push_back(partial_deriv(deriv_param_idx));
+            grad_lambdas.push_back(partialDeriv(deriv_param_idx));
         }
     }
 
-    std::function<T(std::map<char, PARAMREF(T)> parameters)> partial_deriv(std::pair<char, int> deriv_param_idx)
+    std::function<T(std::map<char, PARAMREF(T)> parameters)> partialDeriv(std::pair<char, int> deriv_param_idx)
     {
         return [precalculated_multipliers, parameters_keys, unrewritable_parts, deriv_param_idx]
                (std::map<char, PARAMREF(T)> parameters)
@@ -666,11 +744,11 @@ class DerivFactor{
     char var;
     int deriv_key;
     int pow;
-    std::function<std::complex<double>(std::complex<double>)> func_on_factor;
+    COMPLEX_TO_COMPLEX_LAMBDA func_on_factor;
 
     public:
     DerivFactor(char var, int deriv_key, int pow, fourier::CorrectedFourierSeries<std::complex<double>, double>* series,
-           std::function<std::complex<double>(std::complex<double>)> func_on_factor = [](std::complex<double> arg){return arg;})
+           COMPLEX_TO_COMPLEX_LAMBDA func_on_factor = [](std::complex<double> arg){return arg;})
     : series(series), var(var), deriv_key(deriv_key), pow(pow), func_on_factor(func_on_factor) 
     {
          

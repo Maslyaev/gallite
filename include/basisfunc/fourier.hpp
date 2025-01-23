@@ -37,7 +37,7 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
     PARAMREF(T) b_n;
 
     public:
-    int comp_num;
+    std::tuple<int, int, int> comp_num;
     char var;
 
     CorrectedFourierSeries(){}
@@ -50,9 +50,9 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
                            std::vector<basisfunc::Monomial<T>> heaviside_comp = {},
                            ); // = {}
 
-    std::function<std::complex<T>(T)> create_callable() const;
+    std::function<std::complex<T>(T)> createCallable() const;
 
-    std::tuple<PARAMREF(T), std::vector<std::function<T(T)>>, std::vector<T>> split_exp() const;
+    // std::tuple<PARAMREF(T), std::vector<std::function<T(T)>>, std::vector<T>> split_exp() const;
 
     T operator()(T arg) const;
 
@@ -68,13 +68,16 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
 
     // std::function<T(T)> pderiv(T arg, int param_idx);
 
-    void set_coeffref(std::vector<PARAMREF(T)> parameters);
+    void setCoeffRef(PARAMREF(T) parameters);
 
-    std::tuple<std::vector<T>, std::vector<T>>    arg_diff_exp(int diff_order);
+    std::tuple<std::function<T(T)>, T, int> getFactor(int index, int diff_ord = 0);
 
-    std::tuple<std::vector<T>, std::vector<int>>  arg_diff_poly(int diff_order);
+    std::tuple<std::function<T(T)>, T, int> getHarmonicFactor(int index, int diff_ord = 0);
 
-    std::tuple<std::vector<T>, int>               arg_diff_heaviside(int diff_order);
+    std::tuple<std::function<T(T)>, T, int> getPolynomialFactor(int index, int diff_ord = 0);
+
+    std::tuple<std::function<T(T)>, T, int> getHeavisideFactor(int index, int diff_ord = 0);
+
 };
 
 template <typename T, typename G>
