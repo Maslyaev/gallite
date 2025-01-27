@@ -28,6 +28,19 @@ constexpr std::complex<double> I1(0., 1.);
 constexpr double PI = 3.14159265358979323846;
 static COMPLEX_TO_COMPLEX_LAMBDA SCOMPLEXIDENTITY = [](std::complex<double> arg){return arg;};
 
+COMPLEX_TO_COMPLEX_LAMBDA constructEvalFunc(std::vector<COMPLEX_TO_COMPLEX_LAMBDA> intrinsic_coeffs,
+                                            std::complex<double> exponential, int power)
+{
+    return [intrinsic_coeffs, exponential, power](std::complex<double> arg)
+            {
+                std::function<std::complex<double>(std::complex<double>, COMPLEX_TO_COMPLEX_LAMBDA)> 
+                        accfunc = [arg](std::complex<double> accval, COMPLEX_TO_COMPLEX_LAMBDA next_func)
+                                {return accval * next_func(arg);};
+                std::complex<double> coeff_val = std::accumulate(intrinsic_coeffs.begin(), intrinsic_coeffs.end(),
+                                                                    std::complex(1., 0.), accfunc);
+                return coeff_val * std::exp(exponential * arg) * std::pow(arg, power);
+            };
+}
 
 // Add parent abstract class of basis functions
 
@@ -183,6 +196,11 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
         }
 
         comp_num = {A_n.size(), a_n.size(), b_n.size()};
+    }
+
+    int getParamCount() const
+    {
+        return std::get<0>(comp_num) + std::get<1>(comp_num) + std::get<2>(comp_num);
     }
 
     std::function<T(T)> createCallable() const 

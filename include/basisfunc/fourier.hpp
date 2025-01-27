@@ -10,11 +10,15 @@
 #include <array/array.hpp>
 #include <basisfunc/basis.hpp>
 
-# define PARAMREF(T) std::vector<std::reference_wrapper<T>>
+#define PARAMREF(T) std::vector<std::reference_wrapper<T>> // Does T even work here?
+#define COMPLEX_TO_COMPLEX_LAMBDA std::function<std::complex<double>(std::complex<double>)>
 
 namespace gallite::fourier{
 
 int factorial_straight(int n);
+
+COMPLEX_TO_COMPLEX_LAMBDA constructEvalFunc(std::vector<COMPLEX_TO_COMPLEX_LAMBDA> intrinsic_coeffs,
+                                            std::complex<double> exponential, int power);
 
 template <typename T>
 array::Array<std::complex<T>> fft(array::Array<T> f, int n_freq, int s = 1);
@@ -49,6 +53,8 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
                            std::vector<basisfunc::Monomial<T>> polynomial_comp = {},
                            std::vector<basisfunc::Monomial<T>> heaviside_comp = {},
                            ); // = {}
+
+    int getParamCount() const;
 
     std::function<std::complex<T>(T)> createCallable() const;
 

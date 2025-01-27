@@ -116,11 +116,8 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<T>> lup(array::Array<T
     }
 
     array::Array<T> L = zeros_like(A);
-    // L.from_zeros();
 
-    // Array<T> U{A.shape};
     array::Array<T> U = zeros_like(A);        
-    // U.from_zeros();
 
     for (int idx_i = 0; idx_i < n; idx_i++)
     {
@@ -128,16 +125,14 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<T>> lup(array::Array<T
         {
             if (idx_i > idx_j)
             {
-                L.at({idx_i, idx_j}) = A.at({idx_i, idx_j}); // [std::tuple()];
+                L.at({idx_i, idx_j}) = A.at({idx_i, idx_j});
             }
             else
             {
-                U.at({idx_i, idx_j}) = A.at({idx_i, idx_j}); // [std::tuple(idx_i, idx_j)];
+                U.at({idx_i, idx_j}) = A.at({idx_i, idx_j});
             }
         }
     }
-
-        // Add procedure of separating L & U from A
     return {L, U, P};
 }
 

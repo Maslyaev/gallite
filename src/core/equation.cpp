@@ -77,16 +77,6 @@ class Interface{
     }
 };
 
-struct Domain{
-    double left, right;
-    std::vector<int> size;
-    std::vector<array::Array<double>> grids;
-    array::Array<double> discontinuities;
-
-    Domain(){}
-    
-};
-
 struct Solution{
     char var;
     int order;
@@ -130,10 +120,10 @@ class Integrate
     std::vector<std::complex<double>> fourier_basis_freqs; // Define domain associated fourier basis declaration. 
     // array::Array<double> discontinuities;
 
-    Domain domain;
+    prod::Domain1D domain;
 
     public:
-    Integrate(Domain domain, int n_freq = 0)
+    Integrate(prod::Domain1D domain, int n_freq = 0)
     : n_freq(n_freq)
     {
         std::vector<std::complex<double>> fourier_basis_freqs(n_freq);
@@ -330,9 +320,9 @@ class Integrate
 
 };
 
-
 class Equation
 {
+    std::map<char, fourier::CorrectedFourierSeries<std::complex<double>, double>> solution_series;
     std::vector<Term> terms; 
     std::vector<std::vector<char>> params_occurence;
     public:    
@@ -361,6 +351,16 @@ class Equation
         params_occurence.shrink_to_fit();
     }
 
+    int getParamCount()
+    {
+        int accum_vals = 0;
+        for (auto const& [key, spec_series] : solution_series)
+        {
+            accum_vals += spec_series.getParamCount();
+        }
+        return accum_vals;
+    }
+
     int paramDependentMultiplierCount()
     {
         return params_occurence.size();
@@ -368,17 +368,19 @@ class Equation
 
     std::vector<std::vector<std::pair<char, int>>> getParametersKeys(int param_num)
     {
+        if (params_occurence.size() == 0)
+            throw std::runtime_error("Vector of parameter occurence in equation has not been constructed yet.");
         std::vector<std::vector<std::pair<char, int>>> keys;
         for (std::vector<char> const& vec : params_occurence)
         {
             std::vector<std::vector<std::pair<char, int>>> param_keys;
-            for (char var : vec)// (auto var_idx = vec.begin(); var_idx != vec.end(); var_idx++)
+            for (char var : vec)
             {
                 std::vector<std::pair<char, int>> var_param_keys;
                 for (int idx_coef = 0; idx_coef < param_num; idx_coef++)
                 {
                     std::pair<char, int> pair = std::make_pair(var, idx_coef);
-                    // std::vector<std::pair<char, int>> single_param_pair_vec = {pair};
+
                     var_param_keys.push_back(pair);
                 }
                 param_keys.push_back(var_param_keys);
@@ -390,12 +392,13 @@ class Equation
         return keys;
     }
 
-    std::vector<std::complex<double>> getParamMultipliers(basisfunc::Harmonic<std::complex<double>>& basis_exp,
-                                                          std::map<char, 
-                                                                   fourier::CorrectedFourierSeries<std::complex<double>, double>>& series, // Code swell
-                                                          std::vector<std::vector<std::pair<char, int>>>& keys,
-                                                          prod::LegendrePoly<std::complex<double>>& integration_polynomial
-                                                          ) const
+    std::vector<std::complex<double>> getODParamMultipliers(basisfunc::Harmonic<std::complex<double>>& basis_exp,
+                                                            std::map<char, 
+                                                                     fourier::CorrectedFourierSeries<std::complex<double>,
+                                                                                                     double>>& series,
+                                                            std::vector<std::vector<std::pair<char, int>>>& keys,
+                                                            prod::Domain1D& domain
+                                                            ) const
     {
         std::vector<std::complex<double>> output(keys.size(), static_cast <std::complex<double>> (0.));
         for (Term const& term : terms)
@@ -411,7 +414,7 @@ class Equation
                     term_params_keys_matched[params_num] = std::make_pair(key, param_idx);
                 mentioned_terms.push_back(term_params_keys_matched);
             }
-            mentioned_terms = cartesian_product(mentioned_terms); // reassure 
+            mentioned_terms = cartesian_product(mentioned_terms);
 
             for (auto const& term_repr_for_parsing : mentioned_terms)
             {
@@ -430,42 +433,64 @@ class Equation
                     power += std::get<2>(factor_eval_parts);
                 }
 
-                COMPLEX_TO_COMPLEX_LAMBDA eval_fun = [intrinsic_coeffs, exponential, power](std::complex<double> arg)
-                                                     {
-                                                        std::function<std::complex<double>(std::complex<double>, 
-                                                                                           COMPLEX_TO_COMPLEX_LAMBDA)> 
-                                                        accfunc = [arg](std::complex<double> accval, 
-                                                                        COMPLEX_TO_COMPLEX_LAMBDA next_func)
-                                                                  {
-                                                                    return accval * next_func(arg);
-                                                                  };
-                                                        std::complex<double> coeff_val = std::accumulate(intrinsic_coeffs.begin(),
-                                                                                                         intrinsic_coeffs.end(), 
-                                                                                                         std::complex(1., 0.), 
-                                                                                                         accfunc);
-                                                        return coeff_val * std::exp(exponential * arg) * std::pow(arg, power);
-                                                     };
+                COMPLEX_TO_COMPLEX_LAMBDA eval_fun = fourier::constructEvalFunc(intrinsic_coeffs, exponential, power); 
                  
                 int multiplier_idx = std::find(keys.begin(), keys.end(), term_repr_for_parsing) - keys.begin();
-                output[multiplier_idx] += prod::integrate(eval_fun, integration_polynomial); 
+                output[multiplier_idx] += domain.integrate(eval_fun); 
             }
         }
+        return output;
     }
 
-    // std::function<double(std::complex<double>)> 
-    // construct_discrepancy(std::map<char, PARAMVEC(double)> parameters) const
-    // {
-    //     std::function<double(std::complex<double>)> discr_val = [terms = this->terms](){};
-    //     return grad_comp;
-    // }
+   std::vector<std::complex<double>> getCParamMultipliers(std::map<char, 
+                                                                   fourier::CorrectedFourierSeries<std::complex<double>,
+                                                                                                   double>>& series,
+                                                          std::vector<std::vector<std::pair<char, int>>>& keys,
+                                                          std::complex<double> left, std::complex<double> right
+                                                          ) const
+    {
+        // This method differs from the getODParamMultipliers only by the lack on Fourier domain integration
+        std::vector<std::complex<double>> output(keys.size(), static_cast <std::complex<double>> (0.));
+        for (Term const& term : terms)
+        {
+            std::pair<std::vector<char>, std::vector<int>> term_info = term.getFactorKeys();
+            
+            std::vector<std::vector<std::pair<char, int>>> mentioned_terms;
+            for (char key : term_info.first)
+            {
+                int params_num = std::get<0>(series.at(key).comp_num);
+                std::vector<std::pair<char, int>> term_params_keys_matched(params_num);
+                for (int param_idx = 0; param_idx < params_num; param_idx++)
+                    term_params_keys_matched[params_num] = std::make_pair(key, param_idx);
+                mentioned_terms.push_back(term_params_keys_matched);
+            }
+            mentioned_terms = cartesian_product(mentioned_terms);
 
-    // std::function<double(std::complex<double>)> 
-    // grad_comp(std::tuple<PARAMVEC(double), PARAMVEC(double), PARAMVEC(double)> parameters, int param_num) const
-    // {
-        
-    //     std::function<double(std::complex<double>)> grad_comp = [terms = this->terms](){};
-    //     return 
-    // }
+            for (auto const& term_repr_for_parsing : mentioned_terms)
+            {
+                std::vector<COMPLEX_TO_COMPLEX_LAMBDA> intrinsic_coeffs = {};
+                std::complex<double> exponential(0.);
+                int power = 0;
+
+                for (int factor_idx = 0; factor_idx < term_repr_for_parsing.size(); factor_idx++)
+                {
+                    std::tuple<COMPLEX_TO_COMPLEX_LAMBDA, std::complex<double>, int> factor_eval_parts = 
+                    series.at(term_repr_for_parsing[factor_idx].first).getFactor(term_repr_for_parsing[factor_idx].second,
+                                                                                 term_info.second.at(factor_idx));
+
+                    intrinsic_coeffs.push_back(std::get<0>(factor_eval_parts));
+                    exponential += std::get<1>(factor_eval_parts);
+                    power += std::get<2>(factor_eval_parts);
+                }
+
+                COMPLEX_TO_COMPLEX_LAMBDA eval_fun = fourier::constructEvalFunc(intrinsic_coeffs, exponential, power); 
+                 
+                int multiplier_idx = std::find(keys.begin(), keys.end(), term_repr_for_parsing) - keys.begin();
+                output[multiplier_idx] += (eval_fun(right) - eval_fun(left)); 
+            }
+        }
+        return output;
+    }
 
 };
 
@@ -599,64 +624,41 @@ struct Term
                                  prod::LegendrePoly<double> polynomial) const
     {
         std::function<std::complex<double>(double)> exp_callable = [exp](double arg){return exp(arg);};
-        return prod::gldotprod(exp_callable, this->value(series), polynomial);
+        return prod::gldotprod(exp_callable, this->value(series), polynomial); // TODO: rewrite
     }
 };
 
 
 template <typename T>
 class Discrepancy{
-    std::function<T(std::map<char, PARAMREF(T)>)> eval_lambda; 
-    std::unordered_map<std::pair<char, int>, std::function<T(std::map<char, PARAMREF(T)>)>> grad_lambdas;
-    // Discrepancy(Equation input_equation) = 0;
+    private:
+    std::vector<T> precalculated_multipliers; 
+    std::map<int, std::vector<std::pair<char, int>>> parameters_keys;
+    std::vector<std::function<T(std::map<char, PARAMREF(T)>)>> unrewritable_parts;
 
-    public:
-    T eval(std::map<char, PARAMREF(T)> parameters)
-    {
-        return this->eval_lambda(parameters);
-    }
-
-    T diff(std::map<char, PARAMREF(T)> parameters, std::pair<char, int> param_idx)
-    {
-        return this->grad_lambdas.at(param_idx)(parameters);
-    }
-};
-
-
-
-template <typename T>
-class OperatorDiscrepancy : Discrepancy<T>{
+    protected:
     T precalculated_additive = static_cast <T> (0);
     // Make all parameters, that appear outside of specific functions of input params (i.e. sin(x)),
     // match an element here for multiplication.
-    std::vector<T> precalculated_multipliers; 
-    std::vector<std::vector<std::pair<char, int>>> parameters_keys;
-    std::vector<std::function<T(std::map<char, PARAMREF(T)>)>> unrewritable_parts;
 
-    // std::vector<std::tuple<char, int, bool, std::function<T(T)>>> precalc_info;
-    // UNUSED: FORMAT: variable key - param index - non default eval func - eval function on variable representation
-    // variable key '0' represents static value factors, having no dependent variables inside
+    // std::function<T(std::map<char, PARAMREF(T)>)> eval_lambda;
+    // std::unordered_map<std::pair<char, int>, std::function<T(std::map<char, PARAMREF(T)>)>> grad_lambdas;
+
+    std::function<T(array::Array<std::reference_wrapper<T>>)> eval_lambda;
+    array::Array<std::function<T(array::Array<std::reference_wrapper<T>>)>> grad_lambdas;
 
     public:
-    OperatorDiscrepancy(basisfunc::Harmonic& basis_harmonic, Equation input_equation, 
-                        std::vector<T> precalculated_multipliers) // , int intermed_vals_num
-    // : precalculated_multipliers(precalculated_multipliers)
+
+    Discrepancy(){}
+
+    void setGradLambdas(int param_num)
     {
-        // int intermed_vals_num = std::reduce(input_equation.begin(), input_equation.end(), 
-                                            // 0, [](int x, Term const y){return x + y.intermed_var_num();});
-        int precalculated_multipliers_num = Equation.paramDependentMultiplierCount(); // TODO: more fancy naming
+        this->grad_lambdas.reserve(param_num);
 
-        // this->precalculated_multipliers.reserve(precalculated_multipliers_num);
-
-        this->parameters_keys = Equation.getParametersKeys();
-
-        setEvalLambda();
-
-        int total_params_num = std::accumulate(Equation.parameters, Equation.parameters, 0, // TODO: check eq params selection  
-                                               [](const int previous, const std::pair<const char, int>& p)
-                                               {return previous + p.second;});
-
-        setGradLambdas(total_params_num);
+        for (int deriv_param_idx = 0; deriv_param_idx < param_num; deriv_param_idx++)
+        {
+            grad_lambdas.push_back(partialDeriv(deriv_param_idx));
+        }
     }
 
     void setEvalLambda()
@@ -679,16 +681,6 @@ class OperatorDiscrepancy : Discrepancy<T>{
                                 //     value += func(parameters);              TODO: currently just a placeholder
                                 return value;
                             }
-    }
-
-    void setGradLambdas(int param_num)
-    {
-        this->grad_lambdas.reserve(param_num);
-
-        for (int deriv_param_idx = 0; deriv_param_idx < param_num; deriv_param_idx++)
-        {
-            grad_lambdas.push_back(partialDeriv(deriv_param_idx));
-        }
     }
 
     std::function<T(std::map<char, PARAMREF(T)> parameters)> partialDeriv(std::pair<char, int> deriv_param_idx)
@@ -721,20 +713,146 @@ class OperatorDiscrepancy : Discrepancy<T>{
                     return sum;
                }
     }
+
+    T eval(std::map<char, PARAMREF(T)> parameters)
+    {
+        return this->eval_lambda(parameters);
+    }
+
+    // T eval(PARAMREF(T) parameters) // std::map<char, > 
+    // {
+        
+    //     return this->eval_lambda(parameters);
+    // }
+
+    T diff(std::map<char, PARAMREF(T)> parameters, std::pair<char, int> param_idx)
+    {
+        return this->grad_lambdas.at(param_idx)(parameters);
+    }
 };
 
 
 template <typename T>
-class ConsistencyDiscrepancy : Discrepancy<T>{
+class OperatorDiscrepancy : public Discrepancy<T>{
+    // std::vector<std::tuple<char, int, bool, std::function<T(T)>>> precalc_info;
+    // UNUSED: FORMAT: variable key - param index - non default eval func - eval function on variable representation
+    // variable key '0' represents static value factors, having no dependent variables inside
+    private:
+    std::vector<T> precalculated_multipliers; 
+    std::vector<std::vector<std::pair<char, int>>> parameters_keys;
+    std::vector<std::function<T(std::map<char, PARAMREF(T)>)>> unrewritable_parts;
+
+    protected:
+    T precalculated_additive = static_cast <T> (0);
+    // Make all parameters, that appear outside of specific functions of input params (i.e. sin(x)),
+    // match an element here for multiplication.
+
+    std::function<T(std::map<char, PARAMREF(T)>)> eval_lambda; 
+    std::unordered_map<std::pair<char, int>, std::function<T(std::map<char, PARAMREF(T)>)>> grad_lambdas;
+
+
     public:
-    ConsistencyDiscrepancy(Equation input_equation)
-    // TODO: add logic
+    OperatorDiscrepancy(basisfunc::Harmonic& basis_exp,
+                        std::map<char, fourier::CorrectedFourierSeries<T>>& series,
+                        Equation& input_equation,
+                        prod::Domain1D& domain) // prod::LegendrePoly<T>& integration_poly
+    {
+        int precalculated_multipliers_num = Equation.paramDependentMultiplierCount();
 
+        parameters_keys = Equation.getParametersKeys();
+        precalculated_multipliers = Equation.getODParamMultipliers(basis_exp,
+                                                                   series,
+                                                                   parameters_keys,
+                                                                   domain);
+
+        setEvalLambda();
+
+        int total_params_num = Equation.getParamCount();
+
+        setGradLambdas(total_params_num);
+    }
+};
+
+
+template <typename T, typename G>
+class ConsistencyDiscrepancy : public Discrepancy<T>{
+    std::vector<T> precalculated_multipliers; 
+    std::vector<std::vector<std::pair<char, int>>> parameters_keys;
+    std::vector<std::function<T(std::map<char, PARAMREF(T)>)>> unrewritable_parts;
+
+    std::pair<G, G> loc;
+
+    public:
+    ConsistencyDiscrepancy(std::map<char, fourier::CorrectedFourierSeries<T>>& series,
+                           Equation& input_equation,
+                           std::pair<G, G> loc,
+                           )
+    {
+        int precalculated_multipliers_num = Equation.paramDependentMultiplierCount();
+
+        parameters_keys = Equation.getParametersKeys();
+        precalculated_multipliers = Equation.getCParamMultipliers(series,
+                                                                  parameters_keys,
+                                                                  loc.first, loc.second);
+
+        setEvalLambda();
+
+        int total_params_num = Equation.getParamCount();
+
+        setGradLambdas(total_params_num);
+    }
 };
 
 
 template <typename T>
-class HeavisideDiscrepancy : Discrepancy<T>{
+class InitialCondDiscrepancy : Discrepancy<T>{
+    std::vector<T> precalculated_multipliers; 
+    std::vector<std::vector<std::pair<char, int>>> parameters_keys;
+
+    public:
+    InitialCondDiscrepancy(Equation& input_equation, char var, int ord, T loc, T val,
+                           std::map<char, fourier::CorrectedFourierSeries<T>>& series ) // TODO: implement arbitrary operator form
+    {
+        // int total_params_count = Equation.getParamCount();
+        // int single_series_params_count = total_params_count/series.size(); // We assert, that number of parameters is equal along the board
+        // precalculated_multipliers.reserve(total_params_count);
+
+        // auto series_iter = series.begin();
+        // for (int series_idx = 0; series_idx < series.size(); series_idx++)
+        // {
+        //     // int f_param_count = series_iter.second.
+        //     for (int param_idx = 0; param_idx < single_series_params_count; param_idx++)
+        //     {
+        //         std::tuple<std::function<T(T)>, T, int> factor_comp = series_iter.second.getFactor();
+        //         T series_term_val;
+        //         if (std::get<2>(factor_comp) == 0)
+        //             series_term_val = std::get<0>(factor_comp)(loc) * std::exp(std::get<1>(factor_comp)*loc);
+        //         else
+        //             series_term_val = std::get<0>(factor_comp)(loc) * std::pow(loc, std::get<2>(factor_comp));
+        //         precalculated_multipliers.at(param_idx + series_idx*single_series_params_count) = series_term_val;
+        //     }
+        //     series_iter.advance();
+        // }
+        int condition_param_count = series.at(var).getParamCount();
+        precalculated_multipliers.reserve(condition_param_count);
+        parameters_keys.reserve(condition_param_count);
+
+        for (int param_idx = 0; param_idx < series.at(condition_param_count); param_idx++)
+        {
+            std::tuple<std::function<T(T)>, T, int> factor_comp = series.at(condition_param_count).getFactor();
+
+            if (std::get<2>(factor_comp) == 0)
+                precalculated_multipliers[param_idx] = std::get<0>(factor_comp)(loc) * std::exp(std::get<1>(factor_comp)*loc);
+            else
+                precalculated_multipliers[param_idx] = std::get<0>(factor_comp)(loc) * std::pow(loc, std::get<2>(factor_comp));
+
+            parameters_keys[param_idx] = std::make_pair(var, param_idx);
+        }
+
+    }
+
+
+
     // TODO: add logic
 };
 
