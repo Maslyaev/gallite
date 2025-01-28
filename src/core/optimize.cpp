@@ -15,7 +15,7 @@ template <typename T>
 struct InitPosGenerator{
     int dim = 0;
 
-    T call()
+    T call(int root_ord, int order)
     {
         return static_cast <T> (0.0);
     };

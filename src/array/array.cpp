@@ -10,9 +10,15 @@
 #include <numeric>
 
 #define index2d std::tuple<int, int>
+#define slice_1D std::tuple<int, int, int>
+#define slice_2D std::tuple<std::tuple<int, int, int>, std::tuple<int, int, int>>
+
 
 namespace gallite::array
 {
+
+constexpr std::complex<double> I1(0., 1.);
+constexpr double PI = 3.14159265358979323846;
 
 // Play with references vs. objects
 
@@ -40,23 +46,20 @@ class Array{
     {
         ndim = 1;
     
-        shape = {sh,}; // todo: workaround
         if (sh == 0)
+            shape = {sh,}; // todo: workaround
+
             vals.reserve(1000);
-        // else
-            // vals.reserve(_size);
-        this->full(static_cast <T> (0));
+            this->full(static_cast <T> (0));
     }
 
     Array(std::vector<int> sh) : shape(sh)
     {
         ndim = sh.size();
         _size = std::reduce(sh.begin(), sh.end(), 1, std::multiplies<int>());
-        if (_size == 0)
-            vals.reserve(1000);
-        else
+        if (_size != 0)
             vals.reserve(_size);
-        this->full(static_cast <T> (0));        
+            this->full(static_cast <T> (0));        
     }
 
     int size(){
@@ -125,8 +128,6 @@ class Array{
                 int interpair_step = shape[1] * shift_axis + 1 *  axis;
                 std::iter_swap(vals.begin() + pair_idx * pair_step + first * interpair_step, 
                                vals.begin() + pair_idx * pair_step + second * interpair_step);
-                // std::iter_swap(vals.begin() + shift_base * shape[shift_idx] + first * shape[axis], 
-                //                vals.begin() + shift_base * shape[shift_idx] + second * shape[axis]);            
             }
         }
     }
@@ -266,25 +267,42 @@ class Array{
         return vals.at(this->get_flat_idx(index));
     }
 
-    Array<T> at(std::tuple<int, int, int> indexes){
-        int slice_size = static_cast <int> (std::ceil((std::get<1>(indexes) - std::get<0>(indexes))/
-                                                      std::get<2>(indexes)));
-        Array<T> res{slice_size};
-        if (std::get<2>(indexes) == 1)
+    Array<T> get_slice(slice_1D indexes)
+    {
+        int slice_size = static_cast <int> (std::ceil(static_cast <double> (std::get<1>(indexes) - std::get<0>(indexes)) / 
+                                                      static_cast <double> (std::get<2>(indexes))));
+        Array<T> res(slice_size);
+
+        std::vector<T> res_vals;
+        res_vals.reserve(slice_size);
+        for (int idx = 0; idx < slice_size; idx++)
         {
-            res.from_vector(vals[vals.begin() + std::get<0>(indexes), vals.begin() + std::get<1>(indexes)]); //indexes[0] +
+            res_vals.push_back(vals.at(std::get<0>(indexes) + idx * std::get<2>(indexes)));
         }
-        else
-        {
-            std::vector<T> res_vals = {}; 
-            res_vals.reserve(slice_size);
-            for (int idx = std::get<0>(indexes); idx < std::get<1>(indexes); idx + std::get<2>(indexes)){
-                res_vals.push_back(vals.at[idx]);
-            }
-            res_vals.shrink_to_fit();
-        }
+        res_vals.shrink_to_fit();
+        res.from_vector(res_vals);
         return res;
     }
+
+    void set_slice(slice_1D indexes, Array<T>& values)
+    {
+        auto array_iter = this->begin() + std::get<0>(indexes);
+        for (auto const& elem : values)
+        {
+            if (array_iter > this->begin() + std::get<1>(indexes))
+                throw std::range_error("Setting an element from slice resulted in error");
+
+            *array_iter = elem;
+            if (array_iter + std::get<2>(indexes) < this->end())
+                std::advance(array_iter, std::get<2>(indexes));
+        }
+    }
+
+
+    // Array<T>& at(slice_1D indexes){
+
+    //     return 
+    // }
 
     // Array<T> at(std::tuple<std::tuple<int, int, int>, std::tuple<int, int, int>> indexes){
     //     // Insert logic
@@ -384,6 +402,21 @@ template <typename T>
 Array<T> ones_like(Array<T> like){
     return default_constructor(like.shape, static_cast <T> (1.));
 }
+
+template <typename T> 
+Array<T> linspace(T begin, T end, int number)
+{
+    Array<T> res(number);
+    T incr = (end - begin) / number;
+    T curval = begin;
+    for (int elem_idx = 0; elem_idx < number; elem_idx++)
+    {
+        res.at(elem_idx) = curval;
+        curval += incr;
+    }
+    return res;
+}
+
 
 template <typename T> 
 Array<T> operator+ (T a, Array<T>& b){

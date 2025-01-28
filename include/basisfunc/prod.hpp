@@ -26,8 +26,6 @@ class LegendrePoly {
     public:
     array::Array<T> roots;
 
-    public:
-
     LegendrePoly(){}
 
     LegendrePoly(int order);
@@ -44,23 +42,24 @@ class LegendrePoly {
 };
 
 
-
-// template <typename T>
-// T gldotprod(std::function<T(T)> a, std::function<T(T)> b, LegendrePoly<T> polynomial);
-
-// template <typename T>
-// T gldotprod(std::function<std::complex<T>(T)> a, std::function<std::complex<T>(T)> b, LegendrePoly<T> polynomial);
-
 struct Domain1D{
     // std::vector<int> size;
     array::Array<std::complex<double>> grid;
     LegendrePoly<std::complex<double>> interp_polynomial;
+
+    Domain1D(){};
 
     Domain1D(std::complex<double> left, std::complex<double> right, 
              array::Array<std::complex<double>>& discontinuities,
              int legendre_poly_order = 5); 
     
     std::complex<double> integrate(std::function<std::complex<double>(std::complex<double>)>& func);
+
+    std::complex<double> left();
+
+    std::complex<double> right();
+
+    std::vector<std::complex<double>> discontinuities();    
 };
 
 } // namespace gallite::basisfun

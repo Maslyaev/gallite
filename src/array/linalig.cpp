@@ -160,7 +160,6 @@ array::Array<T> solve(array::Array<T> A, array::Array<T> b){
         }
         else
         {
-            // T subst_sum = y[std::tuple(0, idx_i)].vvprod(L[idx_i, std::tuple(0, idx_i)]));
             T subst_sum = 0;
             for (int idx_j = 0; idx_j < idx_i; idx_j++)
             {
@@ -175,16 +174,16 @@ array::Array<T> solve(array::Array<T> A, array::Array<T> b){
     {
         if (idx_i == n-1)
         {
-            x.at(idx_i) = y.at(idx_i) / U.at({idx_i, idx_i}); // [idx_i, idx_i]);
+            x.at(idx_i) = y.at(idx_i) / U.at({idx_i, idx_i});
         }        
         else
         {
             T subst_sum = 0;
             for (int idx_j = idx_i+1; idx_j < n; idx_j++)
             {
-                subst_sum += U.at({idx_i, idx_j}) * x.at(idx_j); // [idx_j];
+                subst_sum += U.at({idx_i, idx_j}) * x.at(idx_j);
             } 
-            x.at(idx_i) = (y.at(idx_i) - subst_sum) / U.at({idx_i, idx_i}); // [idx_i] [idx_i, idx_i]
+            x.at(idx_i) = (y.at(idx_i) - subst_sum) / U.at({idx_i, idx_i});
         }
     }
     return x;

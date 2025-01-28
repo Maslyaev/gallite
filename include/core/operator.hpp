@@ -20,6 +20,14 @@ enum class CondType{
 
 template <typename GridType, typename ValType>
 struct BoundaryCond{
+    bool condset;
+    CondType bctype;
+
+    char var;
+    std::vector<int> diff_axes;    
+    GridType loc;
+    ValType value;
+    
     BoundaryCond(char var, GridType loc, ValType value, CondType type);
 
     CondType type() const; 

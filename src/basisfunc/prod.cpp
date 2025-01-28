@@ -198,16 +198,18 @@ class LegendrePoly {
 
 struct Domain1D{
     // std::complex<double> left, right;
-    std::vector<int> size;
+    // std::vector<int> size;
     // std::vector<array::Array<std::complex<double>>> grids;
     array::Array<std::complex<double>> grid;
     LegendrePoly<std::complex<double>> interp_polynomial;
+
+    Domain1D(){}
 
     Domain1D(std::complex<double> left, std::complex<double> right, 
              array::Array<std::complex<double>>& discontinuities,
              int legendre_poly_order = 5)
     {
-        grid = array::Array<std::complex<double>>(discontinuities.size() + 2);
+        array::Array<std::complex<double>> grid(discontinuities.size() + 2);
         grid.at(0) = left; 
         grid.at(grid.size() - 1) = right;
         for (int discont_idx = 0; discont_idx < discontinuities.size(); discont_idx++)
@@ -222,7 +224,23 @@ struct Domain1D{
         for (int subdomain_idx = 0; subdomain_idx < grid.size() - 1; subdomain_idx++)
             integral_value += interp_polynomial.integrate(func, grid.at(subdomain_idx), grid.at(subdomain_idx + 1));
         return integral_value;
-    }    
+    }
+
+    std::complex<double> left()
+    {
+        return grid.at(0);
+    }
+
+    std::complex<double> right()
+    {
+        return grid.at(grid.size()-1);
+    }
+
+    std::vector<std::complex<double>> discontinuities()
+    {
+        return std::vector<std::complex<double>>(grid.vals.begin() + 1, grid.vals.end() - 1);
+    }
+
 };
 
 } // namespace gallite::basisfun

@@ -6,6 +6,8 @@
 #include <vector>
 
 #define index2d std::vector<int, int>
+#define slice_1D std::tuple<int, int, int>
+#define slice_2D std::tuple<std::tuple<int, int, int>, std::tuple<int, int, int>>
 
 namespace gallite::array
 {
@@ -42,12 +44,23 @@ Array<T> operator/ (Array<T>& a, Array<T>& b);
 
 template <typename T> 
 struct Array{
-    int dim;
-    std::vector<int> shape;
     std::size_t dsize;
+    int _size;
 
-    // public 
-    Array(){}
+    public:
+    int ndim;
+    std::vector<int> shape;
+    std::vector<T> vals;
+
+    using iterator = T*;
+    iterator begin() {return vals.data();}
+    iterator end() {return vals.data() + vals.size();}
+
+    using const_iterator = T const*;
+    const_iterator begin() const {return vals.data();}
+    const_iterator end() const {return vals.data() + vals.size();}
+
+    Array(){};
 
     Array(int shape);
 
@@ -55,9 +68,9 @@ struct Array{
 
     int size();
 
-    void from_zeros();
+    int get_flat_idx(std::tuple<int> idx)    
 
-    void from_ones();
+    int get_flat_idx(index2d idx)
 
     void full(T fill_value);
 
@@ -65,25 +78,41 @@ struct Array{
 
     void from_vector(std::vector<double> input);
 
-    T& at(int index);
-
-    T& at(index2d index);
-
     std::vector<T> to_vector();
 
-    Array<std::complex<T>> to_complex();
+    Array<std::complex<T>> to_complex();    
+
+    void swap(int first, int second, int axis = 0);    
+
+    T sum();
 
     Array<T> apply(std::function<T(T)> func);
+
+    double vvprod(Array<T>& arg);
+
+    Array<T> operator-();
 
     Array<T> operator*(Array<T>& arg);
 
     Array<T> operator*(T& arg);
 
+    Array<T> power(int exp);
+
     Array<T> operator+(Array<T>& arg);
 
     Array<T> operator+(T& arg);
 
-    void append(Array& arg)
+    T& at(int index);
+
+    T& at(index2d index);
+
+    Array<T> get_slice(slice_1D indexes);
+
+    void set_slice(slice_1D indexes, Array<T>& values);
+
+    void append(Array<T>& arg);
+
+    void push_back(T elem);
 
     double vvprod(Array<T>& arg);
 

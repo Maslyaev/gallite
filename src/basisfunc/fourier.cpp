@@ -3,17 +3,19 @@
 #include <stdexcept>
 #include <complex>
 #include <utility>
-// #include 
+#include <numeric> 
 
 #include <array/array.hpp>
 #include <basisfunc/basis.hpp>
 
-#define PARAMREF(T) std::vector<std::reference_wrapper<T>> // Does T even work here?
-#define COMPLEX_TO_COMPLEX_LAMBDA std::function<std::complex<double>(std::complex<double>)>
-
-
 namespace gallite::fourier{
 
+#define PARAMREF(T) array::Array<std::reference_wrapper<T>>// std::vector<> // Does T even work here?
+#define COMPLEX_TO_COMPLEX_LAMBDA std::function<std::complex<double>(std::complex<double>)>
+
+constexpr std::complex<double> I1(0., 1.);
+constexpr double PI = 3.14159265358979323846;
+static COMPLEX_TO_COMPLEX_LAMBDA SCOMPLEXIDENTITY = [](std::complex<double> arg){return arg;};
 
 int factorial_straight(int n){ // Remove into some file for better code usability?
     // to-go method for low n (and factorials with high n are nonsensical anyways)
@@ -24,10 +26,6 @@ int factorial_straight(int n){ // Remove into some file for better code usabilit
     return res;
 }
 
-constexpr std::complex<double> I1(0., 1.);
-constexpr double PI = 3.14159265358979323846;
-static COMPLEX_TO_COMPLEX_LAMBDA SCOMPLEXIDENTITY = [](std::complex<double> arg){return arg;};
-
 COMPLEX_TO_COMPLEX_LAMBDA constructEvalFunc(std::vector<COMPLEX_TO_COMPLEX_LAMBDA> intrinsic_coeffs,
                                             std::complex<double> exponential, int power)
 {
@@ -37,7 +35,7 @@ COMPLEX_TO_COMPLEX_LAMBDA constructEvalFunc(std::vector<COMPLEX_TO_COMPLEX_LAMBD
                         accfunc = [arg](std::complex<double> accval, COMPLEX_TO_COMPLEX_LAMBDA next_func)
                                 {return accval * next_func(arg);};
                 std::complex<double> coeff_val = std::accumulate(intrinsic_coeffs.begin(), intrinsic_coeffs.end(),
-                                                                    std::complex(1., 0.), accfunc);
+                                                                 std::complex(1., 0.), accfunc);
                 return coeff_val * std::exp(exponential * arg) * std::pow(arg, power);
             };
 }
@@ -45,61 +43,88 @@ COMPLEX_TO_COMPLEX_LAMBDA constructEvalFunc(std::vector<COMPLEX_TO_COMPLEX_LAMBD
 // Add parent abstract class of basis functions
 
 template <typename T>
-array::Array<T> fft(array::Array<T> f, int n_freq, int s = 1){
-    //simple fft implementation, improve by bitwise permutation addition, validate with 
+array::Array<T> fft(array::Array<T> f){
+    // zero-padding
+    int padded_size = std::pow(2, std::ceil(std::log2(f.size())));
+    array::Array<T> padded_arr = f;
+    padded_arr.append(array::zeros(std::vector<int>{padded_size - f.size()}));
+    return performFFT(padded_arr, padded_arr.size());
+}
+
+template <typename T>
+array::Array<T> ifft(array::Array<T> padded_arr, int original_comp_count = 0){
+    if (original_comp_count == 0)
+        original_comp_count = padded_arr.size();
+    array::Array<T> res = performIFFT(padded_arr, padded_arr.size());
+    return res.get_slice(std::make_tuple(0, original_comp_count, 1))
+}
+
+template <typename T>
+array::Array<T> performFFT(array::Array<T> f, int n_freq, int s = 1){
+    //simple fft implementation, TODO: improve by bitwise permutation addition, validate with some edge cases
     if(n_freq == 1)
     {
-        array::Array<T> res{1};
-        res.full(f[0]);
+        array::Array<T> res(1);
+        res.at(0)= f.at(0);
         return res;
     }
     else
     {
-        int n_freq_half = static_cast <int> (std::floor(n_freq/2.));
-        array::Array<T> res{0};
-        res.append(fft(f[std::tuple(0, n_freq_half, 2*s)], n_freq_half, 2*s));
-        res.append(fft(f[std::tuple(s, n_freq_half, 2*s)], n_freq_half, 2*s));
-        for (int k = 0; k < n_freq_half - 1; k++)
+        int n_freq_half = static_cast <int> (n_freq/2.);
+        array::Array<T> res(n_freq);
+
+        array::Array<T> fftres = performFFT(f, n_freq_half, 2*s);
+        res.set_slice(std::make_tuple(0, n_freq_half, 1), fftres);
+        
+        fftres = performFFT(f.get_slice(std::make_tuple(s, f.size(), 1)), n_freq_half, 2*s);
+        res.set_slice(std::make_tuple(n_freq_half, n_freq, 1), fftres);
+
+        for (int k = 0; k < n_freq_half; k++)
         {
-            T p = f[k];
-            T q = std::exp(-2.*PI*i1 / N * k) * res[k+n_freq_half];
-            res[k] = q + p;
-            res[k + n_freq_half] = p - q;
-            return res;
+            T p = res.at(k);
+            T q = std::exp(-2. * k * PI * I1 / static_cast<std::complex<double>>(n_freq)) * res.at(k+n_freq_half);
+            res.at(k) = q + p;
+            res.at(k + n_freq_half) = p - q;
         }
+        return res;        
     }
 }
 
 template <typename T>
-array::Array<T> ifft(array::Array<T> f, int n_freq, int s){
-    //simple ifft implementation, improve by bitwise permutation addition, validate with 
+array::Array<T> performIFFT(array::Array<T> f, int n_freq, int s = 1){
+    //simple ifft implementation, TODO: improve by bitwise permutation addition, validate with some edge cases 
     if(n_freq == 1)
     {
-        array::Array<T> res{1};
-        res.full(f[0]);
-        return res;         
+        array::Array<T> res(1);
+        res.at(0)= f.at(0);
+        return res;
     }
     else
     {
-        int n_freq_half = static_cast <int> (std::floor(n_freq/2.));
-        array::Array<T> res{0};
-        res.append(fft(f[std::tuple(0, n_freq_half, 2*s)], n_freq_half, 2*s));
-        res.append(fft(f[std::tuple(s, n_freq_half, 2*s)], n_freq_half, 2*s));
-        for (int k = 0; k < n_freq_half - 1; k++)
+        int n_freq_half = static_cast <int> (n_freq/2.);
+        array::Array<T> res(n_freq);
+
+        array::Array<T> ifftres = performIFFT(f, n_freq_half, 2*s);
+        res.set_slice(std::make_tuple(0, n_freq_half, 1), ifftres);
+        
+        ifftres = performIFFT(f.get_slice(std::make_tuple(s, f.size(), 1)), n_freq_half, 2*s);
+        res.set_slice(std::make_tuple(n_freq_half, n_freq, 1), ifftres);
+
+        for (int k = 0; k < n_freq_half; k++)
         {
-            T p = f[k];
-            T q = 1./N * std::exp(2.*PI*i1 / N * k) * res[k+n_freq_half];
-            res[k] = q + p;
-            res[k + n_freq_half] = p - q;
-            return res;
+            T p = res.at(k);
+            T q = std::exp(2. * k * PI * I1 / static_cast<std::complex<double>>(n_freq)) * res.at(k+n_freq_half);
+            res.at(k) = q + p;
+            res.at(k + n_freq_half) = p - q;
         }
+        if (s == 1)
+            res = res / static_cast <T> (res.size());        
+        return res;
     }
 }
 
-
-
-template <typename T, typename G>   // Validate T or T usage
-class CorrectedFourierSeries { // : basisfunc::BasisFunction
+template <typename T, typename G>
+class CorrectedFourierSeries {
     int order;
 
     std::vector<basisfunc::Harmonic<T>> harmonic_terms; // why there is an issue?
@@ -112,8 +137,6 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
     std::vector<G> discont_loc; // projected discontinuities location 
     PARAMREF(T) b_n;
 
-    // std::function<T(T)> callable_form;
-
     public:
     std::tuple<int, int, int> comp_num;
     char var;
@@ -125,7 +148,7 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
                            std::vector<T> freq = {},
                            std::vector<basisfunc::Harmonic<T>> harmonic_comp = {},
                            std::vector<basisfunc::Monomial<T>> polynomial_comp = {},
-                           std::vector<basisfunc::Monomial<T>> heaviside_comp = {},
+                           std::vector<basisfunc::Monomial<T>> heaviside_comp = {}
                            )
     : var(var), order(order), discont_loc(discont_loc)
     {
@@ -261,7 +284,7 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
     // }
 
 
-    void setCoeffRef(PARAMREF(T) parameters) // validate if references are neccessary PARAMREF(T) A_n, PARAMREF(T) a_n, PARAMREF(T) b_n
+    void setCoeffRef(PARAMREF(T)& parameters) // validate if references are neccessary PARAMREF(T) A_n, PARAMREF(T) a_n, PARAMREF(T) b_n
     {
         size_t const A_n_size = A_n.size();
         size_t const a_n_size = a_n.size();
