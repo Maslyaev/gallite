@@ -24,7 +24,7 @@ constexpr double PI = 3.14159265358979323846;
 
 template <typename T> 
 class Array{
-    std::size_t dsize;
+    // std::size_t dsize;
     int _size;
 
     public:
@@ -42,24 +42,25 @@ class Array{
 
     Array(){}
 
-    Array(int sh) : _size(sh)
+    Array(const Array<T>& other)
+    : _size(_size), ndim(ndim), shape(shape), vals(vals) // dsize(dsize), 
+
+    Array(int sh) 
+    : _size(sh)
     {
         ndim = 1;
-    
-        if (sh == 0)
-            shape = {sh,}; // todo: workaround
-
-            vals.reserve(1000);
-            this->full(static_cast <T> (0));
+        shape = {sh,}; // todo: workaround
+        if (sh != 0)
+            vals = std::vector<T>(_size); // .reserve(_size);
     }
 
-    Array(std::vector<int> sh) : shape(sh)
+    Array(std::vector<int> sh) 
+    : shape(sh)
     {
         ndim = sh.size();
         _size = std::reduce(sh.begin(), sh.end(), 1, std::multiplies<int>());
         if (_size != 0)
-            vals.reserve(_size);
-            this->full(static_cast <T> (0));        
+            vals = std::vector<T>(_size);
     }
 
     int size(){
@@ -248,6 +249,25 @@ class Array{
         return result;   
     }
 
+    Array<T>& operator+=(Array<T>& arg){
+        if (arg.shape.size() > 1)
+        {
+            throw std::invalid_argument{"Only 1D-array can be passed as arg to vector-vector mult."};
+        }
+        
+        if (arg.shape[0] != shape[0])
+        {
+            throw std::invalid_argument{"Mismatching shapes of arrays are unsupported in summation operator."};
+        }
+
+        for (int idx = 0; idx < shape[0]; idx++)
+        {
+            this->vals[idx] += arg.vals[idx];
+        }
+
+        return *this;   
+    }
+
     Array<T> operator+(T& arg){
         Array<T> result{shape};
         result.from_vector(vals);
@@ -257,6 +277,14 @@ class Array{
             result.vals[idx] += arg;
         }
         return result;
+    }
+
+    Array<T>& operator+=(T& arg){
+        for (int idx = 0; idx < shape[0]; idx++)
+        {
+            this->vals[idx] += arg;
+        }
+        return *this;   
     }
 
     T& at(int index){
@@ -325,7 +353,7 @@ class Array{
     //     return res;
     // }
 
-    void append(Array& arg){
+    void append(Array<T> arg){
         shape[0] += arg.shape.at(0);
         _size += arg._size;
         vals.insert(vals.end(), arg.begin(), arg.end());
@@ -373,8 +401,20 @@ class Array{
         }
         return result;
     }
-    
+
+    std::vector<std::reference_wrapper<T>> getReferenceWrappers()
+    {
+        return refs(vals.begin(), vals.end());
+    }
 };
+
+template <typename T>
+std::vector<std::reference_wrapper<T>> getReferenceWrappers(Array<T>& origin, int start_idx, int end_idx)
+{
+    if (origin.begin() + end_idx > origin.end())
+        throw std::out_of_range("Trying to get ref of elements beyond the origin end pointer.");
+    return std::vector<std::reference_wrapper<T>>(origin.begin() + start_idx, origin.begin() + end_idx);
+}
 
 template <typename T> 
 Array<T> default_constructor(std::vector<int> shape, T value){
@@ -383,13 +423,18 @@ Array<T> default_constructor(std::vector<int> shape, T value){
     return arr;
 }
 
+template <typename T, typename V> 
+Array<T> full_like(const Array<T>& like, V value){
+    return default_constructor(like.shape, static_cast <T> (value));
+}
+
 template <typename T> 
 Array<T> zeros(std::vector<int> shape){
     return default_constructor(shape, static_cast <T> (0.));
 }
 
 template <typename T> 
-Array<T> zeros_like(Array<T> like){
+Array<T> zeros_like(const Array<T>& like){
     return default_constructor(like.shape, static_cast <T> (0.));
 }
 
@@ -399,7 +444,7 @@ Array<T> ones(std::vector<int> shape){
 }
 
 template <typename T> 
-Array<T> ones_like(Array<T> like){
+Array<T> ones_like(const Array<T>& like){
     return default_constructor(like.shape, static_cast <T> (1.));
 }
 

@@ -28,6 +28,9 @@ template <typename T>
 Array<T> ones_like(Array<T> like);
 
 template <typename T> 
+Array<T> linspace(T begin, T end, int number);
+
+template <typename T> 
 Array<T> operator+ (T a, Array<T>& b);
 
 template <typename T> 
@@ -62,6 +65,8 @@ struct Array{
 
     Array(){};
 
+    Array(const Array<T>& other)
+
     Array(int shape);
 
     Array(std::vector<int> shape);
@@ -76,7 +81,7 @@ struct Array{
 
     void from_initializer(std::initializer_list<T> input);
 
-    void from_vector(std::vector<double> input);
+    void from_vector(std::vector<T> input);
 
     std::vector<T> to_vector();
 
@@ -110,7 +115,7 @@ struct Array{
 
     void set_slice(slice_1D indexes, Array<T>& values);
 
-    void append(Array<T>& arg);
+    void append(Array<T> arg);
 
     void push_back(T elem);
 

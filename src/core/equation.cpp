@@ -15,18 +15,20 @@
 #include <basisfunc/fourier.hpp>
 #include <core/operator.hpp>
 
-#define COMPLEX_TO_COMPLEX_LAMBDA std::function<std::complex<double>(std::complex<double>)>
+#define complex std::complex<double>
+#define COMPLEX_TO_COMPLEX_LAMBDA std::function<complex(complex)>
 #define index2d std::tuple<int, int>
 #define param_triplet std::tuple<char, int, int>
 
+
 namespace gallite::equation{
 
-#define PARAMREF(T) array::Array<std::reference_wrapper<T>>  // std::vector<std::reference_wrapper<T>> // was std::complex<T> inside that neccessary
-#define PARAMVEC(T) array::Array<T>  // std::vector<T>
+#define PARAMREF(T) std::vector<std::reference_wrapper<T>>  // std::vector<std::reference_wrapper<T>> // was std::complex<T> inside that neccessary
+#define PARAMARR(T) array::Array<T>  // std::vector<T>
 
-constexpr std::complex<double> I1(0., 1.);
+constexpr complex I1(0., 1.);
 
-template<typename RangeType> // , typename OutputIteratorInserter
+template <typename RangeType>
 std::vector<RangeType> cartprod_by_elem(std::vector<RangeType> const &r1, RangeType const &r2)
 {
     // Modified tool from reference in https://stackoverflow.com/questions/29451291/cartesian-product-in-c
@@ -81,27 +83,27 @@ std::vector<RangeType> cartesian_product(std::vector<RangeType> const &args)
 // struct Solution{
 //     char var;
 //     int order;
-//     PARAMREF(std::complex<double>) parameters;
-//     fourier::CorrectedFourierSeries<std::complex<double>, double> series_representation;
+//     PARAMREF(complex) parameters;
+//     fourier::CorrectedFourierSeries<complex, double> series_representation;
 
-//     Solution(char var, int order, PARAMREF(std::complex<double>) parameters,
-//              std::vector<double> discont_loc, std::vector<std::complex<double>> freq)
+//     Solution(char var, int order, PARAMREF(complex) parameters,
+//              std::vector<double> discont_loc, std::vector<complex> freq)
 //     : parameters(parameters), var(var), order(order)
 //     {
-//         fourier::CorrectedFourierSeries<std::complex<double>, double> series_representation(var, order, discont_loc, 
+//         fourier::CorrectedFourierSeries<complex, double> series_representation(var, order, discont_loc, 
 //                                                                                             freq.size(), freq);
 //         series_representation.set_coeffref(parameters);
 //     }
 
-//     std::complex<double> operator()(std::complex<double> arg){
+//     complex operator()(complex arg){
 //         return series_representation(arg);
 //     }
 
-//     array::Array<std::complex<double>> operator()(array::Array<std::complex<double>> arg){
+//     array::Array<complex> operator()(array::Array<complex> arg){
 //         return series_representation(arg);
 //     }
 
-//     std::complex<double> diff(double arg, int order){
+//     complex diff(double arg, int order){
 
 //     }
 // };
@@ -110,73 +112,113 @@ template <typename T>
 class ParamInitializer
 {
     int param_count;
+    std::vector<op::BoundaryCond<T, T>> dirichlet_bc;
+    std::vector<op::BoundaryCond<T, T>> neumann_bc;
+
+    prod::Domain1D domain;
+
+    PARAMARR(T) parameters;
 
     public:
 
-    ParamInitializer(int param_count, std::vector<op::BoundaryCond<T, T>> operators)
-    : param_count(param_count)
-    {}
-
-    PARAMVEC(T) constructParams()
+    ParamInitializer(int param_count, const prod::Domain1D& domain, const std::vector<op::BoundaryCond<T, T>>& operators)
+    : param_count(param_count), domain(domain)
     {
+        // Introduce more complicated logic
+        for (op::BoundaryCond<T, T> const& bc : operators)
+        {
+            if (bc.bctype == op::CondType::Dirichlet)
+                dirichlet_bc.push_back(bc);
+            else if (bc.bctype == op::CondType::Neumann)
+                neuman_bc.push_back(bc);
+            else
+                throw std::runtime_error("Operator & Periodic BC not yet implemented, use Neumann or Dirichlet ones instead.")
+        }
 
+        if (neumann_bc.size() == 0)
+        {
+            if (dirichlet_bc.size() == 1)
+                array::Array<complex> param_arr = fourier::fft(full_like(domain.grid, dirichlet_bc.at(0).value));
+                param_arr.concat(array::zeros(param_count - domain.grid.size()));
+
+                parameters.concat();
+            else if (dirichlet_bc.size() == 2)
+            {
+                array::Array<complex> interp_vals = array::linspace(0, 1, domain.grid.size());
+                for (auto it=interp_vals.begin(); it != interp_vals.end(); ++it)
+                {
+                    *it = (1 - *it) * dirichlet_bc.at(0).value + *it * dirichlet_bc.at(1).value;
+                }
+                parameters.concat(fourier::fft(interp_vals));
+            }
+
+        }
+        else if (neumann_bc.size() == )
     }
 
+    PARAMARR(T)& getParams() const
+    {
+        return parameters;
+    }
 };
 
 class Integrate
 {
     private:
     std::vector<char> variables;
-    std::map<char, fourier::CorrectedFourierSeries<std::complex<double>, std::complex<double>>> series;
-    // std::map<char, std::vector<PARAMVEC(double)>> solution_params; // , PARAMVEC(double), PARAMVEC(double)>
-    // std::map<char, Solution> solutions;
+    std::map<char, fourier::CorrectedFourierSeries<complex, complex>> series;
 
+    PARAMARR(complex) parameters;
+    
     prod::Domain1D domain;
     std::vector<Equation> equations;
-    std::vector<int> orders;
+    std::map<char, int> orders;
 
-    int n_freq;
-    std::vector<basisfunc::Harmonic<std::complex<double>>> harmonic_basis;
+    // int n_freq;
+    std::vector<basisfunc::Harmonic<complex>> harmonic_basis;
 
-    array::Array<std::complex<double>> disr_vals;
-    std::vector<std::function<std::complex<double>(PARAMVEC(std::complex<double>))>> discrepancies;
+    array::Array<complex> disr_vals;
+    std::vector<std::function<complex(PARAMARR(complex))>> discrepancies;
 
-    array::Array<std::complex<double>> jacobian_vals;
-    std::vector<std::vector<std::function<std::complex<double>(PARAMVEC(std::complex<double>))>>> discrepancies_jac;
+    array::Array<complex> jacobian_vals;
+    std::vector<std::vector<std::function<complex(PARAMARR(complex))>>> discrepancies_jac;
 
     public:
 
     Integrate(std::vector<Equation> equations, prod::Domain1D domain, std::vector<char> variables, std::vector<int> orders,
-              std::vector<op::BoundaryCond<std::complex<double>, std::complex<double>>> bconds, int n_freq = 0)
-    : n_freq(n_freq), variables(variables)
+              std::vector<op::BoundaryCond<complex, complex>> bconds, int n_freq = 0)
+    : variables(variables) //  n_freq(n_freq), 
     {
-        std::vector<std::complex<double>> fourier_basis_freqs(n_freq);
+        std::vector<complex> fourier_basis_freqs(n_freq);
         harmonic_basis.reserve(n_freq);
         for (int idx = 0; idx < n_freq; idx++) // Introduce freqs from negative idxs
         {
-            fourier_basis_freqs.at(idx) = static_cast <std::complex<double>> (1.* idx / domain.right());
-            harmonic_basis.push_back(basisfunc::Harmonic<std::complex<double>>(std::complex<double>(0.))); // fourier_basis_freqs.at(idx)
+            fourier_basis_freqs.at(idx) = static_cast <complex> (1.* idx / domain.right());
+            harmonic_basis.push_back(basisfunc::Harmonic<complex>(complex(0.)));
         }
         
         for (int var_idx = 0; var_idx < variables.size(); var_idx++)
         {
-            series.emplace(variables[var_idx], fourier::CorrectedFourierSeries(variables[var_idx], orders[var_idx], // new 
+            series.emplace(variables[var_idx], fourier::CorrectedFourierSeries(variables[var_idx], 
+                                                                               orders.at(variables[var_idx]), 
                                                                                domain.discontinuities(), n_freq, 
                                                                                fourier_basis_freqs));
         }
 
         for (char key : variables)
-        {
-            ParamInitializer<std::complex<double>> param_init();
-            series.at(key).setCoeffRef();
-
+        {   
+            int param_count = domain.grid.size() +    // Fourier components
+                              orders.at(key) + 1 +    // Polynomial components of the series
+                              domain.grid.size() - 2; // Heaviside terms, used to model discontinuities in right part/coeffs
+            ParamInitializer<complex> param_init(param_count, domain, bconds);
+            parameters.append(param_init.getParams());
         }
         
+
+
         // SETING DISCREPANCIES & THEIR CONTAINMENT ARRAYS
         // SETING DISCREPANCIES JACOBIAN & THEIR CONTAINMENT ARRAYS
         setDisrepancies(bconds, equations, harmonic_basis);
-
     }
 
     // void set_domain(array::Array<double> grid, array::Array<double> discontinuities){
@@ -185,7 +227,7 @@ class Integrate
     //     }
     // }
 
-    // PARAMREF(std::complex<double>) get_param_references(int include_fourier = 1, int include_poly = 1, int include_discont = 1){
+    // PARAMREF(complex) get_param_references(int include_fourier = 1, int include_poly = 1, int include_discont = 1){
     //     int total_param_num = 0;
     //     for (auto const& [key, solution] : solutions)
     //     {
@@ -194,7 +236,7 @@ class Integrate
     //                            solution.parameters.at(2).size() * include_discont;
     //     }
 
-    //     PARAMREF(std::complex<double>) references(total_param_num);
+    //     PARAMREF(complex) references(total_param_num);
     //     for (auto& [key, solution] : solutions) // is const here neccessary?
     //     {
     //         for (int param_idx = 0; param_idx < solution.parameters.at(0).size() * include_fourier; param_idx++)
@@ -222,35 +264,39 @@ class Integrate
         // }
     }
 
-    void setDisrepancies(std::vector<op::BoundaryCond<std::complex<double>, std::complex<double>>> bconds, 
-                         std::vector<Equation> equations, std::vector<basisfunc::Harmonic<std::complex<double>>> basis)
+    void setDisrepancies(std::vector<op::BoundaryCond<complex, complex>> bconds, 
+                         std::vector<Equation> equations, std::vector<basisfunc::Harmonic<complex>> basis)
     {
         for (int eq_idx = 0; eq_idx < equations.size(); eq_idx++)
         { // Parse cond number, coupled with op, consistency & BC discrepancies, usr basis func and other stuff...
-            for (basisfunc::Harmonic<std::complex<double>> const& harmonic : basis)
+            for (basisfunc::Harmonic<complex> const& harmonic : basis)
             {
-                OperatorDiscrepancy<std::complex<double>> discr_constructor(harmonic, series, equations.at(eq_idx), domain);
+                OperatorDiscrepancy<complex> discr_constructor(harmonic, series, equations.at(eq_idx), domain);
                 discrepancies.push_back(discr_constructor.eval_lambda);
                 discrepancies_jac.push_back(discr_constructor.grad_lambdas);
             }
 
-            ConsistencyDiscrepancy<std::complex<double>, std::complex<double>> 
+            ConsistencyDiscrepancy<complex, complex> 
             consistency_discr(series, equations.at(eq_idx), std::make_pair(domain.left(), domain.right()));
             discrepancies.push_back(consistency_discr.eval_lambda);
             discrepancies_jac.push_back(consistency_discr.grad_lambdas);
 
-            for (int subinterval_idx = 1; subinterval_idx < domain.grid.size(); subinterval_idx++)
+            for (int discont_idx = 1;discont_idx < domain.grid.size() - 1; discont_idx++)
             {
-                ConsistencyDiscrepancy<std::complex<double>, std::complex<double>> 
-                consistency_discr(series, equations.at(eq_idx), std::make_pair(domain.grid.at(subinterval_idx - 1), 
-                                                                               domain.grid.at(subinterval_idx)));
+                double proportion = 1E-5;
+                complex EPS = proportion * ((domain.right() - domain.left()) / 
+                                                         static_cast<complex> (domain.grid.size() - 1));
+
+                ConsistencyDiscrepancy<complex, complex> 
+                consistency_discr(series, equations.at(eq_idx), std::make_pair(domain.grid.at(discont_idx) - EPS, 
+                                                                               domain.grid.at(discont_idx) + EPS));
                 discrepancies.push_back(consistency_discr.eval_lambda);
                 discrepancies_jac.push_back(consistency_discr.grad_lambdas);                
             }
 
-            for (op::BoundaryCond<std::complex<double>, std::complex<double>> const& cond : bconds)
+            for (op::BoundaryCond<complex, complex> const& cond : bconds)
             {
-                InitialCondDiscrepancy<std::complex<double>> cond_discr(series, equations.at(eq_idx), cond.var, 
+                InitialCondDiscrepancy<complex> cond_discr(series, equations.at(eq_idx), cond.var, 
                                                                         cond.diff_axes.size(), cond.loc, cond.value);
                 discrepancies.push_back(cond_discr.eval_lambda);
                 discrepancies_jac.push_back(cond_discr.grad_lambdas);
@@ -258,7 +304,7 @@ class Integrate
         }
     }
 
-    void updateValues(PARAMVEC(std::complex<double>) params)
+    void updateValues(PARAMARR(complex) params)
     {
         for (int comp_idx = 0; comp_idx < discrepancies.size(); comp_idx++)
         {
@@ -266,7 +312,7 @@ class Integrate
         }
     }
 
-    void updateJacobian(PARAMVEC(std::complex<double>) params)
+    void updateJacobian(PARAMARR(complex) params)
     {
         for (int var_idx = 0; var_idx < discrepancies.size(); var_idx++)
         {
@@ -278,14 +324,14 @@ class Integrate
     }
 
 
-    // array::Array<std::complex<double>> values(prod::LegendrePoly<double> interp_polynomial, 
+    // array::Array<complex> values(prod::LegendrePoly<double> interp_polynomial, 
     //                                           int include_fourier, int include_poly, int include_discont){
-    //     array::Array<std::complex<double>> values_output(0); 
+    //     array::Array<complex> values_output(0); 
     //     if (include_fourier)
     //     {
     //         // std::vector<int> f_discr_size = {static_cast <int> (n_freq * solutions.size()),};
-    //         array::Array<std::complex<double>> 
-    //         discr_fourier = array::zeros<std::complex<double>>({static_cast <int> (n_freq * solutions.size()),});
+    //         array::Array<complex> 
+    //         discr_fourier = array::zeros<complex>({static_cast <int> (n_freq * solutions.size()),});
 
     //         // Check if all equations have to be scalarly-produced by all basis functions
     //         // for (int idx = 0; idx < n_freq * solution_params.size(); idx += solution_params.size())
@@ -294,7 +340,7 @@ class Integrate
     //         {
     //             for (auto const& eq : equations)
     //             {
-    //                 basisfunc::Harmonic<std::complex<double>> exponential_basis(fourier_basis_freqs[idx]);
+    //                 basisfunc::Harmonic<complex> exponential_basis(fourier_basis_freqs[idx]);
     //                 discr_fourier.at(idx) = eq.dotprod(exponential_basis, interp_polynomial);
     //             }
     //         }
@@ -303,18 +349,18 @@ class Integrate
 
     //     if (include_poly)
     //     {
-    //         array::Array<std::complex<double>> discr_poly(0); // = array::zeros<std::complex<double>>(p_discr_size);
+    //         array::Array<complex> discr_poly(0); // = array::zeros<complex>(p_discr_size);
     //         for (int var_idx = 0; var_idx < variables.size(); var_idx++)// (int const& order : orders)
     //         {
-    //             array::Array<std::complex<double>> discr_poly_var{orders[var_idx] + 1};
+    //             array::Array<complex> discr_poly_var{orders[var_idx] + 1};
 
     //             for (int poly_idx = orders[var_idx] + 1; poly_idx >= 0; poly_idx--)
     //             {
-    //                 std::complex<double> higher_ord_term_sum(0, 0);
+    //                 complex higher_ord_term_sum(0, 0);
     //                 for (int higher_ord_idx = poly_idx; higher_ord_idx < orders[var_idx] + 1; higher_ord_idx++)
     //                     higher_ord_term_sum += discr_poly_var.at(higher_ord_idx) *
     //                                            std::pow(domain.right() - domain.right(), higher_ord_idx - poly_idx) /
-    //                                            static_cast<std::complex<double>> (fourier::factorial_straight(higher_ord_idx -
+    //                                            static_cast<complex> (fourier::factorial_straight(higher_ord_idx -
     //                                                                                                           poly_idx + 1));
 
     //                 discr_poly_var.at(poly_idx) = // get parameter index
@@ -330,7 +376,7 @@ class Integrate
     //     if (include_discont)
     //     {
     //         double EPS = 1E-6;
-    //         array::Array<std::complex<double>> discr_discontinuities(domain.discontinuities.size() * equations.size());
+    //         array::Array<complex> discr_discontinuities(domain.discontinuities.size() * equations.size());
     //         for (int equation_idx = 0; equation_idx < equations.size(); equation_idx++)
     //         {
     //             for (int discont_idx = 0; discont_idx < domain.discontinuities.size(); discont_idx++)
@@ -346,7 +392,7 @@ class Integrate
     //     return values_output;
     // }    
 
-    // array::Array<std::complex<double>> jacobian(int include_fourier = 1, int include_poly = 1, int include_discont = 1){
+    // array::Array<complex> jacobian(int include_fourier = 1, int include_poly = 1, int include_discont = 1){
     // int fourier_idx_num = include_fourier * n_freq * solutions.size();
     // int poly_idx_num    = include_poly * std::reduce(orders.begin(), orders.end()) + orders.size();
     // int discont_idx_num = include_discont * domain.discontinuities.size();
@@ -354,7 +400,7 @@ class Integrate
 
     // // Declare span indexes
     // std::vector<int> shape = {dim, dim};
-    // array::Array<std::complex<double>> jacobian_res(shape); 
+    // array::Array<complex> jacobian_res(shape); 
     // for (int fparam_idx = 0; fparam_idx < fourier_idx_num; fparam_idx++)
     // {
     //     for (int fdiscr_idx = 0; fdiscr_idx < fourier_idx_num; fdiscr_idx++)
@@ -363,8 +409,8 @@ class Integrate
     //         int eq_idx = static_cast <int> (fparam_idx/n_freq); 
     //         int harmonic_idx = fparam_idx % n_freq;
 
-    //         basisfunc::Harmonic<std::complex<double>> exponential_basis_func(fourier_basis_freqs[harmonic_idx]);
-    //         std::complex<double> component_value(0., 0.);
+    //         basisfunc::Harmonic<complex> exponential_basis_func(fourier_basis_freqs[harmonic_idx]);
+    //         complex component_value(0., 0.);
     //         if (include_fourier)
     //         {
     //             for (Term const& term : equations[eq_idx].terms)
@@ -382,18 +428,18 @@ class Integrate
 
     void newton_raphson_solve(double eps, int epochs_max = 1E5, 
                               int include_fourier = 1, int include_poly = 1, int include_discont = 1){        
-        PARAMVEC(std::complex<double>) param_references;//= get_param_references(include_fourier, include_poly, include_discont);
+        PARAMARR(complex) param_references;//= get_param_references(include_fourier, include_poly, include_discont);
         for (int epoch_idx = 0; epoch_idx < epochs_max; epoch_idx++)
         {
             updateValues(param_references);
             updateJacobian(param_references);
 
-            array::Array<std::complex<double>> param_step = linalg::solve(jacobian_vals, disr_vals);
+            array::Array<complex> param_step = linalg::solve(jacobian_vals, disr_vals);
 
             std::transform(param_references.begin(), param_references.end(),
                            param_step.begin(), param_references.begin(),
-                           std::plus<std::complex<double>>());
-            if (std::all_of(param_step.begin(), param_step.end(), [eps](std::complex<double> p){return std::abs(p) < eps;}))
+                           std::plus<complex>());
+            if (std::all_of(param_step.begin(), param_step.end(), [eps](complex p){return std::abs(p) < eps;}))
             {
                 break;
             }
@@ -401,9 +447,9 @@ class Integrate
         }
     }
 
-    std::vector<std::function<double(std::vector<std::complex<double>>)>> get_funcs(){
+    std::vector<std::function<double(std::vector<complex>)>> get_funcs(){
         // Obtain vector of algebraic equations to solve instead of original DE
-        std::vector<std::function<double(std::vector<std::complex<double>>)>> funcs;
+        std::vector<std::function<double(std::vector<complex>)>> funcs;
         
         int poly_params_num = 0;
         for (int& ord : orders)
@@ -414,21 +460,21 @@ class Integrate
         for (Equation const&  equation : equations)
         // int eq_idx = 0; eq_idx < this->solution_params.size(); eq_idx++
         {
-            std::function<double(std::vector<std::complex<double>>)> 
-            callable = [equation](std::vector<std::complex<double>> arg){
+            std::function<double(std::vector<complex>)> 
+            callable = [equation](std::vector<complex> arg){
                 equation.construct_discrepancy();
             };
             funcs.pop_back(callable)
         }
     }
 
-    // std::vector<std::function<double(std::vector<std::complex<double>>)>> get_jacobian()
+    // std::vector<std::function<double(std::vector<complex>)>> get_jacobian()
 
 };
 
 class Equation
 {
-    std::map<char, fourier::CorrectedFourierSeries<std::complex<double>, std::complex<double>>> solution_series;
+    std::map<char, fourier::CorrectedFourierSeries<complex, complex>> solution_series;
     std::vector<Term> terms; 
     std::vector<std::vector<char>> params_occurence;
     public:    
@@ -498,15 +544,15 @@ class Equation
         return keys;
     }
 
-    std::vector<std::complex<double>> getODParamMultipliers(const basisfunc::Harmonic<std::complex<double>>& basis_exp,
+    std::vector<complex> getODParamMultipliers(const basisfunc::Harmonic<complex>& basis_exp,
                                                             std::map<char, 
-                                                                     fourier::CorrectedFourierSeries<std::complex<double>,
-                                                                                                     std::complex<double>>>& series,
+                                                                     fourier::CorrectedFourierSeries<complex,
+                                                                                                     complex>>& series,
                                                             std::vector<std::vector<std::pair<char, int>>>& keys,
                                                             prod::Domain1D& domain
                                                             ) const
     {
-        std::vector<std::complex<double>> output(keys.size(), static_cast <std::complex<double>> (0.));
+        std::vector<complex> output(keys.size(), static_cast <complex> (0.));
         for (Term const& term : terms)
         {
             std::pair<std::vector<char>, std::vector<int>> term_info = term.getFactorKeys();
@@ -525,12 +571,12 @@ class Equation
             for (auto const& term_repr_for_parsing : mentioned_terms)
             {
                 std::vector<COMPLEX_TO_COMPLEX_LAMBDA> intrinsic_coeffs = {};
-                std::complex<double> exponential = basis_exp.exponent;
+                complex exponential = basis_exp.exponent;
                 int power = 0;
 
                 for (int factor_idx = 0; factor_idx < term_repr_for_parsing.size(); factor_idx++)
                 {
-                    std::tuple<COMPLEX_TO_COMPLEX_LAMBDA, std::complex<double>, int> factor_eval_parts = 
+                    std::tuple<COMPLEX_TO_COMPLEX_LAMBDA, complex, int> factor_eval_parts = 
                     series.at(term_repr_for_parsing[factor_idx].first).getFactor(term_repr_for_parsing[factor_idx].second,
                                                                                  term_info.second.at(factor_idx));
 
@@ -548,15 +594,15 @@ class Equation
         return output;
     }
 
-   std::vector<std::complex<double>> getCParamMultipliers(std::map<char, 
-                                                                   fourier::CorrectedFourierSeries<std::complex<double>,
-                                                                                                   std::complex<double>>>& series,
+   std::vector<complex> getCParamMultipliers(std::map<char, 
+                                                                   fourier::CorrectedFourierSeries<complex,
+                                                                                                   complex>>& series,
                                                           std::vector<std::vector<std::pair<char, int>>>& keys,
-                                                          std::complex<double> left, std::complex<double> right
+                                                          complex left, complex right
                                                           ) const
     {
         // This method differs from the getODParamMultipliers only by the lack on Fourier domain integration
-        std::vector<std::complex<double>> output(keys.size(), static_cast <std::complex<double>> (0.));
+        std::vector<complex> output(keys.size(), static_cast <complex> (0.));
         for (Term const& term : terms)
         {
             std::pair<std::vector<char>, std::vector<int>> term_info = term.getFactorKeys();
@@ -575,12 +621,12 @@ class Equation
             for (auto const& term_repr_for_parsing : mentioned_terms)
             {
                 std::vector<COMPLEX_TO_COMPLEX_LAMBDA> intrinsic_coeffs = {};
-                std::complex<double> exponential(0.);
+                complex exponential(0.);
                 int power = 0;
 
                 for (int factor_idx = 0; factor_idx < term_repr_for_parsing.size(); factor_idx++)
                 {
-                    std::tuple<COMPLEX_TO_COMPLEX_LAMBDA, std::complex<double>, int> factor_eval_parts = 
+                    std::tuple<COMPLEX_TO_COMPLEX_LAMBDA, complex, int> factor_eval_parts = 
                     series.at(term_repr_for_parsing[factor_idx].first).getFactor(term_repr_for_parsing[factor_idx].second,
                                                                                  term_info.second.at(factor_idx));
 
@@ -603,9 +649,9 @@ class Equation
 
 struct Term
 {
-    std::complex<double> coeff_const_part;
+    complex coeff_const_part;
     COMPLEX_TO_COMPLEX_LAMBDA coeff_eval_part; 
-    std::map<char, fourier::CorrectedFourierSeries<std::complex<double>, std::complex<double>>>* pseries;
+    std::map<char, fourier::CorrectedFourierSeries<complex, complex>>* pseries;
 
     std::vector<char> vars;
     std::vector<int> deriv_keys; // Diff for ODE only
@@ -614,8 +660,8 @@ struct Term
 
     // public:
     Term(std::vector<char> vars, std::vector<int> deriv_keys, std::vector<int> pow, 
-         std::tuple<std::complex<double>, COMPLEX_TO_COMPLEX_LAMBDA>
-         coeff = {static_cast <std::complex<double>> (1.), [=](std::complex<double> arg){return 1.;}})
+         std::tuple<complex, COMPLEX_TO_COMPLEX_LAMBDA>
+         coeff = {static_cast <complex> (1.), [=](complex arg){return 1.;}})
     : vars(vars), deriv_keys(deriv_keys), pow(pow)
     {
         coeff_const_part = std::get<0>(coeff);
@@ -639,25 +685,25 @@ struct Term
         return std::make_pair(resulting_factors, resulting_deriv_ords);
     }
 
-    void set_pointer_to_series(std::map<char, fourier::CorrectedFourierSeries<std::complex<double>, std::complex<double>>>* pseries)
+    void set_pointer_to_series(std::map<char, fourier::CorrectedFourierSeries<complex, complex>>* pseries)
     {
         this->pseries = pseries;
     }
 
-    std::function<std::complex<double>(double)> value() const // std::map<char, fourier::CorrectedFourierSeries<double>>& series
+    std::function<complex(double)> value() const // std::map<char, fourier::CorrectedFourierSeries<double>>& series
     {
         COMPLEX_TO_COMPLEX_LAMBDA coeff_full = [ccp = this->coeff_const_part, 
                                               cep = this->coeff_eval_part]
-                                              (std::complex<double> arg)
+                                              (complex arg)
                                               {
                                                   return ccp * cep(arg);
                                               };
 
         // std::map<char, fourier::CorrectedFourierSeries<double>> series = *pseries;
         return [coeff_full, pseries = this->pseries]
-               (std::complex<double> arg)
+               (complex arg)
                {
-                    std::complex<double> result = 1.;
+                    complex result = 1.;
                     for (auto const& [key, val] : *pseries)
                     {
                         result *= val(arg);
@@ -667,7 +713,7 @@ struct Term
                 };
     }
 
-    std::complex<double> discr_derivative(basisfunc::Harmonic<std::complex<double>> basis_exponential, 
+    complex discr_derivative(basisfunc::Harmonic<complex> basis_exponential, 
                                           char deriv_var, int param_idx) const
     {
         if (std::find(vars.begin(), vars.end(), deriv_var) == vars.end())
@@ -675,11 +721,11 @@ struct Term
             return std::complex(0., 0.);
         }
 
-        std::complex<double> deriv_sum(0., 0.);
+        complex deriv_sum(0., 0.);
         // std::vector<COMPLEX_TO_COMPLEX_LAMBDA> res_coeff_funcs(vars.size()+1);
 
         // COMPLEX_TO_COMPLEX_LAMBDA coeff = basis_exponential.intrinsic_coeff;
-        std::complex<double> basis_exp = basis_exponential.exponent;
+        complex basis_exp = basis_exponential.exponent;
 
         for (int var_idx = 0; var_idx < vars.size(); var_idx++)
         {   
@@ -702,17 +748,17 @@ struct Term
         }
     }
 
-    // std::complex<double> param_grad(double arg, int param_idx, char var) const 
+    // complex param_grad(double arg, int param_idx, char var) const 
     // // double arg shall be passed to the return val function or refactor to make it return double valued function. 
     // {
-    //     std::complex<double> gradval(0.0, 0.0);
+    //     complex gradval(0.0, 0.0);
     //     for (int term_idx = 0; term_idx < deriv_keys.size(); term_idx++)
     //     {
     //         // char term_key = ; // implement pseries dereferencing
 
     //         if (deriv_keys.at(term_idx) >= 1 && var == vars[term_idx]) // Why prev value was 2?
     //         {
-    //             std::complex<double> termval(1.0, 0.0); 
+    //             complex termval(1.0, 0.0); 
     //             for (int factor_idx = 0; factor_idx < deriv_keys.size(); factor_idx++)
     //             {
     //                 if (factor_idx == term_idx)
@@ -725,11 +771,11 @@ struct Term
     //     }
     //     return gradval;
 
-    std::complex<double> dotprod(basisfunc::Harmonic<double> exp, 
+    complex dotprod(basisfunc::Harmonic<double> exp, 
                                 //  std::map<char, fourier::CorrectedFourierSeries<double>>& series, 
                                  prod::LegendrePoly<double> polynomial) const
     {
-        std::function<std::complex<double>(double)> exp_callable = [exp](double arg){return exp(arg);};
+        std::function<complex(double)> exp_callable = [exp](double arg){return exp(arg);};
         return prod::gldotprod(exp_callable, this->value(series), polynomial); // TODO: rewrite
     }
 };
@@ -740,7 +786,7 @@ class Discrepancy{
     private:
     std::vector<T> precalculated_multipliers;
     std::vector<std::vector<std::pair<char, int>>> parameters_keys;
-    std::vector<std::function<T(std::map<char, PARAMVEC(T)>)>> unrewritable_parts;
+    std::vector<std::function<T(std::map<char, PARAMARR(T)>)>> unrewritable_parts;
 
     protected:
     T precalculated_additive = static_cast <T> (0);
@@ -753,8 +799,8 @@ class Discrepancy{
 
     public:
 
-    std::function<T(PARAMVEC(T))> eval_lambda;
-    std::vector<std::function<T(PARAMVEC(T))>> grad_lambdas;
+    std::function<T(PARAMARR(T))> eval_lambda;
+    std::vector<std::function<T(PARAMARR(T))>> grad_lambdas;
 
     Discrepancy(){}
 
@@ -793,7 +839,7 @@ class Discrepancy{
     std::function<T(array::Array<std::reference_wrapper<T>> parameters)> partialDeriv(int deriv_param_idx) // std::pair<char, int> deriv_param_idx
     {
         return [precalculated_multipliers, parameters_keys, unrewritable_parts, param_idxs, deriv_param_idx]
-               (std::map<char, PARAMVEC(T)> parameters)
+               (std::map<char, PARAMARR(T)> parameters)
                {
                     T sum = static_cast <T> (0.);
                     for (int multipl_idx = 0; multipl_idx < parameters_keys.size(); multipl_idx++)
@@ -854,7 +900,7 @@ class OperatorDiscrepancy : public Discrepancy<T>{
     private:
     std::vector<T> precalculated_multipliers; 
     std::vector<std::vector<std::pair<char, int>>> parameters_keys;
-    std::vector<std::function<T(std::map<char, PARAMVEC(T)>)>> unrewritable_parts;
+    std::vector<std::function<T(std::map<char, PARAMARR(T)>)>> unrewritable_parts;
 
     // protected:
     // T precalculated_additive = static_cast <T> (0);
@@ -897,7 +943,7 @@ template <typename T, typename G>
 class ConsistencyDiscrepancy : public Discrepancy<T>{
     std::vector<T> precalculated_multipliers; 
     std::vector<std::vector<std::pair<char, int>>> parameters_keys;
-    std::vector<std::function<T(std::map<char, PARAMVEC(T)>)>> unrewritable_parts;
+    std::vector<std::function<T(std::map<char, PARAMARR(T)>)>> unrewritable_parts;
 
     std::pair<G, G> loc;
 
@@ -993,23 +1039,23 @@ class InitialCondDiscrepancy : public Discrepancy<T>{
 
 
 // class DerivFactor{
-//     fourier::CorrectedFourierSeries<std::complex<double>, double>* series;
+//     fourier::CorrectedFourierSeries<complex, double>* series;
 //     char var;
 //     int deriv_key;
 //     int pow;
 //     COMPLEX_TO_COMPLEX_LAMBDA func_on_factor;
 
 //     public:
-//     DerivFactor(char var, int deriv_key, int pow, fourier::CorrectedFourierSeries<std::complex<double>, double>* series,
-//            COMPLEX_TO_COMPLEX_LAMBDA func_on_factor = [](std::complex<double> arg){return arg;})
+//     DerivFactor(char var, int deriv_key, int pow, fourier::CorrectedFourierSeries<complex, double>* series,
+//            COMPLEX_TO_COMPLEX_LAMBDA func_on_factor = [](complex arg){return arg;})
 //     : series(series), var(var), deriv_key(deriv_key), pow(pow), func_on_factor(func_on_factor) 
 //     {
          
 //     }
 
-//     std::tuple<std::vector<std::complex<double>>, std::vector<std::complex<double>>> exp_prod(){
+//     std::tuple<std::vector<complex>, std::vector<complex>> exp_prod(){
 //         int num = (*series)->comp_num;
-//         std::vector<std::complex<double>> coeffs();
+//         std::vector<complex> coeffs();
 
 //         return 
 //     }

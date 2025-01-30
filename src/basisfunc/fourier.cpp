@@ -42,6 +42,8 @@ COMPLEX_TO_COMPLEX_LAMBDA constructEvalFunc(std::vector<COMPLEX_TO_COMPLEX_LAMBD
 
 // Add parent abstract class of basis functions
 
+// Implement generalized FFT algorithms for n-point evaluation (e.g. Rader)
+
 template <typename T>
 array::Array<T> fft(array::Array<T> f){
     // zero-padding

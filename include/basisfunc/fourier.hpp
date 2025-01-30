@@ -10,10 +10,12 @@
 #include <array/array.hpp>
 #include <basisfunc/basis.hpp>
 
-#define PARAMREF(T) std::vector<std::reference_wrapper<T>> // Does T even work here?
+// #define PARAMREF(T) std::vector<std::reference_wrapper<T>> // Does T even work here?
 #define COMPLEX_TO_COMPLEX_LAMBDA std::function<std::complex<double>(std::complex<double>)>
 
 namespace gallite::fourier{
+
+#define PARAMREF(T) array::Array<std::reference_wrapper<T>> // Does T even work here?
 
 int factorial_straight(int n);
 
