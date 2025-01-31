@@ -65,7 +65,7 @@ struct Array{
 
     Array(){};
 
-    Array(const Array<T>& other)
+    Array(const Array<T>& other);
 
     Array(int shape);
 

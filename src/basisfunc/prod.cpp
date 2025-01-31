@@ -236,9 +236,18 @@ struct Domain1D{
         return grid.at(grid.size()-1);
     }
 
-    std::vector<std::complex<double>> discontinuities()
+    array::Array<std::complex<double>*> discontinuities()
     {
-        return std::vector<std::complex<double>>(grid.vals.begin() + 1, grid.vals.end() - 1);
+        std::vector<std::complex<double>*> reference_vector;
+        reference_vector.reserve(grid.size() - 2);
+        for (int elem_idx = 1; elem_idx < grid.size() - 1; elem_idx++)
+        {
+            reference_vector.push_back( &(grid.at(elem_idx)));
+        }
+
+        array::Array<std::complex<double>*> discont_loc(grid.size() - 2);
+        discont_loc.from_vector(reference_vector);
+        return discont_loc;
     }
 
 };

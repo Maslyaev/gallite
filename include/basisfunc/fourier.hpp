@@ -32,14 +32,14 @@ template <typename T, typename G>
 class CorrectedFourierSeries { // : basisfunc::BasisFunction
     int order;
 
-    std::vector<basisfunc::Harmonic<T>> harmonic_terms;
+    std::vector<basisfunc::Harmonic<T>> harmonic_terms; // why there is an issue?
     PARAMREF(T) A_n;
 
     std::vector<basisfunc::Monomial<T>> polynomial_terms;
     PARAMREF(T) a_n;
 
     std::vector<basisfunc::Monomial<T>> heaviside_terms;
-    std::vector<G> discont_loc; // projected discontinuities location 
+    array::Array<G*> discont_loc; // projected discontinuities location 
     PARAMREF(T) b_n;
 
     public:
@@ -48,13 +48,13 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
 
     CorrectedFourierSeries(){}
 
-    CorrectedFourierSeries(char var, int order, std::vector<G> discont_loc, //std::vector<T>& grid, std::vector<T>& discont_idxs = {},
+    CorrectedFourierSeries(char var, int order, array::Array<G*> discont_loc, //std::vector<T>& grid, std::vector<T>& discont_idxs = {},
                            int fourier_trunk_num = 0,
                            std::vector<T> freq = {},
                            std::vector<basisfunc::Harmonic<T>> harmonic_comp = {},
                            std::vector<basisfunc::Monomial<T>> polynomial_comp = {},
-                           std::vector<basisfunc::Monomial<T>> heaviside_comp = {},
-                           ); // = {}
+                           std::vector<basisfunc::Monomial<T>> heaviside_comp = {}
+                           )
 
     int getParamCount() const;
 

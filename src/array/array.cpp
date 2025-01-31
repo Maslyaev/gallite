@@ -22,7 +22,7 @@ constexpr double PI = 3.14159265358979323846;
 
 // Play with references vs. objects
 
-template <typename T> 
+template <typename T> // Play with pointers vs object in template & corresponding
 class Array{
     // std::size_t dsize;
     int _size;
@@ -43,7 +43,7 @@ class Array{
     Array(){}
 
     Array(const Array<T>& other)
-    : _size(_size), ndim(ndim), shape(shape), vals(vals) // dsize(dsize), 
+    : _size(_size), ndim(ndim), shape(shape), vals(vals) {} // dsize(dsize), 
 
     Array(int sh) 
     : _size(sh)

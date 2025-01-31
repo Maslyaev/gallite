@@ -7,6 +7,7 @@
 
 #include <array/array.hpp>
 #include <basisfunc/basis.hpp>
+#include <basisfunc/prod.hpp>
 
 namespace gallite::fourier{
 
@@ -136,7 +137,7 @@ class CorrectedFourierSeries {
     PARAMREF(T) a_n;
 
     std::vector<basisfunc::Monomial<T>> heaviside_terms;
-    std::vector<G> discont_loc; // projected discontinuities location 
+    // std::vector<G*> discont_loc; // projected discontinuities location 
     PARAMREF(T) b_n;
 
     public:
@@ -145,14 +146,14 @@ class CorrectedFourierSeries {
 
     CorrectedFourierSeries(){}
 
-    CorrectedFourierSeries(char var, int order, std::vector<T> discont_loc, //std::vector<T>& grid, std::vector<T>& discont_idxs = {},
+    CorrectedFourierSeries(char var, int order, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
                            int fourier_trunk_num = 0,
                            std::vector<T> freq = {},
                            std::vector<basisfunc::Harmonic<T>> harmonic_comp = {},
                            std::vector<basisfunc::Monomial<T>> polynomial_comp = {},
                            std::vector<basisfunc::Monomial<T>> heaviside_comp = {}
                            )
-    : var(var), order(order), discont_loc(discont_loc)
+    : var(var), order(order) //, discont_loc(discont_loc)
     {
         if (fourier_trunk_num == 0)
             fourier_trunk_num = grid.size(); // Possibly, use higher number of terms: 2*grid.size() + 1
@@ -222,6 +223,64 @@ class CorrectedFourierSeries {
 
         comp_num = {A_n.size(), a_n.size(), b_n.size()};
     }
+
+    CorrectedFourierSeries(char var, int order, prod:: // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
+                           int fourier_comp_num = 0, G domain_right = static_cast<G> (1.),
+                           std::vector<basisfunc::Monomial<T>> polynomial_comp = {},
+                           std::vector<basisfunc::Monomial<T>> heaviside_comp = {}
+                           )
+    : var(var), order(order) //, discont_loc(discont_loc)
+    {
+        A_n.reserve(fourier_comp_num);
+        harmonic_terms.reserve(fourier_comp_num);
+        for (int idx = 0; idx < fourier_comp_num; idx++)
+        {
+            harmonic_terms.push_back(basisfunc::Harmonic<T>(1.* idx / domain_right));
+        }
+
+        a_n.reserve(this.eq_order + 1);
+        if (polynomial_comp.empty()){
+            polynomial_terms.reserve(this.eq_order + 1);
+            for (int idx = 0; idx < this.eq_order + 1; idx++)
+            {
+                std::function<T(T)> polynomial_callable = [=](T arg){return static_cast <T> (factorial_straight(idx + 1))};
+                polynomial_terms.push_back(basisfunc::Monomial<T>(idx + 1, polynomial_callable));
+            }
+            polynomial_terms.shrink_to_fit();
+        }
+        else
+        {
+            if (polynomial_comp.size() != this.eq_order + 1)
+                throw std::invalid_argument('Mismatching series length and a number of passed polynomials');
+            polynomial_terms = polynomial_comp;            
+        }
+        
+        b_n.reserve(discont_idxs.size());
+        heaviside_terms.reserve(discont_idxs.size());
+
+        if (heaviside_comp.empty())
+        {
+            for (int idx = 0; idx < discont_idxs.size(); idx++)
+            {
+                std::function<T(T)> on_arg = [loc](T arg){return arg - loc};
+                std::function<T(T)> heaviside_callable = [=](T arg){return static_cast <T> (factorial_straight(order)) *
+                                                                    basisfunc::heaviside(arg - loc)};
+
+                heaviside_terms.push_back(basisfunc::Monomial<T>(idx + 1, heaviside_callable, on_arg));
+            }
+            heaviside_terms.shrink_to_fit();
+        }
+        else
+        {
+            if (heaviside_comp.size() != discont_idxs.size())
+                throw std::invalid_argument('Mismatching series length and a number of passed harmonics');
+            heaviside_terms = heaviside_comp;
+        }
+
+        comp_num = {A_n.size(), a_n.size(), b_n.size()};
+    }
+
+    void setPolynomialComps()
 
     int getParamCount() const
     {

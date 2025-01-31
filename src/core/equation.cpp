@@ -197,11 +197,12 @@ class Integrate
             harmonic_basis.push_back(basisfunc::Harmonic<complex>(complex(0.)));
         }
         
+        // SETTING FOURIER SERIES OF THE REQUIRED LENGTHS AND COMPOSITION
         for (int var_idx = 0; var_idx < variables.size(); var_idx++)
         {
-            series.emplace(variables[var_idx], fourier::CorrectedFourierSeries(variables[var_idx], 
+            series.emplace(variables[var_idx], fourier::CorrectedFourierSeries<complex, complex>(variables[var_idx], 
                                                                                orders.at(variables[var_idx]), 
-                                                                               domain.discontinuities(), n_freq, 
+                                                                               n_freq, 
                                                                                fourier_basis_freqs));
         }
 
@@ -216,9 +217,11 @@ class Integrate
         
 
 
-        // SETING DISCREPANCIES & THEIR CONTAINMENT ARRAYS
-        // SETING DISCREPANCIES JACOBIAN & THEIR CONTAINMENT ARRAYS
+        // SETTING DISCREPANCIES & THEIR CONTAINMENT ARRAYS
+        // SETTING DISCREPANCIES JACOBIAN & THEIR CONTAINMENT ARRAYS
         setDisrepancies(bconds, equations, harmonic_basis);
+
+        
     }
 
     // void set_domain(array::Array<double> grid, array::Array<double> discontinuities){
