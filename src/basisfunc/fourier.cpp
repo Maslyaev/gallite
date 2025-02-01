@@ -146,86 +146,124 @@ class CorrectedFourierSeries {
 
     CorrectedFourierSeries(){}
 
-    CorrectedFourierSeries(char var, int order, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
-                           int fourier_trunk_num = 0,
-                           std::vector<T> freq = {},
-                           std::vector<basisfunc::Harmonic<T>> harmonic_comp = {},
+    // CorrectedFourierSeries(char var, int order, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
+    //                        int fourier_trunk_num = 0,
+    //                        std::vector<T> freq = {},
+    //                        std::vector<basisfunc::Harmonic<T>> harmonic_comp = {},
+    //                        std::vector<basisfunc::Monomial<T>> polynomial_comp = {},
+    //                        std::vector<basisfunc::Monomial<T>> heaviside_comp = {}
+    //                        )
+    // : var(var), order(order) //, discont_loc(discont_loc)
+    // {
+    //     if (fourier_trunk_num == 0)
+    //         fourier_trunk_num = grid.size(); // Possibly, use higher number of terms: 2*grid.size() + 1
+
+    //     if(grid.front() != static_cast <T>(0) || grid.back() == static_cast <T>(0)){
+    //         throw std::invalid_argument{"Incorrect grid passed: it must begin with 0 and end in x_0 != 0."};
+    //     }
+
+    //     A_n.reserve(fourier_trunk_num);
+    //     if (harmonic_comp.empty()){
+    //         harmonic_terms.reserve(fourier_trunk_num);
+    //         for (int idx = 0; idx < fourier_trunk_num; idx++)
+    //         {
+    //             // std::function<T(T)> harmonic_callable = [=](T arg){return 1.};
+    //             if (freq.size() == 0)
+    //                 harmonic_terms.push_back(basisfunc::Harmonic<T>(1.* idx / grid.back()));
+    //             else
+    //                 harmonic_terms.push_back(basisfunc::Harmonic<T>(freq[idx]));                    
+    //         }
+    //         harmonic_terms.shrink_to_fit();
+    //     }
+    //     else
+    //     {
+    //         if (harmonic_comp.size() != fourier_trunk_num)
+    //             throw std::invalid_argument('Mismatching series length and a number of passed harmonics');
+    //         harmonic_terms = harmonic_comp;
+    //     }
+
+    //     a_n.reserve(this.eq_order + 1);
+    //     if (polynomial_comp.empty()){
+    //         polynomial_terms.reserve(this.eq_order + 1);
+    //         for (int idx = 0; idx < this.eq_order + 1; idx++)
+    //         {
+    //             std::function<T(T)> polynomial_callable = [=](T arg){return static_cast <T> (factorial_straight(idx + 1))};
+    //             polynomial_terms.push_back(basisfunc::Monomial<T>(idx + 1, polynomial_callable));
+    //         }
+    //         polynomial_terms.shrink_to_fit();
+    //     }
+    //     else
+    //     {
+    //         if (polynomial_comp.size() != this.eq_order + 1)
+    //             throw std::invalid_argument('Mismatching series length and a number of passed polynomials');
+    //         polynomial_terms = polynomial_comp;            
+    //     }
+        
+    //     b_n.reserve(discont_idxs.size());
+    //     heaviside_terms.reserve(discont_idxs.size());
+
+    //     if (heaviside_comp.empty())
+    //     {
+    //         for (int idx = 0; idx < discont_idxs.size(); idx++)
+    //         {
+    //             std::function<T(T)> on_arg = [loc](T arg){return arg - loc};
+    //             std::function<T(T)> heaviside_callable = [=](T arg){return static_cast <T> (factorial_straight(order)) *
+    //                                                                 basisfunc::heaviside(arg - loc)};
+
+    //             heaviside_terms.push_back(basisfunc::Monomial<T>(idx + 1, heaviside_callable, on_arg));
+    //         }
+    //         heaviside_terms.shrink_to_fit();
+    //     }
+    //     else
+    //     {
+    //         if (heaviside_comp.size() != discont_idxs.size())
+    //             throw std::invalid_argument('Mismatching series length and a number of passed harmonics');
+    //         heaviside_terms = heaviside_comp;
+    //     }
+
+    //     comp_num = {A_n.size(), a_n.size(), b_n.size()};
+    // }
+
+    CorrectedFourierSeries(char var, int order, prod::Domain1D domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
+                           std::vector<T> freq = {}, //G domain_right = static_cast<G> (1.),
                            std::vector<basisfunc::Monomial<T>> polynomial_comp = {},
                            std::vector<basisfunc::Monomial<T>> heaviside_comp = {}
                            )
     : var(var), order(order) //, discont_loc(discont_loc)
     {
-        if (fourier_trunk_num == 0)
-            fourier_trunk_num = grid.size(); // Possibly, use higher number of terms: 2*grid.size() + 1
-
-        if(grid.front() != static_cast <T>(0) || grid.back() == static_cast <T>(0)){
-            throw std::invalid_argument{"Incorrect grid passed: it must begin with 0 and end in x_0 != 0."};
-        }
-
-        A_n.reserve(fourier_trunk_num);
-        if (harmonic_comp.empty()){
-            harmonic_terms.reserve(fourier_trunk_num);
-            for (int idx = 0; idx < fourier_trunk_num; idx++)
-            {
-                // std::function<T(T)> harmonic_callable = [=](T arg){return 1.};
-                if (freq.size() == 0)
-                    harmonic_terms.push_back(basisfunc::Harmonic<T>(1.* idx / grid.back()));
-                else
-                    harmonic_terms.push_back(basisfunc::Harmonic<T>(freq[idx]));                    
-            }
-            harmonic_terms.shrink_to_fit();
-        }
-        else
+        A_n.reserve(freq.size());
+        harmonic_terms.reserve(freq.size());
+        for (auto const& frequency : freq)
         {
-            if (harmonic_comp.size() != fourier_trunk_num)
-                throw std::invalid_argument('Mismatching series length and a number of passed harmonics');
-            harmonic_terms = harmonic_comp;
+            harmonic_terms.push_back(basisfunc::Harmonic<T>(frequency));
         }
 
-        a_n.reserve(this.eq_order + 1);
-        if (polynomial_comp.empty()){
-            polynomial_terms.reserve(this.eq_order + 1);
-            for (int idx = 0; idx < this.eq_order + 1; idx++)
-            {
-                std::function<T(T)> polynomial_callable = [=](T arg){return static_cast <T> (factorial_straight(idx + 1))};
-                polynomial_terms.push_back(basisfunc::Monomial<T>(idx + 1, polynomial_callable));
-            }
-            polynomial_terms.shrink_to_fit();
-        }
-        else
-        {
-            if (polynomial_comp.size() != this.eq_order + 1)
-                throw std::invalid_argument('Mismatching series length and a number of passed polynomials');
-            polynomial_terms = polynomial_comp;            
-        }
-        
-        b_n.reserve(discont_idxs.size());
-        heaviside_terms.reserve(discont_idxs.size());
-
-        if (heaviside_comp.empty())
-        {
-            for (int idx = 0; idx < discont_idxs.size(); idx++)
-            {
-                std::function<T(T)> on_arg = [loc](T arg){return arg - loc};
-                std::function<T(T)> heaviside_callable = [=](T arg){return static_cast <T> (factorial_straight(order)) *
-                                                                    basisfunc::heaviside(arg - loc)};
-
-                heaviside_terms.push_back(basisfunc::Monomial<T>(idx + 1, heaviside_callable, on_arg));
-            }
-            heaviside_terms.shrink_to_fit();
-        }
-        else
-        {
-            if (heaviside_comp.size() != discont_idxs.size())
-                throw std::invalid_argument('Mismatching series length and a number of passed harmonics');
-            heaviside_terms = heaviside_comp;
-        }
+        setPolynomialComps(order, domain, polynomial_comp, heaviside_comp);
 
         comp_num = {A_n.size(), a_n.size(), b_n.size()};
     }
 
-    CorrectedFourierSeries(char var, int order, prod:: // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
-                           int fourier_comp_num = 0, G domain_right = static_cast<G> (1.),
+    CorrectedFourierSeries(char var, int order, prod::Domain1D domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
+                           std::vector<T> freq, //G domain_right = static_cast<G> (1.),
+                           std::vector<basisfunc::Monomial<T>> polynomial_comp = {},
+                           std::vector<basisfunc::Monomial<T>> heaviside_comp = {}
+                           )
+    : var(var), order(order) //, discont_loc(discont_loc)
+    {
+        A_n.reserve(freq.size());
+        harmonic_terms.reserve(freq.size());
+        for (auto const& frequency : freq)
+        {
+            harmonic_terms.push_back(basisfunc::Harmonic<T>(frequency));
+        }
+
+        setPolynomialComps(order, domain, polynomial_comp, heaviside_comp);
+
+        comp_num = {A_n.size(), a_n.size(), b_n.size()};
+    }
+
+    CorrectedFourierSeries(char var, int order, prod::Domain1D domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
+                           std::vector<basisfunc::Harmonic<T>> harmonic_comp, //G domain_right = static_cast<G> (1.),
                            std::vector<basisfunc::Monomial<T>> polynomial_comp = {},
                            std::vector<basisfunc::Monomial<T>> heaviside_comp = {}
                            )
@@ -235,13 +273,22 @@ class CorrectedFourierSeries {
         harmonic_terms.reserve(fourier_comp_num);
         for (int idx = 0; idx < fourier_comp_num; idx++)
         {
-            harmonic_terms.push_back(basisfunc::Harmonic<T>(1.* idx / domain_right));
+            harmonic_terms.push_back(basisfunc::Harmonic<T>(1.* idx / domain.right()));
         }
 
-        a_n.reserve(this.eq_order + 1);
+        setPolynomialComps(order, domain, polynomial_comp, heaviside_comp);
+
+        comp_num = {A_n.size(), a_n.size(), b_n.size()};
+    }
+
+    void setPolynomialComps(int order, prod::Domain1D domain,
+                            std::vector<basisfunc::Monomial<T>> polynomial_comp = {},
+                            std::vector<basisfunc::Monomial<T>> heaviside_comp = {})
+    {
+        a_n.reserve(this.order + 1);
         if (polynomial_comp.empty()){
-            polynomial_terms.reserve(this.eq_order + 1);
-            for (int idx = 0; idx < this.eq_order + 1; idx++)
+            polynomial_terms.reserve(this.order + 1);
+            for (int idx = 0; idx < this.order + 1; idx++)
             {
                 std::function<T(T)> polynomial_callable = [=](T arg){return static_cast <T> (factorial_straight(idx + 1))};
                 polynomial_terms.push_back(basisfunc::Monomial<T>(idx + 1, polynomial_callable));
@@ -250,8 +297,8 @@ class CorrectedFourierSeries {
         }
         else
         {
-            if (polynomial_comp.size() != this.eq_order + 1)
-                throw std::invalid_argument('Mismatching series length and a number of passed polynomials');
+            if (polynomial_comp.size() != this.order + 1)
+                throw std::invalid_argument("Mismatching series length and a number of passed polynomials");
             polynomial_terms = polynomial_comp;            
         }
         
@@ -273,15 +320,11 @@ class CorrectedFourierSeries {
         else
         {
             if (heaviside_comp.size() != discont_idxs.size())
-                throw std::invalid_argument('Mismatching series length and a number of passed harmonics');
+                throw std::invalid_argument("Mismatching series length and a number of passed harmonics");
             heaviside_terms = heaviside_comp;
         }
-
-        comp_num = {A_n.size(), a_n.size(), b_n.size()};
     }
-
-    void setPolynomialComps()
-
+                        
     int getParamCount() const
     {
         return std::get<0>(comp_num) + std::get<1>(comp_num) + std::get<2>(comp_num);

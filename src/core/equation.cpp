@@ -201,9 +201,9 @@ class Integrate
         for (int var_idx = 0; var_idx < variables.size(); var_idx++)
         {
             series.emplace(variables[var_idx], fourier::CorrectedFourierSeries<complex, complex>(variables[var_idx], 
-                                                                               orders.at(variables[var_idx]), 
-                                                                               n_freq, 
-                                                                               fourier_basis_freqs));
+                                                                                                 orders.at(variables[var_idx]),
+                                                                                                 domain,
+                                                                                                 harmonic_basis));
         }
 
         for (char key : variables)
@@ -255,16 +255,12 @@ class Integrate
     // }
 
 
-    void solve(double right, int interp_points = 10, std::vector<op::BoundaryCond<double, double>> bconds )
+    std::map<char, fourier::CorrectedFourierSeries<complex, complex>> solve(int epochs) // double right, int interp_points = 10, std::vector<op::BoundaryCond<double, double>> bconds 
     {
-        prod::LegendrePoly<double> legendre_roots_gen(interp_points);
-
-        // legendre_roots_gen.shift_roots(0, right);
-
-        // for (auto const& [key, val] : solution_comps)
-        // {
-            
-        // }
+        // In the further reworks after tests: merge logic with constructor's one and split into multiple methods.
+        newton_raphson_solve(epochs); // Run multiple solutions with different initializer params, 
+                                      // if the max number of factors in terms not "1"
+        return series;
     }
 
     void setDisrepancies(std::vector<op::BoundaryCond<complex, complex>> bconds, 
