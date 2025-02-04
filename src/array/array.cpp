@@ -287,13 +287,25 @@ class Array{
         return *this;   
     }
 
-    T& at(int index){
+    T& at(int index)
+    {
         return vals.at(index);
     }
 
-    T& at(index2d index){
+    T at(int index) const 
+    {
+        return vals.at(index);
+    }
+
+    T& at(index2d index)
+    {
         return vals.at(this->get_flat_idx(index));
     }
+
+    T at(index2d index) const 
+    {
+        return vals.at(this->get_flat_idx(index));
+    }    
 
     Array<T> get_slice(slice_1D indexes)
     {

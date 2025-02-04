@@ -15,17 +15,20 @@ namespace gallite::array
 template <typename T> 
 Array<T> default_constructor(std::vector<int> shape, T value);
 
+template <typename T, typename V> 
+Array<T> full_like(const Array<T>& like, V value);
+
 template <typename T> 
 Array<T> zeros(std::vector<int> shape);
 
 template <typename T> 
-Array<T> zeros_like(Array<T> like);
+Array<T> zeros_like(const Array<T>& like);
 
 template <typename T> 
 Array<T> ones(std::vector<int> shape);
 
 template <typename T> 
-Array<T> ones_like(Array<T> like);
+Array<T> ones_like(const Array<T>& like);
 
 template <typename T> 
 Array<T> linspace(T begin, T end, int number);
@@ -105,11 +108,19 @@ struct Array{
 
     Array<T> operator+(Array<T>& arg);
 
+    Array<T>& operator+=(Array<T>& arg); 
+
     Array<T> operator+(T& arg);
+
+    Array<T>& operator+=(T& arg);
 
     T& at(int index);
 
+    T at(int index) const;    
+
     T& at(index2d index);
+
+    T at(index2d index) const;
 
     Array<T> get_slice(slice_1D indexes);
 
