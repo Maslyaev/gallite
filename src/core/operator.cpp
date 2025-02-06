@@ -7,6 +7,7 @@
 #include <string>
 #include <tuple>
 
+#include <core/operator.hpp>
 #include <array/array.hpp>
 
 namespace gallite::operators{
@@ -18,38 +19,36 @@ enum class CondType{
     Periodic
 };
 
+
 template <typename GridType, typename ValType>
-struct BoundaryCond{
-    bool condset;
-    CondType bctype;
+BoundaryCond<GridType, ValType>::BoundaryCond(){}
 
-    char var;
-    std::vector<int> diff_axes;    
-    GridType loc;
-    ValType value;
 
-    BoundaryCond(char var, GridType loc, ValType value, CondType type)
-    : var(var), loc(loc), value(value), bctype(type)
+template <typename GridType, typename ValType>
+BoundaryCond<GridType, ValType>::BoundaryCond(char var, GridType loc, ValType value, CondType type)
+: var(var), loc(loc), value(value), bctype(type)
+{
+    switch (bctype)
     {
-        switch (bctype)
-        {
-        case CondType::Dirichlet:
-            diff_axes = {}
-            break;
-        case CondType::Neumann:
-            diff_axes = {0};
-            break;
-        case CondType::Periodic:
-            throw std::runtime_error('Periodic bconds are not yet implemented.');
-            break;
-        default:
-            throw std::runtime_error('Arbitrary operator bconds are not yet implemented.');
-            break;
-        }  
-    }
-    
-    CondType type():
-        return bctype;
-};
+    case CondType::Dirichlet:
+        diff_axes = {}
+        break;
+    case CondType::Neumann:
+        diff_axes = {0};
+        break;
+    case CondType::Periodic:
+        throw std::runtime_error('Periodic bconds are not yet implemented.');
+        break;
+    default:
+        throw std::runtime_error('Arbitrary operator bconds are not yet implemented.');
+        break;
+    }  
+}
+
+template <typename GridType, typename ValType>
+CondType BoundaryCond<GridType, ValType>::type() const
+{
+    return bctype;
+}
 
 }

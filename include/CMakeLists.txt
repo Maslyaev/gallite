@@ -2,20 +2,31 @@
 
 # add_subdirectory(gallite)
 
-set(BASE_HDR
-    "gallite.hpp"
+set(ARRAY_HDR
+    "array/array.hpp"
+    "array/linalg.hpp"
     )
-
-set(EQ_HDR
-    "deq/equation.hpp")
 
 set(BASIS_HDR
     "basisfunc/fourier.hpp"
+    "basisfunc/fourier.hpp"
+    "basisfunc/lagrange.hpp"
+    "basisfunc/prod.hpp"
     )
 
-set(HDR ${BASE_HDR} 
+set(CORE_HDR
+    "core/equation.hpp"
+    "core/operator.hpp"
+    "core/equation.hpp"
+    )
+
+set(ROOT_HDR
+    "gallite.hpp"
+    )
+
+set(HDR ${ARRAY_HDR} 
         ${BASIS_HDR}
-        ${EQ_HDR})
-    #${LAYER_HDR})# ${MODEL_HDR} ${OPTIMIZER_HDR})
+        ${CORE_HDR}
+        ${ROOT_HDR})
 
 target_sources(${PROJECT_NAME} PUBLIC ${HDR})

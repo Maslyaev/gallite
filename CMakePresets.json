@@ -2,7 +2,7 @@
     "version": 8,
     "configurePresets": [
         {
-            "name": "GalLite_preset",
+            "name": "gallite_preset",
             "displayName": "GCC 12.3.0 x86_64-linux-gnu",
             "description": "Using compilers: C = /usr/bin/gcc-12",
             "binaryDir": "${sourceDir}/out/build/${presetName}",

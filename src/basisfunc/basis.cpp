@@ -3,7 +3,8 @@
 #include <math.h>
 #include <complex>
 
-#include <array.hpp>
+#include <array/array.hpp>
+#include <basisfunc/basis.hpp>
 
 namespace gallite::basisfunc{
 

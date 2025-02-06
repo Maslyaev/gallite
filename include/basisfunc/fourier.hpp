@@ -9,13 +9,13 @@
 
 #include <array/array.hpp>
 #include <basisfunc/basis.hpp>
+#include <basisfunc/prod.hpp>
 
-// #define PARAMREF(T) std::vector<std::reference_wrapper<T>> // Does T even work here?
 #define COMPLEX_TO_COMPLEX_LAMBDA std::function<std::complex<double>(std::complex<double>)>
 
 namespace gallite::fourier{
 
-#define PARAMREF(T) array::Array<std::reference_wrapper<T>> // Does T even work here?
+#define PARAMREF(T) std::vector<std::reference_wrapper<T>>
 
 int factorial_straight(int n);
 
@@ -55,7 +55,7 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
     std::tuple<int, int, int> comp_num;
     char var;
 
-    CorrectedFourierSeries(){}
+    CorrectedFourierSeries(){};
 
     CorrectedFourierSeries(char var, int order, prod::Domain1D domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
                            int fourier_trunk_num = 0, //G domain_right = static_cast<G> (1.),
@@ -75,27 +75,21 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
                            std::vector<basisfunc::Monomial<T>> heaviside_comp = {}
                            );
 
+    void setPolynomialComps(int order, prod::Domain1D domain,
+                            std::vector<basisfunc::Monomial<T>> polynomial_comp = {},
+                            std::vector<basisfunc::Monomial<T>> heaviside_comp = {});
+
     int getParamCount() const;
 
-    std::function<std::complex<T>(T)> createCallable() const;
-
-    // std::tuple<PARAMREF(T), std::vector<std::function<T(T)>>, std::vector<T>> split_exp() const;
+    std::function<T(T)> createCallable() const;
 
     T operator()(T arg) const;
-
-    // std::complex<T> operator()(std::complex<T> arg) const;
 
     array::Array<T> operator()(array::Array<T> arg) const;
 
     array::Array<T> operator()(array::Array<std::complex<T>> arg) const;
 
-    // array::Array<T> grad(T arg);
-
-    // array::Array<std::function<T(T)>> pgrad(T arg, bool full = false);
-
-    // std::function<T(T)> pderiv(T arg, int param_idx);
-
-    void setCoeffRef(PARAMREF(T) parameters);
+    void setCoeffRef(PARAMREF(T)& parameters);
 
     std::tuple<std::function<T(T)>, T, int> getFactor(int index, int diff_ord = 0);
 
@@ -109,7 +103,7 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
 
 template <typename T, typename G>
 T term_deriv(std::vector<CorrectedFourierSeries<T, G>> terms, 
-                           std::tuple<PARAMREF(T), PARAMREF(T), PARAMREF(T)> params,
-                           T arg, char var, int param_idx);
+             std::tuple<PARAMREF(T), PARAMREF(T), PARAMREF(T)> params,
+             T arg, char var, int param_idx);
 
 } // namespace gallite::basisfun

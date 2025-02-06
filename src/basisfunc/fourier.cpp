@@ -5,13 +5,14 @@
 #include <utility>
 #include <numeric> 
 
+#include "basisfunc/fourier.hpp"
 #include <array/array.hpp>
 #include <basisfunc/basis.hpp>
 #include <basisfunc/prod.hpp>
 
 namespace gallite::fourier{
 
-#define PARAMREF(T) array::Array<std::reference_wrapper<T>>// std::vector<> // Does T even work here?
+#define PARAMREF(T) std::vector<std::reference_wrapper<T>>
 #define COMPLEX_TO_COMPLEX_LAMBDA std::function<std::complex<double>(std::complex<double>)>
 
 constexpr std::complex<double> I1(0., 1.);
@@ -57,15 +58,15 @@ array::Array<T> fftfreq(int n, T d)
             components.at(i) = i / d;
 
         for (int i = static_cast <int> (- n/2 - 1); i <= -1; i++)
-            components.at(components.size() - 1 - i) = i / d;
+            components.at(components.size() + i) = i / d;
     }
     else
     {
-        for (int i = 0; i < (n-1)/2.; i++)
+        for (int i = 0; i <= (n-1)/2.; i++)
             components.at(i) = i / d;
 
         for (int i = static_cast <int> (- (n - 1) / 2); i <= -1; i++)
-            components.at(components.size() - 1 - i) = i / d;
+            components.at(components.size() + i) = i / d;
     }
     return components;
 }
@@ -146,38 +147,26 @@ array::Array<T> performIFFT(array::Array<T> f, int n_freq, int s = 1){
             res.at(k) = q + p;
             res.at(k + n_freq_half) = p - q;
         }
+
         if (s == 1)
-            res = res / static_cast <T> (res.size());        
+            res = res / static_cast <T> (res.size());
+
         return res;
     }
 }
 
+// template class CorrectedFourierSeries<std::complex<double>, double>;
+
 template <typename T, typename G>
-class CorrectedFourierSeries {
-    int order;
+CorrectedFourierSeries<T, G>::CorrectedFourierSeries(){};
 
-    std::vector<basisfunc::Harmonic<T>> harmonic_terms; // why there is an issue?
-    PARAMREF(T) A_n;
-
-    std::vector<basisfunc::Monomial<T>> polynomial_terms;
-    PARAMREF(T) a_n;
-
-    std::vector<basisfunc::Monomial<T>> heaviside_terms;
-    // std::vector<G*> discont_loc; // projected discontinuities location 
-    PARAMREF(T) b_n;
-
-    public:
-    std::tuple<int, int, int> comp_num;
-    char var;
-
-    CorrectedFourierSeries(){};
-
-    CorrectedFourierSeries(char var, int order, prod::Domain1D domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
-                           int fourier_trunk_num = 0, //G domain_right = static_cast<G> (1.),
-                           std::vector<basisfunc::Monomial<T>> polynomial_comp = {},
-                           std::vector<basisfunc::Monomial<T>> heaviside_comp = {}
-                           )
-    : var(var), order(order) //, discont_loc(discont_loc)
+template <typename T, typename G>
+CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::Domain1D domain,
+                                                     int fourier_trunk_num = 0,
+                                                     std::vector<basisfunc::Monomial<T>> polynomial_comp = {},
+                                                     std::vector<basisfunc::Monomial<T>> heaviside_comp = {}
+                                                     )
+    : var(var), order(order)
     {
         A_n.reserve(fourier_trunk_num);
         harmonic_terms.reserve(fourier_trunk_num);
@@ -191,8 +180,10 @@ class CorrectedFourierSeries {
         comp_num = {A_n.size(), a_n.size(), b_n.size()};
     }
 
-    CorrectedFourierSeries(char var, int order, prod::Domain1D domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
-                           std::vector<T> freq, //G domain_right = static_cast<G> (1.),
+
+template <typename T, typename G>
+CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::Domain1D domain,
+                           std::vector<T> freq,
                            std::vector<basisfunc::Monomial<T>> polynomial_comp = {},
                            std::vector<basisfunc::Monomial<T>> heaviside_comp = {}
                            )
@@ -210,11 +201,12 @@ class CorrectedFourierSeries {
         comp_num = {A_n.size(), a_n.size(), b_n.size()};
     }
 
-    CorrectedFourierSeries(char var, int order, prod::Domain1D domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
-                           std::vector<basisfunc::Harmonic<T>> harmonic_comp, //G domain_right = static_cast<G> (1.),
-                           std::vector<basisfunc::Monomial<T>> polynomial_comp = {},
-                           std::vector<basisfunc::Monomial<T>> heaviside_comp = {}
-                           )
+template <typename T, typename G>
+CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::Domain1D domain,
+                                                     std::vector<basisfunc::Harmonic<T>> harmonic_comp,
+                                                     std::vector<basisfunc::Monomial<T>> polynomial_comp = {},
+                                                     std::vector<basisfunc::Monomial<T>> heaviside_comp = {}
+                                                     )
     : var(var), order(order) //, discont_loc(discont_loc)
     {
         A_n.reserve(fourier_comp_num);
@@ -229,185 +221,168 @@ class CorrectedFourierSeries {
         comp_num = {A_n.size(), a_n.size(), b_n.size()};
     }
 
-    void setPolynomialComps(int order, prod::Domain1D domain,
-                            std::vector<basisfunc::Monomial<T>> polynomial_comp = {},
-                            std::vector<basisfunc::Monomial<T>> heaviside_comp = {})
-    {
-        a_n.reserve(this.order + 1);
-        if (polynomial_comp.empty()){
-            polynomial_terms.reserve(this.order + 1);
-            for (int idx = 0; idx < this.order + 1; idx++)
-            {
-                std::function<T(T)> polynomial_callable = [=](T arg){return static_cast <T> (factorial_straight(idx + 1))};
-                polynomial_terms.push_back(basisfunc::Monomial<T>(idx + 1, polynomial_callable));
-            }
-            polynomial_terms.shrink_to_fit();
-        }
-        else
+template <typename T, typename G>
+void CorrectedFourierSeries<T, G>::setPolynomialComps(int order, prod::Domain1D domain,
+                                                      std::vector<basisfunc::Monomial<T>> polynomial_comp = {},
+                                                      std::vector<basisfunc::Monomial<T>> heaviside_comp = {})
+{
+    a_n.reserve(this.order + 1);
+    if (polynomial_comp.empty()){
+        polynomial_terms.reserve(this.order + 1);
+        for (int idx = 0; idx < this.order + 1; idx++)
         {
-            if (polynomial_comp.size() != this.order + 1)
-                throw std::invalid_argument("Mismatching series length and a number of passed polynomials");
-            polynomial_terms = polynomial_comp;            
+            std::function<T(T)> polynomial_callable = [=](T arg){return static_cast <T> (factorial_straight(idx + 1))};
+            polynomial_terms.push_back(basisfunc::Monomial<T>(idx + 1, polynomial_callable));
         }
-        
-        b_n.reserve(discont_idxs.size());
-        heaviside_terms.reserve(discont_idxs.size());
+        polynomial_terms.shrink_to_fit();
+    }
+    else
+    {
+        if (polynomial_comp.size() != this.order + 1)
+            throw std::invalid_argument("Mismatching series length and a number of passed polynomials");
+        polynomial_terms = polynomial_comp;            
+    }
+    
+    b_n.reserve(discont_idxs.size());
+    heaviside_terms.reserve(discont_idxs.size());
 
-        if (heaviside_comp.empty())
+    if (heaviside_comp.empty())
+    {
+        for (int idx = 0; idx < discont_idxs.size(); idx++)
         {
-            for (int idx = 0; idx < discont_idxs.size(); idx++)
-            {
-                std::function<T(T)> on_arg = [loc](T arg){return arg - loc};
-                std::function<T(T)> heaviside_callable = [=](T arg){return static_cast <T> (factorial_straight(order)) *
-                                                                    basisfunc::heaviside(arg - loc)};
+            std::function<T(T)> on_arg = [loc](T arg){return arg - loc};
+            std::function<T(T)> heaviside_callable = [=](T arg){return static_cast <T> (factorial_straight(order)) *
+                                                                basisfunc::heaviside(arg - loc)};
 
-                heaviside_terms.push_back(basisfunc::Monomial<T>(idx + 1, heaviside_callable, on_arg));
-            }
-            heaviside_terms.shrink_to_fit();
+            heaviside_terms.push_back(basisfunc::Monomial<T>(idx + 1, heaviside_callable, on_arg));
         }
-        else
+        heaviside_terms.shrink_to_fit();
+    }
+    else
+    {
+        if (heaviside_comp.size() != discont_idxs.size())
+            throw std::invalid_argument("Mismatching series length and a number of passed harmonics");
+        heaviside_terms = heaviside_comp;
+    }
+}
+
+template <typename T, typename G>
+int CorrectedFourierSeries<T, G>::getParamCount() const
+{
+    return std::get<0>(comp_num) + std::get<1>(comp_num) + std::get<2>(comp_num);
+}
+
+template <typename T, typename G>
+std::function<T(T)> CorrectedFourierSeries<T, G>::createCallable() const 
+{
+    return [this](T arg){
+                            T fourier_part = (static_cast <T> (0), static_cast <T> (0));
+                            for (int idx = 0; idx < this->A_n.size(); idx++)
+                                fourier_part += this->A_n[idx] * this->harmonic_terms[idx](arg);
+
+                            T polynomial_part = static_cast <T> (0);
+                            for (int idx = 0; idx < this->a_n.size(); idx++)
+                                polynomial_part += this->a_n[idx] * this->polynomial_terms[idx](arg);
+
+                            T discont_part = static_cast <T> (0);
+                            for (int idx = 0; idx < this->b_n.size(); idx++)
+                                discont_part += b_n[idx] * this->heaviside_terms[idx](arg);
+
+                            return fourier_part + polynomial_part + discont_part;
+                        };
+}
+
+template <typename T, typename G>
+T CorrectedFourierSeries<T, G>::operator()(T arg) const
+{
+    std::function<T(T)> callable_form = createCallable();
+    return callable_form(arg);
+}
+
+template <typename T, typename G>
+array::Array<T> CorrectedFourierSeries<T, G>::operator()(array::Array<T> arg) const
+{
+    std::function<T(T)> callable_form = createCallable();
+    return arg.apply(callable_form);
+}
+
+template <typename T, typename G>
+void CorrectedFourierSeries<T, G>::setCoeffRef(PARAMREF(T)& parameters) // validate if references are neccessary PARAMREF(T) A_n, PARAMREF(T) a_n, PARAMREF(T) b_n
+{
+    size_t const A_n_size = A_n.size();
+    size_t const a_n_size = a_n.size();
+    size_t const b_n_size = b_n.size();
+    
+    // Validate correctness of parameter setting
+    A_n(parameters.begin(), parameters.begin() + A_n_size);
+    a_n(parameters.begin() + A_n_size, parameters.begin() + A_n_size + a_n_size);
+    b_n(parameters.begin() + A_n_size + a_n_size, parameters.end());
+}
+
+template <typename T, typename G>
+std::tuple<std::function<T(T)>, T, int> CorrectedFourierSeries<T, G>::getFactor(int index, int diff_ord = 0)
+{
+    if (index < A_n.size())
+        return getHarmonicFactor(index, diff_ord);
+    else if (index >= A_n.size() && index < A_n.size() + a_n.size())
+        return getPolynomialFactor(index - A_n.size(), diff_ord);
+    else if (index >= A_n.size() + a_n.size() && index < A_n.size() + a_n.size() + b_n.size())
+        return getHeavisideFactor(index - A_n.size() - a_n.size(), diff_ord);
+    else
+        throw std::out_of_range("Incorrect parameter index: out of length of param vector");
+}
+
+template <typename T, typename G>
+std::tuple<std::function<T(T)>, T, int> CorrectedFourierSeries<T, G>::getHarmonicFactor(int index, int diff_ord = 0)
+{
+    // TODO: In refactoring move to the corresponding class in basis.cpp file
+    if (diff_ord == 0)
+        return std::make_tuple(harmonic_terms[index].intrinsic_coeff, harmonic_terms[index].exponent, 0); // [](T arg){return static_cast<T> (1.)}
+    else
+        return std::make_tuple([diff_ord, exp=harmonic_terms[index].exponent, coeff=harmonic_terms[index].intrinsic_coeff]
+                                (T arg){return coeff(arg) * std::pow(exp, diff_ord)},
+                                harmonic_terms[index].exponent, 0);
+}
+
+template <typename T, typename G>
+std::tuple<std::function<T(T)>, T, int> CorrectedFourierSeries<T, G>::getPolynomialFactor(int index, int diff_ord = 0)
+{
+    // TODO: In refactoring move to the corresponding class in basis.cpp file        
+    if (diff_ord == 0)
+        return std::make_tuple(polynomial_terms[index].intrinsic_coeff, 0, polynomial_terms[index].power); // If need be, modify to include intrinsic coeff
+    else
+        if (polynomial_terms[index].power - diff_ord >= 0)
         {
-            if (heaviside_comp.size() != discont_idxs.size())
-                throw std::invalid_argument("Mismatching series length and a number of passed harmonics");
-            heaviside_terms = heaviside_comp;
+            T deriv_power_factors = static_cast <T> (1.);
+            for (int pow_idx = 0; pow_idx < diff_ord; pow_idx++)
+                deriv_power_factors *= (polynomial_terms[index].power - pow_idx);
+            return std::make_tuple([deriv_power_factors, coeff = polynomial_terms[index].intrinsic_coeff](T arg)
+                                    {return deriv_power_factors * coeff(arg)},
+                                    0, polynomial_terms[index].power - diff_ord);
         }
-    }
-                        
-    int getParamCount() const
-    {
-        return std::get<0>(comp_num) + std::get<1>(comp_num) + std::get<2>(comp_num);
-    }
-
-    std::function<T(T)> createCallable() const 
-    {
-        return [this](T arg){
-                                T fourier_part = (static_cast <T> (0), static_cast <T> (0));
-                                for (int idx = 0; idx < this->A_n.size(); idx++)
-                                    fourier_part += this->A_n[idx] * this->harmonic_terms[idx](arg);
-
-                                T polynomial_part = static_cast <T> (0);
-                                for (int idx = 0; idx < this->a_n.size(); idx++)
-                                    polynomial_part += this->a_n[idx] * this->polynomial_terms[idx](arg);
-
-                                T discont_part = static_cast <T> (0);
-                                for (int idx = 0; idx < this->b_n.size(); idx++)
-                                    discont_part += b_n[idx] * this->heaviside_terms[idx](arg);
-
-                                return fourier_part + polynomial_part + discont_part;
-                            };
-    }
-
-    // std::tuple<std::vector<std::function<T(T)>>, std::vector<T>> split_exp() const // PARAMREF(T), 
-    // {
-    //     std::vector<std::function<T(T)>> coeffs(A_n.size());
-    //     std::vector<T> exponentials(A_n.size());
-        
-    //     for (basisfunc::Harmonic<T> const& harmonic : harmonic_terms)
-    //     {
-    //         auto [coeff, exp] = harmonic.split_exp();
-
-    //         coeffs.push_back(coeff);
-    //         exponentials.push_back(exp);
-    //     }
-    //     return {coeffs, exponentials}; // A_n, 
-    // }
-
-    T operator()(T arg) const
-    {
-        std::function<T(T)> callable_form = createCallable();
-        return callable_form(arg);
-    }
-
-    // T operator()(T arg) const
-    // {
-    //     return (*this)(static_cast <std::complex<double>> arg);
-    // }
-
-    array::Array<T> operator()(array::Array<T> arg) const
-    {
-        std::function<T(T)> callable_form = createCallable();
-        return arg.apply(callable_form);
-    }
-
-
-    // array::Array<T> operator()(array::Array<T> arg) const
-    // {
-    //     return (*this)(arg.to_complex());
-    // }
-
-
-    void setCoeffRef(PARAMREF(T)& parameters) // validate if references are neccessary PARAMREF(T) A_n, PARAMREF(T) a_n, PARAMREF(T) b_n
-    {
-        size_t const A_n_size = A_n.size();
-        size_t const a_n_size = a_n.size();
-        size_t const b_n_size = b_n.size();
-        
-        // Validate correctness of parameter setting
-        A_n(parameters.begin(), parameters.begin() + A_n_size);
-        a_n(parameters.begin() + A_n_size, parameters.begin() + A_n_size + a_n_size);
-        b_n(parameters.begin() + A_n_size + a_n_size, parameters.end());
-    }
-
-    std::tuple<std::function<T(T)>, T, int> getFactor(int index, int diff_ord = 0)
-    {
-        if (index < A_n.size())
-            return getHarmonicFactor(index, diff_ord);
-        else if (index >= A_n.size() && index < A_n.size() + a_n.size())
-            return getPolynomialFactor(index - A_n.size(), diff_ord);
-        else if (index >= A_n.size() + a_n.size() && index < A_n.size() + a_n.size() + b_n.size())
-            return getHeavisideFactor(index - A_n.size() - a_n.size(), diff_ord);
         else
-            throw std::out_of_range("Incorrect parameter index: out of length of param vector");
-    }
+            return std::make_tuple([](T arg){return static_cast <T> (0.)}, 0, 0);
+}
 
-    std::tuple<std::function<T(T)>, T, int> getHarmonicFactor(int index, int diff_ord = 0)
-    {
-        // TODO: In refactoring move to the corresponding class in basis.cpp file
-        if (diff_ord == 0)
-            return std::make_tuple(harmonic_terms[index].intrinsic_coeff, harmonic_terms[index].exponent, 0); // [](T arg){return static_cast<T> (1.)}
+template <typename T, typename G>
+std::tuple<std::function<T(T)>, T, int> CorrectedFourierSeries<T, G>::getHeavisideFactor(int index, int diff_ord = 0)
+{
+    // TODO: In refactoring move to the corresponding class in basis.cpp file        
+    if (diff_ord == 0)
+        return std::make_tuple(heaviside_terms[index].intrinsic_coeff, 0, heaviside_terms[index].power); // If need be, modify to include intrinsic coeff
+    else
+        if (heaviside_terms[index].power - diff_ord >= 0)
+        {
+            T deriv_power_factors = static_cast <T> (1.);
+            for (int pow_idx = 0; pow_idx < diff_ord; pow_idx++)
+                deriv_power_factors *= (heaviside_terms[index].power - pow_idx);
+            return std::make_tuple([deriv_power_factors, coeff = heaviside_terms[index].intrinsic_coeff](T arg)
+                                    {return deriv_power_factors * coeff(arg)},
+                                    0, heaviside_terms[index].power - diff_ord);
+        }
         else
-            return std::make_tuple([diff_ord, exp=harmonic_terms[index].exponent, coeff=harmonic_terms[index].intrinsic_coeff]
-                                   (T arg){return coeff(arg) * std::pow(exp, diff_ord)},
-                                   harmonic_terms[index].exponent, 0);
-    }
-
-    std::tuple<std::function<T(T)>, T, int> getPolynomialFactor(int index, int diff_ord = 0)
-    {
-        // TODO: In refactoring move to the corresponding class in basis.cpp file        
-        if (diff_ord == 0)
-            return std::make_tuple(polynomial_terms[index].intrinsic_coeff, 0, polynomial_terms[index].power); // If need be, modify to include intrinsic coeff
-        else
-            if (polynomial_terms[index].power - diff_ord >= 0)
-            {
-                T deriv_power_factors = static_cast <T> (1.);
-                for (int pow_idx = 0; pow_idx < diff_ord; pow_idx++)
-                    deriv_power_factors *= (polynomial_terms[index].power - pow_idx);
-                return std::make_tuple([deriv_power_factors, coeff = polynomial_terms[index].intrinsic_coeff](T arg)
-                                       {return deriv_power_factors * coeff(arg)},
-                                       0, polynomial_terms[index].power - diff_ord);
-            }
-            else
-                return std::make_tuple([](T arg){return static_cast <T> (0.)}, 0, 0);
-    }
-
-    std::tuple<std::function<T(T)>, T, int> getHeavisideFactor(int index, int diff_ord = 0)
-    {
-        // TODO: In refactoring move to the corresponding class in basis.cpp file        
-        if (diff_ord == 0)
-            return std::make_tuple(heaviside_terms[index].intrinsic_coeff, 0, heaviside_terms[index].power); // If need be, modify to include intrinsic coeff
-        else
-            if (heaviside_terms[index].power - diff_ord >= 0)
-            {
-                T deriv_power_factors = static_cast <T> (1.);
-                for (int pow_idx = 0; pow_idx < diff_ord; pow_idx++)
-                    deriv_power_factors *= (heaviside_terms[index].power - pow_idx);
-                return std::make_tuple([deriv_power_factors, coeff = heaviside_terms[index].intrinsic_coeff](T arg)
-                                       {return deriv_power_factors * coeff(arg)},
-                                       0, heaviside_terms[index].power - diff_ord);
-            }
-            else
-                return std::make_tuple([](T arg){return static_cast <T> (0.)}, 0, 0);
-    }
+            return std::make_tuple([](T arg){return static_cast <T> (0.)}, 0, 0);
+}
 
     // std::tuple<std::vector<T>, std::vector<T>> arg_diff_exp(T arg, int diff_order){
     //     int exp_size = harmonic_terms.size();
@@ -449,8 +424,6 @@ class CorrectedFourierSeries {
     //         heaviside_derivatives.push_back(term.diff());
     // }
 
-};
-
 template <typename T, typename G>
 T eval_term(std::vector<CorrectedFourierSeries<T, G>> terms, 
             std::tuple<PARAMREF(T), PARAMREF(T), PARAMREF(T)> params, T arg)
@@ -466,8 +439,8 @@ T eval_term(std::vector<CorrectedFourierSeries<T, G>> terms,
 
 template <typename T, typename G>
 T term_deriv(std::vector<CorrectedFourierSeries<T, G>> terms, 
-                           std::tuple<PARAMREF(T), PARAMREF(T), PARAMREF(T)> params,
-                           T arg, char var, int param_idx)
+             std::tuple<PARAMREF(T), PARAMREF(T), PARAMREF(T)> params,
+             T arg, char var, int param_idx)
 {
     // TODO: Optimize calls of exponential due to higher cost of exp(a)*exp(b), than exp(a+b)
     T val;

@@ -1,16 +1,17 @@
 #include <iostream>
-#include <Python.h>
 
-#include "numpy/arrayobject.h"
+// #include "numpy/arrayobject.h"
 
+#include <core/equation.hpp>
 
 namespace gallite::base{
 
 class PythonEquation{
-    int order
+    int order;
+
 
     public:
-    PythonEquation()
+    PythonEquation();
 
 };
 

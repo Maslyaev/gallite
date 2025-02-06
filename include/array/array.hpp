@@ -1,55 +1,17 @@
 #pragma once
 
-#include <cstdlib>
-#include <cstddef>
-#include <initializer_list>
 #include <vector>
 
-#define index2d std::vector<int, int>
-#define slice_1D std::tuple<int, int, int>
-#define slice_2D std::tuple<std::tuple<int, int, int>, std::tuple<int, int, int>>
 
 namespace gallite::array
 {
 
-template <typename T> 
-Array<T> default_constructor(std::vector<int> shape, T value);
-
-template <typename T, typename V> 
-Array<T> full_like(const Array<T>& like, V value);
+#define index2d std::tuple<int, int>
+#define slice_1D std::tuple<int, int, int>
+#define slice_2D std::tuple<std::tuple<int, int, int>, std::tuple<int, int, int>>
 
 template <typename T> 
-Array<T> zeros(std::vector<int> shape);
-
-template <typename T> 
-Array<T> zeros_like(const Array<T>& like);
-
-template <typename T> 
-Array<T> ones(std::vector<int> shape);
-
-template <typename T> 
-Array<T> ones_like(const Array<T>& like);
-
-template <typename T> 
-Array<T> linspace(T begin, T end, int number);
-
-template <typename T> 
-Array<T> operator+ (T a, Array<T>& b);
-
-template <typename T> 
-Array<T> operator* (T a, Array<T>& b);
-
-template <typename T> 
-Array<T> operator- (Array<T>& a, Array<T>& b);
-
-template <typename T> 
-Array<T> operator- (T a, Array<T>& b);
-
-template <typename T> 
-Array<T> operator/ (Array<T>& a, Array<T>& b);
-
-template <typename T> 
-struct Array{
+class Array{
     std::size_t dsize;
     int _size;
 
@@ -76,15 +38,15 @@ struct Array{
 
     int size();
 
-    int get_flat_idx(std::tuple<int> idx)    
+    int get_flat_idx(std::tuple<int> idx); 
 
-    int get_flat_idx(index2d idx)
+    int get_flat_idx(index2d idx);
 
     void full(T fill_value);
 
     void from_initializer(std::initializer_list<T> input);
 
-    void from_vector(std::vector<T> input);
+    void from_vector(std::vector<T>& input);
 
     std::vector<T> to_vector();
 
@@ -135,16 +97,43 @@ struct Array{
     Array<T> mmprod(Array<T> arg);    
 };
 
-// template <typename T> 
-// struct Array{
-//     int dim
-//     std::vector<int> shape
-//     std::size_t dsize    
+template <typename T>
+std::vector<std::reference_wrapper<T>> getReferenceWrappers(Array<T>& origin, int start_idx, int end_idx);
 
-//     // public 
-//     Array(std::initializer_list<std::initializer_list<T>>)
-//     // ~Array() = 0
-// };
+template <typename T> 
+Array<T> default_constructor(std::vector<int> shape, T value);
 
+template <typename T, typename V> 
+Array<T> full_like(const Array<T>& like, V value);
+
+template <typename T> 
+Array<T> zeros(std::vector<int> shape);
+
+template <typename T> 
+Array<T> zeros_like(const Array<T>& like);
+
+template <typename T> 
+Array<T> ones(std::vector<int> shape);
+
+template <typename T> 
+Array<T> ones_like(const Array<T>& like);
+
+template <typename T> 
+Array<T> linspace(T begin, T end, int number);
+
+template <typename T> 
+Array<T> operator+ (T a, Array<T>& b);
+
+template <typename T> 
+Array<T> operator* (T a, Array<T>& b);
+
+template <typename T> 
+Array<T> operator- (Array<T>& a, Array<T>& b);
+
+template <typename T> 
+Array<T> operator- (T a, Array<T>& b);
+
+template <typename T> 
+Array<T> operator/ (Array<T>& a, Array<T>& b);
 
 } // namespace gallite::array

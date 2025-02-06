@@ -2,16 +2,28 @@
 
 # add_subdirectory(gallite)
 
-set(BASE_SRC
-    "src/gallite.cpp"
-    "src/deq/equation.cpp"
+set(ARRAY_SRC
+    "array/array.cpp"
+    "array/linalg.cpp"
     )
 
 set(BASIS_SRC
-    "gallite/basisfunc/fourier.hpp"
+    "basisfunc/fourier.cpp"
+    "basisfunc/fourier.cpp"
+    "basisfunc/lagrange.cpp"
+    "basisfunc/prod.cpp"
     )
 
-set(SRC ${BASE_HDR} ${BASIS_HDR})
-    #${LAYER_HDR})# ${MODEL_HDR} ${OPTIMIZER_HDR})
+set(CORE_SRC
+    "core/equation.cpp"
+    "core/operator.cpp"
+    "core/equation.cpp"
+    )
+
+set(ROOT_SRC
+    "gallite.cpp"
+    )
+
+set(SRC ${ARRAY_SRC} ${BASIS_HDR} ${CORE_SRC} ${ROOT_SRC})
 
 target_sources(${PROJECT_NAME} PUBLIC ${SRC})

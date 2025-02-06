@@ -6,6 +6,7 @@
 #include <math.h>
 
 #include <array.hpp>
+#include <linalg.hpp>
 
 namespace gallite::linalg{
 
@@ -38,35 +39,6 @@ double norm(array::Array<T> A, int ord = 2){
 
     return val;
 }
-
-// template <typename T>
-// std::vector<array::Array<T>> eig(array::Array<T> A){
-
-// Implement, if it is neccessary.
-
-// }
-
-// template <typename T>
-// double condnum(array::Array<T> A){
-    
-// }
-
-// template <typename T>
-// bool issingular(array::Array<T> A){
-//     if (A.ndim != 2){
-//         throw std::runtime_error('Condition number can be calculated only for matrices.');
-//     }
-//     else if (A.shape[0] != A.shape[1]){
-//         throw std::runtime_error('Condition number can be calculated only for square matrices.');
-//     }
-//     bool is_sing = false;
-    
-
-//     return 
-// }
-
-
-
 
 // Rethink logic of accessing 2d-array elements
 

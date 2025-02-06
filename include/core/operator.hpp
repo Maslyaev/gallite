@@ -9,14 +9,9 @@
 
 #include <array/array.hpp>
 
-namespace gallite::op{
+namespace gallite::operators{
 
-enum class CondType{
-    Operator,
-    Dirichlet,
-    Neumann,
-    Periodic
-};
+enum class CondType;
 
 template <typename GridType, typename ValType>
 struct BoundaryCond{
@@ -27,6 +22,8 @@ struct BoundaryCond{
     std::vector<int> diff_axes;    
     GridType loc;
     ValType value;
+
+    BoundaryCond();
     
     BoundaryCond(char var, GridType loc, ValType value, CondType type);
 

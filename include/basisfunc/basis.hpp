@@ -49,24 +49,25 @@ struct Harmonic : public AbstractFunction{
 
 template <typename T>
 class BasisFunction{
-    // Check abstract function declaration for header files
+    // Implemented for further framework development, actualization TBD.
+    // Required logic should match CorrectedFourierSeries to-be-child class.
     public:
 
-    virtual set_parameters(std::vector<T> A);
+    virtual set_parameters(std::vector<T> A) = 0;
 
-    virtual std::function<T(T)> create_callable();
+    virtual std::function<T(T)> create_callable() = 0;
 
-    virtual T get_multipliers(T arg, int idx);
+    virtual T get_multipliers(T arg, int idx) = 0;
 
-    virtual T operator()(T arg);
+    virtual T operator()(T arg) = 0;
     
-    virtual array::Array<T> operator()(array::Array<T> arg);
+    virtual array::Array<T> operator()(array::Array<T> arg) = 0;
 
-    virtual array::Array<T> grad(T arg);
+    virtual array::Array<T> grad(T arg) = 0;
 
-    virtual array::Array<std::function<T(T)>> pgrad(T arg, bool full = false);
+    virtual array::Array<std::function<T(T)>> pgrad(T arg, bool full = false) = 0;
 
-    virtual CorrectedFourierSeries<T> operator+(CorrectedFourierSeries<T>& other);
+    virtual CorrectedFourierSeries<T> operator+(CorrectedFourierSeries<T>& other) = 0;
 };
 
 }

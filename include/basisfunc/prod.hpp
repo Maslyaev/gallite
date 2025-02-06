@@ -1,11 +1,12 @@
+#pragma once 
+
 // #include <basisfunc/basis.hpp>
+#include <array/array.hpp>
+
 #include <complex>
 #include <functional>
 
 namespace gallite::prod{
-
-// template <typename T>
-// float dotprod(BasisFunction a, BasisFunction b);
 
 int factorial_stirling(int n);
 
@@ -26,7 +27,7 @@ class LegendrePoly {
     public:
     array::Array<T> roots;
 
-    LegendrePoly(){}
+    LegendrePoly();
 
     LegendrePoly(int order);
 
@@ -36,14 +37,11 @@ class LegendrePoly {
 
     array::Array<T> getQuadratureCoeff();
 
-    // array::Array<T> shiftRoots(T left, T right);
-
-   T integrate(std::function<T(T)>& func, T left = static_cast <T> (-1.), T right = static_cast <T> (1.));    
+   T integrate(std::function<T(T)>& func, T left = static_cast <T> (-1.), T right = static_cast <T> (1.));
 };
 
 
 struct Domain1D{
-    // std::vector<int> size;
     array::Array<std::complex<double>> grid;
     LegendrePoly<std::complex<double>> interp_polynomial;
 
@@ -59,7 +57,7 @@ struct Domain1D{
 
     std::complex<double> right();
 
-    std::vector<std::complex<double>> discontinuities();    
+    array::Array<std::complex<double>*> discontinuities();   // std::vector<std::complex<double>*>
 };
 
 } // namespace gallite::basisfun
