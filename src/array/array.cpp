@@ -81,7 +81,7 @@ int Array<T>::get_flat_idx(index2d idx)
     if (std::get<1>(idx) >= this->shape[1])
         throw std::runtime_error("Accessing element out of allocated range.");        
     int flat_idx = std::get<1>(idx) + std::get<0>(idx) * this->shape[0];
-    std::cout << "flat idx " << flat_idx << '\n';    
+    // std::cout << "flat idx " << flat_idx << '\n';    
     return flat_idx;
 }
 
@@ -119,7 +119,7 @@ Array<std::complex<T>> Array<T>::to_complex()
 
 
 template <typename T>
-void Array<T>::swap(int first, int second, int axis = 0)
+void Array<T>::swap(int first, int second, int axis)
 {
     if (shape.size() == 1)
     {
@@ -457,6 +457,11 @@ Array<T> default_constructor(std::vector<int> shape, T value){
 template <typename T, typename V> 
 Array<T> full_like(const Array<T>& like, V value){
     return default_constructor(like.shape, static_cast <T> (value));
+}
+
+template <typename T> 
+Array<T> zeros(int shape){
+    return default_constructor(std::vector<int>(1, shape), static_cast <T> (0.));
 }
 
 template <typename T> 

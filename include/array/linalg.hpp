@@ -2,16 +2,16 @@
 
 #include <cstdlib>
 #include <cstddef>
-#include <initializer_list>
+// #include <initializer_list>
 #include <vector>
 
-#include <array.hpp>
+#include <array/array.hpp>
 
 namespace gallite::linalg
 {
 
 template <typename T>
-double norm(array::Array<T> A, int ord = 2);
+double norm(array::Array<T> A, int ord);
 
 template <typename T>
 std::tuple<array::Array<T>, array::Array<T>, array::Array<T>> lup(array::Array<T> A);

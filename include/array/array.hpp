@@ -1,7 +1,9 @@
 #pragma once
 
 #include <vector>
-
+#include <complex>
+#include <tuple>
+#include <functional>
 
 namespace gallite::array
 {
@@ -28,7 +30,7 @@ class Array{
     const_iterator begin() const {return vals.data();}
     const_iterator end() const {return vals.data() + vals.size();}
 
-    Array(){};
+    Array();
 
     Array(const Array<T>& other);
 
@@ -44,7 +46,7 @@ class Array{
 
     void full(T fill_value);
 
-    void from_initializer(std::initializer_list<T> input);
+    // void from_initializer(std::initializer_list<T> input);
 
     void from_vector(std::vector<T>& input);
 
@@ -52,13 +54,11 @@ class Array{
 
     Array<std::complex<T>> to_complex();    
 
-    void swap(int first, int second, int axis = 0);    
+    void swap(int first, int second, int axis);    
 
     T sum();
 
     Array<T> apply(std::function<T(T)> func);
-
-    double vvprod(Array<T>& arg);
 
     Array<T> operator-();
 
@@ -107,10 +107,16 @@ template <typename T, typename V>
 Array<T> full_like(const Array<T>& like, V value);
 
 template <typename T> 
+Array<T> zeros(int shape);
+
+template <typename T> 
 Array<T> zeros(std::vector<int> shape);
 
 template <typename T> 
 Array<T> zeros_like(const Array<T>& like);
+
+template <typename T> 
+Array<T> ones(int shape);
 
 template <typename T> 
 Array<T> ones(std::vector<int> shape);

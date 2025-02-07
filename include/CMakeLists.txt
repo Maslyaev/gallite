@@ -29,4 +29,4 @@ set(HDR ${ARRAY_HDR}
         ${CORE_HDR}
         ${ROOT_HDR})
 
-target_sources(${PROJECT_NAME} PUBLIC ${HDR})
+target_sources(gallite PRIVATE ${HDR})

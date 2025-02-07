@@ -26,4 +26,4 @@ set(ROOT_SRC
 
 set(SRC ${ARRAY_SRC} ${BASIS_HDR} ${CORE_SRC} ${ROOT_SRC})
 
-target_sources(${PROJECT_NAME} PUBLIC ${SRC})
+target_sources(gallite PRIVATE ${SRC})

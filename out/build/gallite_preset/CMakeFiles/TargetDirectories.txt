@@ -1,0 +1,13 @@
+/home/mikemaslyaev/Documents/gallite/out/build/gallite_preset/CMakeFiles/gallite.dir
+/home/mikemaslyaev/Documents/gallite/out/build/gallite_preset/CMakeFiles/package.dir
+/home/mikemaslyaev/Documents/gallite/out/build/gallite_preset/CMakeFiles/package_source.dir
+/home/mikemaslyaev/Documents/gallite/out/build/gallite_preset/CMakeFiles/edit_cache.dir
+/home/mikemaslyaev/Documents/gallite/out/build/gallite_preset/CMakeFiles/rebuild_cache.dir
+/home/mikemaslyaev/Documents/gallite/out/build/gallite_preset/src/CMakeFiles/package.dir
+/home/mikemaslyaev/Documents/gallite/out/build/gallite_preset/src/CMakeFiles/package_source.dir
+/home/mikemaslyaev/Documents/gallite/out/build/gallite_preset/src/CMakeFiles/edit_cache.dir
+/home/mikemaslyaev/Documents/gallite/out/build/gallite_preset/src/CMakeFiles/rebuild_cache.dir
+/home/mikemaslyaev/Documents/gallite/out/build/gallite_preset/include/CMakeFiles/package.dir
+/home/mikemaslyaev/Documents/gallite/out/build/gallite_preset/include/CMakeFiles/package_source.dir
+/home/mikemaslyaev/Documents/gallite/out/build/gallite_preset/include/CMakeFiles/edit_cache.dir
+/home/mikemaslyaev/Documents/gallite/out/build/gallite_preset/include/CMakeFiles/rebuild_cache.dir

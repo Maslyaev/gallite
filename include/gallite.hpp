@@ -1,5 +1,6 @@
-// #include <Python.h>
+#pragma once
 
+// #include <Python.h>
 // #include "numpy/arrayobject.h"
 
 // #include "numpy/arrayobject.h"

@@ -5,6 +5,7 @@
 #include <functional>
 
 #include <array/array.hpp>
+
 namespace gallite::basisfun{
 
 template <typename T>

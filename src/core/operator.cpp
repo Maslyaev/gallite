@@ -1,5 +1,3 @@
-#pragma once
-
 #include <iostream>
 #include <stdexcept>
 #include <vector>
@@ -12,12 +10,12 @@
 
 namespace gallite::operators{
 
-enum class CondType{
-    Operator,
-    Dirichlet,
-    Neumann,
-    Periodic
-};
+// enum class CondType{
+//     Operator,
+//     Dirichlet,
+//     Neumann,
+//     Periodic
+// };
 
 
 template <typename GridType, typename ValType>
@@ -31,16 +29,16 @@ BoundaryCond<GridType, ValType>::BoundaryCond(char var, GridType loc, ValType va
     switch (bctype)
     {
     case CondType::Dirichlet:
-        diff_axes = {}
+        diff_axes = {};
         break;
     case CondType::Neumann:
         diff_axes = {0};
         break;
     case CondType::Periodic:
-        throw std::runtime_error('Periodic bconds are not yet implemented.');
+        throw std::runtime_error("Periodic bconds are not yet implemented.");
         break;
     default:
-        throw std::runtime_error('Arbitrary operator bconds are not yet implemented.');
+        throw std::runtime_error("Arbitrary operator bconds are not yet implemented.");
         break;
     }  
 }

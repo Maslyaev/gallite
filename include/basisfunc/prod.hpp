@@ -51,6 +51,8 @@ struct Domain1D{
              array::Array<std::complex<double>>& discontinuities,
              int legendre_poly_order = 5); 
     
+    int size() const; 
+
     std::complex<double> integrate(std::function<std::complex<double>(std::complex<double>)>& func);
 
     std::complex<double> left();

@@ -1,7 +1,6 @@
 #include <vector>
 #include <map>
 
-
 #include <functional>
 #include <array/array.hpp>
 #include <math.h>

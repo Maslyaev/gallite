@@ -5,13 +5,13 @@
 #include <stdexcept>
 #include <math.h>
 
-#include <array.hpp>
-#include <linalg.hpp>
+#include <array/array.hpp>
+#include <array/linalg.hpp>
 
 namespace gallite::linalg{
 
 template <typename T>
-double norm(array::Array<T> A, int ord = 2){
+double norm(array::Array<T> A, int ord){
     double val = 0.0;
 
     switch (ord)

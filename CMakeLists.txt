@@ -5,6 +5,7 @@ project(gallite VERSION 0.1.0 LANGUAGES CXX C)
 
 # set_target_properties(${PROJECT_NAME} PROPERTIES LINKER_LANGUAGE CXX)
 
+message(STATUS "${CMAKE_GENERATOR_PLATFORM}")
 message(STATUS "Using CMake ${CMAKE_VERSION} to make ${PROJECT_NAME}")
 
 # Show a path to additional auxiliary CMake scripts
@@ -24,6 +25,8 @@ option(BUILD_SHARED_LIBS "Build shared libraries instead of static" ON)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED TRUE)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+
+add_library(gallite)
 
 add_subdirectory("src")
 

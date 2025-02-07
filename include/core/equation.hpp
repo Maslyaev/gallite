@@ -5,6 +5,7 @@
 #include <map>
 #include <set>
 #include <tuple>
+#include <complex>
 
 #include <array/array.hpp>
 #include <array/linalg.hpp>
@@ -14,23 +15,51 @@
 #include <basisfunc/fourier.hpp>
 #include <core/operator.hpp>
 
-#define complex std::complex<double>
-#define COMPLEX_TO_COMPLEX_LAMBDA std::function<complex(complex)>
+#ifndef complexd
+#define complexd std::complex<double>
+#endif
 
+#ifndef COMPLEX_TO_COMPLEX_LAMBDA
+#define COMPLEX_TO_COMPLEX_LAMBDA std::function<complexd(complexd)>
+#endif
+
+// #define COMPLEX_TO_COMPLEX_LAMBDA std::function<complex(complex)>
+
+#ifndef index2d
 #define index2d std::tuple<int, int>
+#endif
 
 namespace gallite::equation{
 
 #define PARAMREF(T) std::vector<std::reference_wrapper<T>>
 #define PARAMARR(T) array::Array<T>
 
-constexpr complex I1(0., 1.);
+constexpr complexd I1(0., 1.);
 
 template <typename RangeType>
 std::vector<RangeType> cartprod_by_elem(std::vector<RangeType> const &r1, RangeType const &r2);
 
 template <typename RangeType>
 std::vector<RangeType> cartesian_product(std::vector<RangeType> const &args);
+
+struct Term
+{
+    bool no_derivs;
+    complexd coeff_const_part;
+    COMPLEX_TO_COMPLEX_LAMBDA coeff_eval_part;
+
+    std::vector<char> vars;
+    std::vector<int> deriv_keys; // Diff for ODE only
+    std::vector<int> pow;
+    std::vector<std::tuple<COMPLEX_TO_COMPLEX_LAMBDA, std::function<double(double)>>> functions_on_factors; // Functions, assosiated with their derivatives
+
+    Term(std::vector<char> vars, std::vector<int> deriv_keys, std::vector<int> pow,
+         std::tuple<COMPLEX_TO_COMPLEX_LAMBDA> funcs_on_factors, // Maybe, create custom object for better differentiation 
+         std::tuple<complexd, COMPLEX_TO_COMPLEX_LAMBDA>
+         coeff = {complexd(1.), [](complexd arg){return complexd(1.);}});
+
+    std::pair<std::vector<char>, std::vector<int>> getFactorKeys() const;
+};
 
 template <typename T>
 class ParamInitializer
@@ -47,52 +76,34 @@ class ParamInitializer
 
     ParamInitializer(int param_count, const prod::Domain1D& domain, const std::vector<operators::BoundaryCond<T, T>>& operators);
 
-    PARAMARR(T)& getParams() const;
+    PARAMARR(T)& getParams();
 
     PARAMREF(T)& getReferences() const;
 };
 
-class Integrate
+class EquationIndepPart
 {
-    private:
-    std::vector<char> variables;
-    std::map<char, fourier::CorrectedFourierSeries<complex, complex>> series;
+    array::Array<complexd> fourier_repr;
+    array::Array<double> fftfreq; 
 
-    PARAMARR(complex) parameters;
-    
-    prod::Domain1D domain;
-    std::vector<Equation> equations;
-    std::map<char, int> orders;
-
-    std::vector<basisfunc::Harmonic<complex>> harmonic_basis;
-
-    array::Array<complex> disr_vals;
-    std::vector<std::function<complex(PARAMARR(complex))>> discrepancies;
-
-    array::Array<complex> jacobian_vals;
-    std::vector<std::vector<std::function<complex(PARAMARR(complex))>>> discrepancies_jac;
+    std::vector<COMPLEX_TO_COMPLEX_LAMBDA> elementary_callables;
 
     public:
 
-    Integrate(std::vector<Equation> equations, prod::Domain1D domain, std::vector<char> variables, std::vector<int> orders,
-              std::vector<operators::BoundaryCond<complex, complex>> bconds, int n_freq = 0);
+    EquationIndepPart();
 
-    std::map<char, fourier::CorrectedFourierSeries<complex, complex>> solve(int epochs);
+    EquationIndepPart(std::vector<Term> terms, prod::Domain1D& domain);
 
-    void setDisrepancies(std::vector<operators::BoundaryCond<complex, complex>> bconds, 
-                         std::vector<Equation> equations, std::vector<basisfunc::Harmonic<complex>> basis);
+    COMPLEX_TO_COMPLEX_LAMBDA getCallable() const;
 
-    void updateValues(PARAMARR(complex) params);
+    complexd operator()(complexd arg) const;
 
-    void updateJacobian(PARAMARR(complex) params);
-
-    void newton_raphson_solve(double eps, int epochs_max = 1E5, 
-                              int include_fourier = 1, int include_poly = 1, int include_discont = 1);
+    complexd getFourier(int comp_idx, double freq) const;
 };
 
 class Equation
 {
-    std::map<char, fourier::CorrectedFourierSeries<complex, complex>> solution_series;
+    std::map<char, fourier::CorrectedFourierSeries<complexd, complexd>> solution_series;
     std::vector<Term> terms;
     
     EquationIndepPart indep_part;
@@ -114,63 +125,21 @@ class Equation
 
     std::vector<std::vector<std::pair<char, int>>> getParametersKeys(int param_num);
 
-    std::pair<complex, std::vector<complex>> getODParamMultipliers(const basisfunc::Harmonic<complex>& basis_exp, int exp_idx,
+    std::pair<complexd, std::vector<complexd>> getODParamMultipliers(const basisfunc::Harmonic<complexd>& basis_exp, int exp_idx,
                                                                    std::map<char, 
-                                                                            fourier::CorrectedFourierSeries<complex,
-                                                                                                            complex>>& series,
+                                                                            fourier::CorrectedFourierSeries<complexd,
+                                                                                                            complexd>>& series,
                                                                    std::vector<std::vector<std::pair<char, int>>>& keys,
                                                                    prod::Domain1D& domain
                                                                    ) const;
 
-    std::pair<complex, std::vector<complex>> getCParamMultipliers(std::map<char, 
-                                                                           fourier::CorrectedFourierSeries<complex,
-                                                                                                           complex>>& series,
+    std::pair<complexd, std::vector<complexd>> getCParamMultipliers(std::map<char, 
+                                                                           fourier::CorrectedFourierSeries<complexd,
+                                                                                                           complexd>>& series,
                                                                   std::vector<std::vector<std::pair<char, int>>>& keys,
-                                                                  complex left, complex right
+                                                                  complexd left, complexd right
                                                                   ) const;
 };
-
-
-class EquationIndepPart
-{
-    array::Array<complex> fourier_repr;
-    array::Array<double> fftfreq; 
-
-    std::vector<COMPLEX_TO_COMPLEX_LAMBDA> elementary_callables;
-
-    public:
-
-    EquationIndepPart();
-
-    EquationIndepPart(std::vector<Term> terms, prod::Domain1D& domain);
-
-    COMPLEX_TO_COMPLEX_LAMBDA getCallable() const;
-
-    complex operator()(complex arg) const;
-
-    complex getFourier(int comp_idx, double freq) const;
-};
-
-
-struct Term
-{
-    bool no_derivs;
-    complex coeff_const_part;
-    COMPLEX_TO_COMPLEX_LAMBDA coeff_eval_part;
-
-    std::vector<char> vars;
-    std::vector<int> deriv_keys; // Diff for ODE only
-    std::vector<int> pow;
-    std::vector<std::tuple<COMPLEX_TO_COMPLEX_LAMBDA, std::function<double(double)>>> functions_on_factors; // Functions, assosiated with their derivatives
-
-    Term(std::vector<char> vars, std::vector<int> deriv_keys, std::vector<int> pow,
-         std::tuple<COMPLEX_TO_COMPLEX_LAMBDA> funcs_on_factors, // Maybe, create custom object for better differentiation 
-         std::tuple<complex, COMPLEX_TO_COMPLEX_LAMBDA>
-         coeff = {complex(1.), [=](complex arg){return complex(1.);}});
-
-    std::pair<std::vector<char>, std::vector<int>> getFactorKeys() const;
-};
-
 
 template <typename T>
 class Discrepancy{
@@ -188,7 +157,7 @@ class Discrepancy{
     std::function<T(PARAMARR(T))> eval_lambda;
     std::vector<std::function<T(PARAMARR(T))>> grad_lambdas;
 
-    Discrepancy(){}
+    Discrepancy();
 
     void setGradLambdas();
 
@@ -238,6 +207,44 @@ class InitialCondDiscrepancy : public Discrepancy<T>{
     InitialCondDiscrepancy(const std::map<char, fourier::CorrectedFourierSeries<T, T>>& series,
                            const Equation& input_equation, char var, int ord, T loc, T val
                            );
+};
+
+class Integrate
+{
+    private:
+    std::vector<char> variables;
+    std::map<char, fourier::CorrectedFourierSeries<complexd, complexd>> series;
+
+    PARAMARR(complexd) parameters;
+    
+    prod::Domain1D domain;
+    std::vector<Equation> equations;
+    std::map<char, int> orders;
+
+    std::vector<basisfunc::Harmonic<complexd>> harmonic_basis;
+
+    array::Array<complexd> disr_vals;
+    std::vector<std::function<complexd(PARAMARR(complexd))>> discrepancies;
+
+    array::Array<complexd> jacobian_vals;
+    std::vector<std::vector<std::function<complexd(PARAMARR(complexd))>>> discrepancies_jac;
+
+    public:
+
+    Integrate(std::vector<Equation> equations, prod::Domain1D domain, std::vector<char> variables, std::vector<int> orders,
+              std::vector<operators::BoundaryCond<complexd, complexd>> bconds, int n_freq = 0);
+
+    std::map<char, fourier::CorrectedFourierSeries<complexd, complexd>> solve(int epochs);
+
+    void setDisrepancies(std::vector<operators::BoundaryCond<complexd, complexd>> bconds, 
+                         std::vector<Equation> equations, std::vector<basisfunc::Harmonic<complexd>> basis);
+
+    void updateValues(PARAMARR(complexd) params);
+
+    void updateJacobian(PARAMARR(complexd) params);
+
+    void newton_raphson_solve(double eps, int epochs_max = 1E5, 
+                              int include_fourier = 1, int include_poly = 1, int include_discont = 1);
 };
 
 } // namespace gallite::equation

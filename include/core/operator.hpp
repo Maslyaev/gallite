@@ -11,7 +11,12 @@
 
 namespace gallite::operators{
 
-enum class CondType;
+enum class CondType{
+    Operator,
+    Dirichlet,
+    Neumann,
+    Periodic
+};
 
 template <typename GridType, typename ValType>
 struct BoundaryCond{

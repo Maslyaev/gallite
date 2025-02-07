@@ -142,6 +142,11 @@ Domain1D::Domain1D(std::complex<double> left, std::complex<double> right,
     interp_polynomial = LegendrePoly<std::complex<double>>(legendre_poly_order);
 }
     
+int Domain1D::size() const
+{
+    return grid.size();
+}
+
 std::complex<double> Domain1D::integrate(std::function<std::complex<double>(std::complex<double>)>& func)
 {
     std::complex<double> integral_value(0.);
