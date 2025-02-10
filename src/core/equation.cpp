@@ -294,7 +294,7 @@ int Equation::getParamCount()
     return accum_vals;
 }
 
-std::vector<std::vector<std::pair<char, int>>> Equation::getParametersKeys(int param_num)
+std::vector<std::vector<std::pair<char, int>>> Equation::getParametersKeys()
 {
     if (params_occurence.size() == 0)
         throw std::runtime_error("Vector of parameter occurence in equation has not been constructed yet.");
@@ -305,7 +305,7 @@ std::vector<std::vector<std::pair<char, int>>> Equation::getParametersKeys(int p
         for (char var : vec)
         {
             std::vector<std::pair<char, int>> var_param_keys;
-            for (int idx_coef = 0; idx_coef < param_num; idx_coef++)
+            for (int idx_coef = 0; idx_coef < solution_series.at(var).getParamCount(); idx_coef++)
             {
                 std::pair<char, int> pair = std::make_pair(var, idx_coef);
 
@@ -494,6 +494,23 @@ template <typename T>
 Discrepancy<T>::Discrepancy(){}
 
 template <typename T>
+void Discrepancy<T>::constructParamIdxs(const Equation& input_equation)
+{
+    this->param_idxs = std::map<std::pair<char, int>, int>();
+    int global_idx = 0;
+    for (auto const& [key, series] : input_equation.solution_series)
+    {
+        // int param_num = series.getParamCount();
+        int param_num = var_series.getParamCount();
+        for (int series_param_idx = 0; series_param_idx < param_num; series_param_idx++)
+        {
+            this->param_idxs.emplace(std::make_pair(key, series_param_idx), global_idx);
+            global_idx++;
+        }
+    }
+}
+
+template <typename T>
 void Discrepancy<T>::setGradLambdas() // int param_num
 {
     this->grad_lambdas.reserve(param_idxs.size());
@@ -564,8 +581,8 @@ std::function<T(array::Array<std::reference_wrapper<T>>)> Discrepancy<T>::partia
                         {
                             if (other_param_idx == param_idx)
                                 continue;
-                            std::pair<char, int> other_param_key = pk[multipl_idx][other_param_idx];
-                            multiplier_val *= parameters.at(pk[multipl_idx].at(other_param_key));
+                            // std::pair<char, int> other_param_key = pk[multipl_idx][other_param_idx];
+                            multiplier_val *= parameters.at(idxs.at(pk[multipl_idx][other_param_idx]));
                         }
                         multipler_based_sum += multiplier_val; 
                     }
@@ -593,15 +610,9 @@ OperatorDiscrepancy<T>::OperatorDiscrepancy(const basisfunc::Harmonic<T>& basis_
                                             const std::map<char, fourier::CorrectedFourierSeries<T, T>>& series,
                                             const Equation& input_equation, const prod::Domain1D& domain)
 {
-    int param_count_idx = 0;
-    for (auto const& [key, var_series] : series)
-    {
-        int param_num = var_series.getParamCount();
-        for (int series_param_idx = 0; series_param_idx < param_num; series_param_idx++)
-            param_idxs.emplace(std::make_pair(key, series_param_idx), param_count_idx);
-    }
-                
-    parameters_keys = input_equation.getParametersKeys();
+    this->constructParamIdxs(input_equation);
+    
+    std::vector<std::vector<std::pair<char, int>>> parameters_keys = input_equation.getParametersKeys();
     auto precalc = input_equation.getODParamMultipliers(basis_exp, series, parameters_keys, domain);
     this->precalculated_additive     = precalc.first;
     this->precalculated_multipliers  = precalc.second;
@@ -615,15 +626,9 @@ template <typename T, typename G>
 ConsistencyDiscrepancy<T, G>::ConsistencyDiscrepancy(const std::map<char, fourier::CorrectedFourierSeries<T, T>>& series,
                                                      const Equation& input_equation, std::pair<G, G> loc)
 {
-    int param_count_idx = 0;
-    for (auto const& [key, var_series] : series)
-    {
-        int param_num = var_series.getParamCount();
-        for (int series_param_idx = 0; series_param_idx < param_num; series_param_idx++)
-            param_idxs.emplace(std::make_pair(key, series_param_idx), param_count_idx);
-    }
+    this->constructParamIdxs(input_equation);
 
-    parameters_keys = input_equation.getParametersKeys();
+    std::vector<std::vector<std::pair<char, int>>> parameters_keys = input_equation.getParametersKeys();
     auto precalc = input_equation.getCParamMultipliers(series, parameters_keys, loc.first, loc.second);
     this->precalculated_additive     = precalc.first;
     this->precalculated_multipliers  = precalc.second;
@@ -639,13 +644,7 @@ InitialCondDiscrepancy<T>::InitialCondDiscrepancy(const std::map<char, fourier::
 {
     int condition_param_count = series.at(var).getParamCount();
 
-    int param_count_idx = 0;
-    for (auto const& [key, var_series] : series)
-    {
-        int param_num = var_series.getParamCount();
-        for (int series_param_idx = 0; series_param_idx < param_num; series_param_idx++)
-            param_idxs.emplace(std::make_pair(key, series_param_idx), param_count_idx);
-    }
+    this->constructParamIdxs(input_equation);
 
     this->precalculated_multipliers.reserve(condition_param_count);
     this->parameters_keys.reserve(condition_param_count);

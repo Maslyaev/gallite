@@ -103,7 +103,7 @@ class EquationIndepPart
 
 class Equation
 {
-    std::map<char, fourier::CorrectedFourierSeries<complexd, complexd>> solution_series;
+    std::map<char, fourier::CorrectedFourierSeries<complexd, complexd>>* solution_series;
     std::vector<Term> terms;
     
     EquationIndepPart indep_part;
@@ -162,6 +162,8 @@ class Discrepancy{
     void setGradLambdas();
 
     void setEvalLambda();
+
+    void constructParamIdxs();
 
     std::function<T(array::Array<std::reference_wrapper<T>> parameters)> partialDeriv(int deriv_param_idx);
 
