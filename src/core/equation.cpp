@@ -18,17 +18,24 @@
 #include <basisfunc/basis.hpp>
 #include <basisfunc/fourier.hpp>
 
+#ifndef complexd
 #define complexd std::complex<double>
+#endif
+
+#ifndef COMPLEX_TO_COMPLEX_LAMBDA
 #define COMPLEX_TO_COMPLEX_LAMBDA std::function<complexd(complexd)>
+#endif
+
+#ifndef index2d
 #define index2d std::tuple<int, int>
-#define param_triplet std::tuple<char, int, int>
+#endif
+
+// #define param_triplet std::tuple<char, int, int>
 
 namespace gallite::equation{
 
 #define PARAMREF(T) std::vector<std::reference_wrapper<T>>
 #define PARAMARR(T) array::Array<T>
-
-// constexpr complexd I1(0., 1.);
 
 template <typename RangeType>
 std::vector<RangeType> cartprod_by_elem(std::vector<RangeType> const &r1, RangeType const &r2)
@@ -187,9 +194,10 @@ void Integrate::setDisrepancies(std::vector<operators::BoundaryCond<complexd, co
 {
     for (int eq_idx = 0; eq_idx < equations.size(); eq_idx++)
     { // Parse cond number, coupled with op, consistency & BC discrepancies, usr basis func and other stuff...
-        for (basisfunc::Harmonic<complexd> const& harmonic : basis)
+        for (int harmonic_idx = 0; harmonic_idx < basis.size(); harmonic_idx++)// (basisfunc::Harmonic<complexd> const& harmonic : basis)
         {
-            OperatorDiscrepancy<complexd> discr_constructor(harmonic, series, equations.at(eq_idx), domain);
+            OperatorDiscrepancy<complexd> discr_constructor(basis.at(harmonic_idx), harmonic_idx, series, 
+                                                            equations.at(eq_idx), domain);
             discrepancies.push_back(discr_constructor.eval_lambda);
             discrepancies_jac.push_back(discr_constructor.grad_lambdas);
         }
@@ -287,14 +295,14 @@ Equation::Equation(std::vector<Term> terms, prod::Domain1D domain)
 int Equation::getParamCount()
 {
     int accum_vals = 0;
-    for (auto const& [key, spec_series] : solution_series)
+    for (auto const& [key, spec_series] : *solution_series)
     {
         accum_vals += spec_series.getParamCount();
     }
     return accum_vals;
 }
 
-std::vector<std::vector<std::pair<char, int>>> Equation::getParametersKeys()
+std::vector<std::vector<std::pair<char, int>>> Equation::getParametersKeys() const // int param_num
 {
     if (params_occurence.size() == 0)
         throw std::runtime_error("Vector of parameter occurence in equation has not been constructed yet.");
@@ -305,7 +313,7 @@ std::vector<std::vector<std::pair<char, int>>> Equation::getParametersKeys()
         for (char var : vec)
         {
             std::vector<std::pair<char, int>> var_param_keys;
-            for (int idx_coef = 0; idx_coef < solution_series.at(var).getParamCount(); idx_coef++)
+            for (int idx_coef = 0; idx_coef < (*solution_series).at(var).getParamCount(); idx_coef++)
             {
                 std::pair<char, int> pair = std::make_pair(var, idx_coef);
 
@@ -322,8 +330,8 @@ std::vector<std::vector<std::pair<char, int>>> Equation::getParametersKeys()
 
 std::pair<complexd, std::vector<complexd>> 
     Equation::getODParamMultipliers(const basisfunc::Harmonic<complexd>& basis_exp, int exp_idx,
-                                    std::map<char, fourier::CorrectedFourierSeries<complexd, complexd>>& series,
-                                    std::vector<std::vector<std::pair<char, int>>>& keys, prod::Domain1D& domain) const
+                                    const std::map<char, fourier::CorrectedFourierSeries<complexd, complexd>>& series,
+                                    const std::vector<std::vector<std::pair<char, int>>>& keys, const prod::Domain1D& domain) const
 {
     std::vector<complexd> multipliers(keys.size(), static_cast <complexd> (0.));
     complexd additive_val = indep_part.getFourier(exp_idx, basis_exp.freq.real());
@@ -356,7 +364,7 @@ std::pair<complexd, std::vector<complexd>>
             {
                 std::tuple<COMPLEX_TO_COMPLEX_LAMBDA, complexd, int> factor_eval_parts = 
                     series.at(term_repr_for_parsing[factor_idx].first).getFactor(term_repr_for_parsing[factor_idx].second,
-                                                                                    term_info.second.at(factor_idx));
+                                                                                 term_info.second.at(factor_idx));
 
                 intrinsic_coeffs.push_back(std::get<0>(factor_eval_parts));
                 exponential += std::get<1>(factor_eval_parts);
@@ -373,8 +381,8 @@ std::pair<complexd, std::vector<complexd>>
 }
 
 std::pair<complexd, std::vector<complexd>> 
-    Equation::getCParamMultipliers(std::map<char, fourier::CorrectedFourierSeries<complexd, complexd>>& series,
-                                   std::vector<std::vector<std::pair<char, int>>>& keys,
+    Equation::getCParamMultipliers(const std::map<char, fourier::CorrectedFourierSeries<complexd, complexd>>& series,
+                                   const std::vector<std::vector<std::pair<char, int>>>& keys,
                                    complexd left, complexd right) const
 {
     // This method differs from the getODParamMultipliers only by the lack on Fourier domain integration
@@ -409,7 +417,7 @@ std::pair<complexd, std::vector<complexd>>
             {
                 std::tuple<COMPLEX_TO_COMPLEX_LAMBDA, complexd, int> factor_eval_parts = 
                 series.at(term_repr_for_parsing[factor_idx].first).getFactor(term_repr_for_parsing[factor_idx].second,
-                                                                                term_info.second.at(factor_idx));
+                                                                             term_info.second.at(factor_idx));
 
                 intrinsic_coeffs.push_back(std::get<0>(factor_eval_parts));
                 exponential += std::get<1>(factor_eval_parts);
@@ -498,10 +506,10 @@ void Discrepancy<T>::constructParamIdxs(const Equation& input_equation)
 {
     this->param_idxs = std::map<std::pair<char, int>, int>();
     int global_idx = 0;
-    for (auto const& [key, series] : input_equation.solution_series)
+    for (auto const& [key, series] : *(input_equation.solution_series))
     {
         // int param_num = series.getParamCount();
-        int param_num = var_series.getParamCount();
+        int param_num = series.getParamCount();
         for (int series_param_idx = 0; series_param_idx < param_num; series_param_idx++)
         {
             this->param_idxs.emplace(std::make_pair(key, series_param_idx), global_idx);
@@ -517,7 +525,7 @@ void Discrepancy<T>::setGradLambdas() // int param_num
 
     for (int deriv_param_idx = 0; deriv_param_idx < param_idxs.size(); deriv_param_idx++)
     {
-        grad_lambdas.push_back(partialDeriv(deriv_param_idx));
+        grad_lambdas.push_back(this->partialDeriv(deriv_param_idx));
     }
 }
 
@@ -547,11 +555,11 @@ void Discrepancy<T>::setEvalLambda()
 }
 
 template <typename T>
-std::function<T(array::Array<std::reference_wrapper<T>>)> Discrepancy<T>::partialDeriv(int deriv_param_idx)
+std::function<T(PARAMARR(T))> Discrepancy<T>::partialDeriv(int deriv_param_idx)
 {
     return [pa = this->precalculated_additive, pm = this->precalculated_multipliers, pk = this->parameters_keys,
-            up = this->unrewritable_parts, idxs = this->param_idxs, dpi = this->deriv_param_idx]
-            (std::map<char, PARAMARR(T)> parameters)
+            up = this->unrewritable_parts, idxs = this->param_idxs, dpi = deriv_param_idx]
+            (PARAMARR(T) parameters) // std::map<char, PARAMARR(T)>
             {
                 T sum = static_cast <T> (0.);
                 for (int multipl_idx = 0; multipl_idx < pk.size(); multipl_idx++)
@@ -593,27 +601,28 @@ std::function<T(array::Array<std::reference_wrapper<T>>)> Discrepancy<T>::partia
 }
 
 template <typename T>
-T Discrepancy<T>::eval(array::Array<std::reference_wrapper<T>> parameters)
+T Discrepancy<T>::eval(PARAMARR(T) parameters)
 {
     return this->eval_lambda(parameters);
 }
 
 template <typename T>
-T Discrepancy<T>::diff(array::Array<std::reference_wrapper<T>> parameters, int param_idx)
+T Discrepancy<T>::diff(PARAMARR(T) parameters, int param_idx)
 {
     return this->grad_lambdas.at(param_idx)(parameters);
 }
 
 
 template <typename T>
-OperatorDiscrepancy<T>::OperatorDiscrepancy(const basisfunc::Harmonic<T>& basis_exp,
+OperatorDiscrepancy<T>::OperatorDiscrepancy(const basisfunc::Harmonic<T>& basis_exp, int harmonic_idx,
                                             const std::map<char, fourier::CorrectedFourierSeries<T, T>>& series,
                                             const Equation& input_equation, const prod::Domain1D& domain)
 {
     this->constructParamIdxs(input_equation);
     
     std::vector<std::vector<std::pair<char, int>>> parameters_keys = input_equation.getParametersKeys();
-    auto precalc = input_equation.getODParamMultipliers(basis_exp, series, parameters_keys, domain);
+    auto precalc = input_equation.getODParamMultipliers(basis_exp, harmonic_idx, series, 
+                                                        parameters_keys, domain);
     this->precalculated_additive     = precalc.first;
     this->precalculated_multipliers  = precalc.second;
 
@@ -646,12 +655,14 @@ InitialCondDiscrepancy<T>::InitialCondDiscrepancy(const std::map<char, fourier::
 
     this->constructParamIdxs(input_equation);
 
+    this->precalculated_additive = -val;
     this->precalculated_multipliers.reserve(condition_param_count);
     this->parameters_keys.reserve(condition_param_count);
 
-    for (int param_idx = 0; param_idx < series.at(condition_param_count); param_idx++)
+
+    for (int param_idx = 0; param_idx < condition_param_count; param_idx++) // series.at(condition_param_count)
     {
-        std::tuple<std::function<T(T)>, T, int> factor_comp = series.at(condition_param_count).getFactor();
+        const std::tuple<std::function<T(T)>, T, int> factor_comp = series.at(var).getFactor(param_idx, ord);
 
         if (std::get<2>(factor_comp) == 0)
             this->precalculated_multipliers[param_idx] = std::get<0>(factor_comp)(loc) *
@@ -660,7 +671,7 @@ InitialCondDiscrepancy<T>::InitialCondDiscrepancy(const std::map<char, fourier::
             this->precalculated_multipliers[param_idx] = std::get<0>(factor_comp)(loc) *
                                                             std::pow(loc, std::get<2>(factor_comp));
 
-        this->parameters_keys[param_idx] = std::make_pair(var, param_idx);
+        this->parameters_keys[param_idx] = {std::make_pair(var, param_idx)};
     }
 }
 

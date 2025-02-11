@@ -72,10 +72,10 @@ set(CPACK_PROJECT_NAME ${PROJECT_NAME})
 set(CPACK_PROJECT_VERSION ${PROJECT_VERSION})
 include(CPack)
 
-find_package(Python3 3.10 COMPONENTS Development NumPy REQUIRED)
-find_package(PythonLibs 3.10 REQUIRED)
+find_package(Python3 3.10 COMPONENTS Development NumPy REQUIRED) # NumPy
+find_package(PythonLibs 3.10 COMPONENTS Development NumPy REQUIRED)
 
 include_directories(${Python3_INCLUDE_DIRS}
                     ${Python3_NumPy_INCLUDE_DIRS})
 
-target_link_libraries(${PROJECT_NAME} python3.10 numpy)
+target_link_libraries(${PROJECT_NAME} python3.10 numpy) # 

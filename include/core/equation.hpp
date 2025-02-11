@@ -103,13 +103,13 @@ class EquationIndepPart
 
 class Equation
 {
-    std::map<char, fourier::CorrectedFourierSeries<complexd, complexd>>* solution_series;
     std::vector<Term> terms;
     
     EquationIndepPart indep_part;
     std::vector<std::vector<char>> params_occurence;
 
     public:
+    std::map<char, fourier::CorrectedFourierSeries<complexd, complexd>>* solution_series;
 
     using iterator = Term*;
     iterator begin() {return terms.data();}
@@ -123,22 +123,22 @@ class Equation
 
     int getParamCount();
 
-    std::vector<std::vector<std::pair<char, int>>> getParametersKeys(int param_num);
+    std::vector<std::vector<std::pair<char, int>>> getParametersKeys() const; // int param_num
 
     std::pair<complexd, std::vector<complexd>> getODParamMultipliers(const basisfunc::Harmonic<complexd>& basis_exp, int exp_idx,
-                                                                   std::map<char, 
-                                                                            fourier::CorrectedFourierSeries<complexd,
-                                                                                                            complexd>>& series,
-                                                                   std::vector<std::vector<std::pair<char, int>>>& keys,
-                                                                   prod::Domain1D& domain
-                                                                   ) const;
+                                                                     const std::map<char, 
+                                                                                    fourier::CorrectedFourierSeries<complexd,
+                                                                                                                    complexd>>& series,
+                                                                     const std::vector<std::vector<std::pair<char, int>>>& keys,
+                                                                     const prod::Domain1D& domain
+                                                                     ) const;
 
-    std::pair<complexd, std::vector<complexd>> getCParamMultipliers(std::map<char, 
-                                                                           fourier::CorrectedFourierSeries<complexd,
-                                                                                                           complexd>>& series,
-                                                                  std::vector<std::vector<std::pair<char, int>>>& keys,
-                                                                  complexd left, complexd right
-                                                                  ) const;
+    std::pair<complexd, std::vector<complexd>> getCParamMultipliers(const std::map<char, 
+                                                                                   fourier::CorrectedFourierSeries<complexd,
+                                                                                                                   complexd>>& series,
+                                                                    const std::vector<std::vector<std::pair<char, int>>>& keys,
+                                                                    complexd left, complexd right
+                                                                    ) const;
 };
 
 template <typename T>
@@ -163,13 +163,13 @@ class Discrepancy{
 
     void setEvalLambda();
 
-    void constructParamIdxs();
+    void constructParamIdxs(const Equation& input_equation);
 
-    std::function<T(array::Array<std::reference_wrapper<T>> parameters)> partialDeriv(int deriv_param_idx);
+    std::function<T(PARAMARR(T) parameters)> partialDeriv(int deriv_param_idx);
 
-    T eval(array::Array<std::reference_wrapper<T>> parameters);
+    T eval(PARAMARR(T) parameters);
 
-    T diff(array::Array<std::reference_wrapper<T>> parameters, int param_idx);
+    T diff(PARAMARR(T) parameters, int param_idx);
 };
 
 
@@ -180,7 +180,7 @@ class OperatorDiscrepancy : public Discrepancy<T>{
     std::vector<std::function<T(std::map<char, PARAMARR(T)>)>> unrewritable_parts;
 
     public:
-    OperatorDiscrepancy(const basisfunc::Harmonic<T>& basis_exp,
+    OperatorDiscrepancy(const basisfunc::Harmonic<T>& basis_exp, int harmonic_idx,
                         const std::map<char, fourier::CorrectedFourierSeries<T, T>>& series,
                         const Equation& input_equation,
                         const prod::Domain1D& domain);

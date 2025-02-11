@@ -91,13 +91,13 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
 
     void setCoeffRef(PARAMREF(T)& parameters);
 
-    std::tuple<std::function<T(T)>, T, int> getFactor(int index, int diff_ord = 0);
+    std::tuple<std::function<T(T)>, T, int> getFactor(const int index, int diff_ord = 0) const;
 
-    std::tuple<std::function<T(T)>, T, int> getHarmonicFactor(int index, int diff_ord = 0);
+    std::tuple<std::function<T(T)>, T, int> getHarmonicFactor(const int index, int diff_ord = 0) const;
 
-    std::tuple<std::function<T(T)>, T, int> getPolynomialFactor(int index, int diff_ord = 0);
+    std::tuple<std::function<T(T)>, T, int> getPolynomialFactor(const int index, int diff_ord = 0) const;
 
-    std::tuple<std::function<T(T)>, T, int> getHeavisideFactor(int index, int diff_ord = 0);
+    std::tuple<std::function<T(T)>, T, int> getHeavisideFactor(const int index, int diff_ord = 0) const;
 
 };
 

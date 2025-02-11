@@ -33,11 +33,11 @@ class LegendrePoly {
 
     array::Array<T> operator()(array::Array<T> inp);
 
-    array::Array<T> getRoots();
+    array::Array<T> getRoots() const;
 
-    array::Array<T> getQuadratureCoeff();
+    array::Array<T> getQuadratureCoeff() const;
 
-   T integrate(std::function<T(T)>& func, T left = static_cast <T> (-1.), T right = static_cast <T> (1.));
+   T integrate(const std::function<T(T)>& func, T left = static_cast <T> (-1.), T right = static_cast <T> (1.)) const;
 };
 
 
@@ -53,7 +53,7 @@ struct Domain1D{
     
     int size() const; 
 
-    std::complex<double> integrate(std::function<std::complex<double>(std::complex<double>)>& func);
+    std::complex<double> integrate(const std::function<std::complex<double>(std::complex<double>)>& func) const;
 
     std::complex<double> left();
 

@@ -90,6 +90,7 @@ LegendrePoly<T>::LegendrePoly(int order)
                                     return this->order / (1 - std::pow(x, 2)) * (red_ord_poly - full_ord_poly);
                                     };
     this->roots = getRoots();
+    this->quadrature_coeff = getQuadratureCoeff();
 }
 
 template <typename T>
@@ -100,7 +101,7 @@ array::Array<T> LegendrePoly<T>::operator()(array::Array<T> inp)
 }
 
 template <typename T>
-array::Array<T> LegendrePoly<T>::getRoots()
+array::Array<T> LegendrePoly<T>::getRoots() const
 {
     array::Array<T> _roots;
     std::vector<T> res;
@@ -113,17 +114,17 @@ array::Array<T> LegendrePoly<T>::getRoots()
 }
 
 template <typename T>
-array::Array<T> LegendrePoly<T>::getQuadratureCoeff()
+array::Array<T> LegendrePoly<T>::getQuadratureCoeff() const
 {
     return 2./((1 - this->roots.power(2)) * this->roots.apply(deriv_callable).power(2));
 }
 
 template <typename T>
-T LegendrePoly<T>::integrate(std::function<T(T)>& func, T left = static_cast <T> (-1.), 
-                             T right = static_cast <T> (1.))
+T LegendrePoly<T>::integrate(const std::function<T(T)>& func, T left = static_cast <T> (-1.), 
+                             T right = static_cast <T> (1.)) const
 {
     array::Array<T> integr_points = (right - left)/2. * this->roots + (right + left)/2.;
-    return (right - left)/2. * (integr_points.apply(func) * polynomial.quadratureCoeff).sum();
+    return (right - left)/2. * (integr_points.apply(func) * polynomial.quadrature_coeff).sum();
 }
 
 
@@ -147,7 +148,7 @@ int Domain1D::size() const
     return grid.size();
 }
 
-std::complex<double> Domain1D::integrate(std::function<std::complex<double>(std::complex<double>)>& func)
+std::complex<double> Domain1D::integrate(const std::function<std::complex<double>(std::complex<double>)>& func) const
 {
     std::complex<double> integral_value(0.);
     for (int subdomain_idx = 0; subdomain_idx < grid.size() - 1; subdomain_idx++)

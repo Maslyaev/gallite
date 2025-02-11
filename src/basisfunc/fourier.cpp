@@ -320,7 +320,7 @@ void CorrectedFourierSeries<T, G>::setCoeffRef(PARAMREF(T)& parameters) // valid
 }
 
 template <typename T, typename G>
-std::tuple<std::function<T(T)>, T, int> CorrectedFourierSeries<T, G>::getFactor(int index, int diff_ord = 0)
+std::tuple<std::function<T(T)>, T, int> CorrectedFourierSeries<T, G>::getFactor(const int index, int diff_ord = 0) const
 {
     if (index < A_n.size())
         return getHarmonicFactor(index, diff_ord);
@@ -333,7 +333,7 @@ std::tuple<std::function<T(T)>, T, int> CorrectedFourierSeries<T, G>::getFactor(
 }
 
 template <typename T, typename G>
-std::tuple<std::function<T(T)>, T, int> CorrectedFourierSeries<T, G>::getHarmonicFactor(int index, int diff_ord = 0)
+std::tuple<std::function<T(T)>, T, int> CorrectedFourierSeries<T, G>::getHarmonicFactor(const int index, int diff_ord = 0) const
 {
     // TODO: In refactoring move to the corresponding class in basis.cpp file
     if (diff_ord == 0)
@@ -345,7 +345,7 @@ std::tuple<std::function<T(T)>, T, int> CorrectedFourierSeries<T, G>::getHarmoni
 }
 
 template <typename T, typename G>
-std::tuple<std::function<T(T)>, T, int> CorrectedFourierSeries<T, G>::getPolynomialFactor(int index, int diff_ord = 0)
+std::tuple<std::function<T(T)>, T, int> CorrectedFourierSeries<T, G>::getPolynomialFactor(const int index, int diff_ord = 0) const
 {
     // TODO: In refactoring move to the corresponding class in basis.cpp file        
     if (diff_ord == 0)
@@ -365,7 +365,7 @@ std::tuple<std::function<T(T)>, T, int> CorrectedFourierSeries<T, G>::getPolynom
 }
 
 template <typename T, typename G>
-std::tuple<std::function<T(T)>, T, int> CorrectedFourierSeries<T, G>::getHeavisideFactor(int index, int diff_ord = 0)
+std::tuple<std::function<T(T)>, T, int> CorrectedFourierSeries<T, G>::getHeavisideFactor(const int index, int diff_ord = 0) const
 {
     // TODO: In refactoring move to the corresponding class in basis.cpp file        
     if (diff_ord == 0)
