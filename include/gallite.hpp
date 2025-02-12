@@ -10,3 +10,5 @@
 // }
 
 #include <basisfunc/fourier.hpp>
+
+#include <core/equation.hpp>

@@ -56,6 +56,8 @@ class Array{
 
     void swap(int first, int second, int axis);    
 
+    bool operator==(Array<T>& arg);
+
     T sum();
 
     Array<T> apply(std::function<T(T)> func);
@@ -75,6 +77,10 @@ class Array{
     Array<T> operator+(T& arg);
 
     Array<T>& operator+=(T& arg);
+
+    Array<T> operator-(T& arg);
+
+    Array<T>& operator-=(T& arg);
 
     T& at(int index);
 

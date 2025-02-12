@@ -138,6 +138,27 @@ void Array<T>::swap(int first, int second, int axis)
     }
 }
 
+template <typename T>
+bool Array<T>::operator==(Array<T>& other)
+{
+    T eps = static_cast <T> (1E-7); // Set more refined procedure based on the std::numeric_limits
+
+    if (other.ndim != this->ndim)
+        return false;
+    
+    for (int dim_idx = 0; dim_idx < this->shape.size(); dim_idx++)
+    {
+        if (this->shape.at(dim_idx) != other.shape.at(dim_idx)) 
+            return false;
+    }
+
+    for (int internal_idx = 0; internal_idx < this->vals.size(); internal_idx++)
+    {
+        if (std::abs(this->vals.at(internal_idx) - other.vals.at(internal_idx)) > eps)
+            return false;
+    }
+    return true;
+}
 
 template <typename T>
 T Array<T>::sum(){
@@ -319,6 +340,27 @@ Array<T>& Array<T>::operator+=(T& arg){
     return *this;   
 }
 
+template <typename T>
+Array<T> Array<T>::operator-(T& arg){
+    Array<T> result{shape};
+    result.from_vector(vals);
+
+    for (int idx = 0; idx < shape[0]; idx++)
+    {
+        result.vals[idx] -= arg;
+    }
+    return result;
+}
+
+
+template <typename T>
+Array<T>& Array<T>::operator-=(T& arg){
+    for (int idx = 0; idx < shape[0]; idx++)
+    {
+        this->vals[idx]-= arg;
+    }
+    return *this;   
+}
 
 template <typename T>
 T& Array<T>::at(int index)

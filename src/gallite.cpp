@@ -3,6 +3,7 @@
 // #include "numpy/arrayobject.h"
 
 #include <core/equation.hpp>
+// #include <array/array.hpp>
 
 namespace gallite::base{
 
