@@ -7,13 +7,13 @@
 #include <tuple>
 #include <complex>
 
-#include <array/array.hpp>
-#include <array/linalg.hpp>
+#include "array/array.hpp"
+#include "array/linalg.hpp"
 
-#include <basisfunc/prod.hpp>
-#include <basisfunc/basis.hpp>
-#include <basisfunc/fourier.hpp>
-#include <core/operator.hpp>
+#include "basisfunc/prod.hpp"
+#include "basisfunc/basis.hpp"
+#include "basisfunc/fourier.hpp"
+#include "core/operator.hpp"
 
 #ifndef complexd
 #define complexd std::complex<double>
@@ -31,8 +31,12 @@
 
 namespace gallite::equation{
 
-#define PARAMREF(T) std::vector<std::reference_wrapper<T>>
+#ifndef PARAMARR
 #define PARAMARR(T) array::Array<T>
+#endif
+
+#define PARAMREF(T) std::vector<std::reference_wrapper<T>>
+
 
 constexpr complexd I1(0., 1.);
 
@@ -241,12 +245,15 @@ class Integrate
     void setDisrepancies(std::vector<operators::BoundaryCond<complexd, complexd>> bconds, 
                          std::vector<Equation> equations, std::vector<basisfunc::Harmonic<complexd>> basis);
 
-    void updateValues(PARAMARR(complexd) params);
+    // void updateValues(PARAMARR(complexd) params);
 
-    void updateJacobian(PARAMARR(complexd) params);
+    // void updateJacobian(PARAMARR(complexd) params);
 
-    void newton_raphson_solve(double eps, int epochs_max = 1E5, 
-                              int include_fourier = 1, int include_poly = 1, int include_discont = 1);
+    void newton_raphson_solve(double eps, int epochs_max = 1E5); // , int include_fourier = 1, int include_poly = 1, int include_discont = 1)
+
+    PARAMARR(complexd)& getParams();
+
+    std::map<char, fourier::CorrectedFourierSeries<complexd, complexd>>& getSeries(); 
 };
 
 } // namespace gallite::equation

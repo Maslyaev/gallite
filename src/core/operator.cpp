@@ -5,8 +5,9 @@
 #include <string>
 #include <tuple>
 
-#include <core/operator.hpp>
-#include <array/array.hpp>
+#include "array/array.hpp"
+
+#include "core/operator.hpp"
 
 namespace gallite::operators{
 

@@ -3,88 +3,62 @@
 #include <math.h>
 #include <complex>
 
-#include <array/array.hpp>
-#include <basisfunc/basis.hpp>
+#include "array/array.hpp"
+#include "basisfunc/basis.hpp"
+
+#ifndef complexd
+#define complexd std::complex<double>
+#endif
+
+#ifndef complexl
+#define complexl std::complex<long>
+#endif
+
+#ifndef complexll
+#define complexll std::complex<long long>
+#endif
 
 namespace gallite::basisfunc{
 
-constexpr double PI = 3.14159265358979323846;
-constexpr double E = 2.71828182845904523536;
+constexpr long long PI = 3.14159265358979323846;
+
+template <typename T>
+T getPI()
+{
+    return static_cast<T> (PI);
+}
+
 constexpr std::complex<double> I1(0., 1.);
 
 template <typename T> 
 T heaviside(T arg)
 {
-    if (arg < static_cast <T>(0)){
+    if (arg < static_cast <T>(0))
+    {
         return static_cast <T>(0);
     }
-    else {
+    else
+    {
         return static_cast <T>(1);
     };
 }
 
-
-template <typename T>
-struct AbstractFunction{
-    virtual T operator()(T arg) = 0;
-    virtual diff() = 0;
-};
-
-
 template <typename T>
 Harmonic<T> operator*(Harmonic<T> left, Harmonic<T> right){
-    std::function<T(T)> new_coeff = [cleft = left.intrinsic_coeff, cright = right.intrinsic_coeff](T arg){
-        return cleft(arg) * cright(arg)};
+    std::function<T(T)> new_coeff = [cleft = left.intrinsic_coeff, cright = right.intrinsic_coeff](T arg)
+                                    {return cleft(arg) * cright(arg);};
     return Harmonic<T>{left.freq + right.freq, new_coeff};
 }
 
-
-// // Rework all coeffs to have double types
-// template <typename T>
-// struct ProductFunc : public AbstractFunction{
-//     std::function<T(T)> intrinsic_coeff;
-//     AbstractFunction<T> left;
-//     AbstractFunction<T> right;
-
-//     std::function<T(T)> callable;    
-
-//     ProductFunc(AbstractFunction<T> left, AbstractFunction<T> right) 
-//     : left(left), right(right)
-//     {
-//         intrinsic_coeff = [cleft = this->left.intrinsic_coeff, cright = this->right.intrinsic_coeff](T arg){
-//             return cleft(arg) * cright(arg)};
-//         left.intrinsic_coeff = [=](T arg){return static_cast <T> (1.)};
-//         right.intrinsic_coeff = [=](T arg){return static_cast <T> (1.)};
-
-//         std::function<T(T)> callable = [left, right, intrinsic_coeff](T arg)
-//         {
-//             return intrinsic_coeff(arg) * left(arg) * right(arg);
-//         };    
-//     }
-
-//     T operator()(T arg) const
-//     {
-//         return callable(arg);
-//     }
-
-//     // std::tuple<std::function<T(T)>, ProductFunc<T>, ProductFunc<T>> diff() const
-//     // {
-//     //     return 
-//     // }
-
-// };
-
-
 template <typename T>
-Monomial<T>::Monomial(int power, std::function<T(T)> intrinsic_coeff = [](T arg){return static_cast <T> (1.);},
-                      std::function<T(T)> on_arg = [=](T arg){return arg}) // AbstractFunction -> std::function<T(T)>
+Monomial<T>::Monomial(int power, std::function<T(T)> intrinsic_coeff, std::function<T(T)> on_arg)
 : power(power), intrinsic_coeff(intrinsic_coeff), on_arg(on_arg)
 {
     // example of an on_arg function is [t_0](T arg){return arg - t_0}
     // that is the linear function with slope = 1., thus its derivative is 1.
-    callable = [power = this->power, func = this->on_arg](T arg)
+    callable = [intrinsic_coeff, power = this->power, func = this->on_arg](T arg)
     {
-        return intrinsic_coeff(arg) * std::power(func(arg), power);
+        return intrinsic_coeff(arg) * std::pow(func(arg), power);
     };
 }
 
@@ -115,12 +89,11 @@ Monomial<T> Monomial<T>::diff() const
     }
 }
 
-
 template <typename T>
-Harmonic<T>::Harmonic(T freq, std::function<T(T)> intrinsic_coeff  = [](T arg){return static_cast<T> (1.)})
+Harmonic<T>::Harmonic(T freq, std::function<T(T)> intrinsic_coeff)
 : freq(freq), intrinsic_coeff(intrinsic_coeff)
 {
-    exponent = I1 * 2 * PI * freq;
+    exponent = I1 * T(2.) * getPI<T>() * freq;
 }
 
 template <typename T>
@@ -129,17 +102,6 @@ T Harmonic<T>::operator()(T arg) const
     return intrinsic_coeff(arg) * std::exp(exponent * arg);
 }
 
-    // std::tuple<std::function<T(T)>, T> split_exp_coeff() const
-    // {
-    //     return {intrinsic_coeff, exponent};
-    // }
-
-
-template <typename T>
-T Harmonic<T>::operator()(T arg) const
-{
-    return intrinsic_coeff(arg) * std::exp(exponent * arg);
-}
 
 template <typename T>
 Harmonic<T> Harmonic<T>::diff() const
@@ -151,29 +113,78 @@ Harmonic<T> Harmonic<T>::diff() const
     return Harmonic<T>(freq, new_intrinsic_coeff);        
 }
 
-// template <typename T>
-// virtual void BasisFunction<T>::setParameters(std::vector<T> A) = 0;
+// Explicit declaration for functions
 
-// template <typename T>
-// virtual std::function<T(T)> BasisFunction<T>::createCallable() = 0;
+// Heaviside
 
-// template <typename T>
-// virtual std::complex<T> BasisFunction<T>::getMultipliers(std::complex<T> arg, int idx) = 0;
+template double heaviside(double arg);
 
-// template <typename T>
-// virtual std::complex<T> BasisFunction<T>::operator()(T arg) = 0;
+template long heaviside(long arg);
 
-// template <typename T>
-// virtual array::Array<std::complex<T>> BasisFunction<T>::operator()(array::Array<T> arg) = 0;
+template long long heaviside(long long arg);
 
-// template <typename T>
-// virtual array::Array<std::complex<T>> BasisFunction<T>::grad(T arg) = 0;
+template complexd heaviside(complexd arg);
 
-// template <typename T>
-// virtual array::Array<std::function<std::complex<T>(std::complex<T>)>> BasisFunction<T>::pgrad(T arg, bool full=false) = 0;
+template complexl heaviside(complexl arg);
 
-// template <typename T>
-// virtual BasisFunction<T> BasisFunction<T>::operator+(BasisFunction<T>& other) = 0;
+template complexll heaviside(complexll arg);
 
+// getPI
+
+template double getPI();
+
+template long getPI();
+
+template long long getPI();
+
+template complexd getPI();
+
+template complexl getPI();
+
+template complexll getPI();
+
+// Explicit declaration for classes
+
+// Monomial function
+
+template struct Monomial<double>;
+
+template struct Monomial<long>;
+
+template struct Monomial<long long>;
+
+template struct Monomial<complexd>;
+
+template struct Monomial<complexl>;
+
+template struct Monomial<complexll>;
+
+// Harmonic function
+
+template struct Harmonic<double>;
+
+template struct Harmonic<long>;
+
+template struct Harmonic<long long>;
+
+template struct Harmonic<complexd>;
+
+template struct Harmonic<complexl>;
+
+template struct Harmonic<complexll>;
+
+// Basis ifunction function
+
+template struct BasisFunction<double>;
+
+template struct BasisFunction<long>;
+
+template struct BasisFunction<long long>;
+
+template struct BasisFunction<complexd>;
+
+template struct BasisFunction<complexl>;
+
+template struct BasisFunction<complexll>;
 
 }

@@ -5,14 +5,26 @@
 #include <stdexcept>
 #include <math.h>
 
-#include <array/array.hpp>
-#include <array/linalg.hpp>
+#include "array/array.hpp"
+#include "array/linalg.hpp"
+
+#ifndef complexd
+#define complexd std::complex<double>
+#endif
+
+#ifndef complexl
+#define complexl std::complex<long>
+#endif
+
+#ifndef complexll
+#define complexll std::complex<long long>
+#endif
 
 namespace gallite::linalg{
 
-template <typename T>
-double norm(array::Array<T> A, int ord){
-    double val = 0.0;
+template <typename T, typename G>
+G norm(array::Array<T> A, int ord){
+    G val = static_cast <G> (0.0);
 
     switch (ord)
     {
@@ -161,5 +173,54 @@ array::Array<T> solve(array::Array<T> A, array::Array<T> b){
     return x;
 }
 
-};
+// Explicit declaration for functions
 
+// norm templates  
+
+template double norm<double, double>(array::Array<double> A, int ord);
+
+template long norm<long, long>(array::Array<long> A, int ord);
+
+template long long norm<long long, long long>(array::Array<long long> A, int ord);
+
+template double norm<complexd>(array::Array<complexd> A, int ord);
+
+template long norm<complexl>(array::Array<complexl> A, int ord);
+
+template long long norm<complexll>(array::Array<complexll> A, int ord);
+
+// LUP decomposition templates
+
+template std::tuple<array::Array<double>, array::Array<double>, array::Array<double>>
+    lup<double>(array::Array<double> A);
+
+template std::tuple<array::Array<long>, array::Array<long>, array::Array<long>>
+    lup<long>(array::Array<long> A);
+
+template std::tuple<array::Array<long long>, array::Array<long long>, array::Array<long long>>
+    lup<long long>(array::Array<long long> A);
+
+template std::tuple<array::Array<complexd>, array::Array<complexd>, array::Array<complexd>>
+    lup<complexd>(array::Array<complexd> A);
+
+template std::tuple<array::Array<complexl>, array::Array<complexl>, array::Array<complexl>>
+    lup<complexl>(array::Array<complexl> A);
+
+template std::tuple<array::Array<complexll>, array::Array<complexll>, array::Array<complexll>>
+    lup<complexll>(array::Array<complexll> A);
+
+// system of linear equations solve template
+
+template array::Array<double> solve(array::Array<double> A, array::Array<double> b);
+
+template array::Array<long> solve(array::Array<long> A, array::Array<long> b);
+
+template array::Array<long long> solve(array::Array<long long> A, array::Array<long long> b);
+
+template array::Array<complexd> solve<complexd>(array::Array<complexd> A, array::Array<complexd> b);
+
+template array::Array<complexl> solve<complexl>(array::Array<complexl> A, array::Array<complexl> b);
+
+template array::Array<complexll> solve<complexll>(array::Array<complexll> A, array::Array<complexll> b);
+
+}; // namespace gallite::linalg

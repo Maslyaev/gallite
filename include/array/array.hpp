@@ -12,6 +12,7 @@ namespace gallite::array
 #define slice_1D std::tuple<int, int, int>
 #define slice_2D std::tuple<std::tuple<int, int, int>, std::tuple<int, int, int>>
 
+
 template <typename T> 
 class Array{
     std::size_t dsize;
@@ -38,7 +39,7 @@ class Array{
 
     Array(std::vector<int> shape);
 
-    int size();
+    int size() const;
 
     int get_flat_idx(std::tuple<int> idx); 
 
@@ -58,7 +59,7 @@ class Array{
 
     bool operator==(Array<T>& arg);
 
-    T sum();
+    T sum() const;
 
     Array<T> apply(std::function<T(T)> func);
 
@@ -66,7 +67,7 @@ class Array{
 
     Array<T> operator*(Array<T>& arg);
 
-    Array<T> operator*(T& arg);
+    Array<T> operator*(T arg);
 
     Array<T> power(int exp);
 
@@ -74,13 +75,13 @@ class Array{
 
     Array<T>& operator+=(Array<T>& arg); 
 
-    Array<T> operator+(T& arg);
+    Array<T> operator+(T arg);
 
-    Array<T>& operator+=(T& arg);
+    Array<T>& operator+=(T arg);
 
-    Array<T> operator-(T& arg);
+    Array<T> operator-(T arg);
 
-    Array<T>& operator-=(T& arg);
+    Array<T>& operator-=(T arg);
 
     T& at(int index);
 
@@ -147,5 +148,8 @@ Array<T> operator- (T a, Array<T>& b);
 
 template <typename T> 
 Array<T> operator/ (Array<T>& a, Array<T>& b);
+
+template <typename T> 
+Array<T> operator/(T a, Array<T>& b);
 
 } // namespace gallite::array

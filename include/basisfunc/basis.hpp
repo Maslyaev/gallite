@@ -5,7 +5,7 @@
 #include <math.h>
 #include <complex>
 
-#include <array/array.hpp>
+#include "array/array.hpp"
 
 namespace gallite::basisfunc{
 

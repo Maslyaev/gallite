@@ -8,15 +8,16 @@
 #include <utility>
 #include <complex>
 
-#include <core/equation.hpp>
-#include <core/operator.hpp>
+#include "core/equation.hpp"
+#include "core/operator.hpp"
 
-#include <array/array.hpp>
-#include <array/linalg.hpp>
+#include "array/array.hpp"
+#include "array/linalg.hpp"
+#include "array/optimize.hpp"
 
-#include <basisfunc/prod.hpp>
-#include <basisfunc/basis.hpp>
-#include <basisfunc/fourier.hpp>
+#include "basisfunc/prod.hpp"
+#include "basisfunc/basis.hpp"
+#include "basisfunc/fourier.hpp"
 
 #ifndef complexd
 #define complexd std::complex<double>
@@ -134,139 +135,6 @@ PARAMARR(T)& ParamInitializer<T>::getParams()
 {
     return parameters;
 }
-
-// template <typename T>
-// PARAMREF(T)& ParamInitializer<T>::getReferences() const
-// {
-//     PARAMREF(T) references(parameters.vals.begin(), parameters.vals.end());
-//     return references; 
-// }
-
-
-Integrate::Integrate(std::vector<Equation> equations, prod::Domain1D domain, std::vector<char> variables, std::vector<int> orders,
-                     std::vector<operators::BoundaryCond<complexd, complexd>> bconds, int n_freq)
-: variables(variables)
-{
-    std::vector<complexd> fourier_basis_freqs(n_freq);
-    harmonic_basis.reserve(n_freq);
-    for (int idx = 0; idx < n_freq; idx++) // Introduce freqs from negative idxs
-    {
-        fourier_basis_freqs.at(idx) = static_cast <complexd> (1.* idx / domain.right());
-        harmonic_basis.push_back(basisfunc::Harmonic<complexd>(complexd(0.)));
-    }
-    
-    // SETTING FOURIER SERIES OF THE REQUIRED LENGTHS AND COMPOSITION
-    for (char var : variables)
-    {
-        series.emplace(var, fourier::CorrectedFourierSeries<complexd, complexd>(var, 
-                                                                                orders.at(var),
-                                                                                domain,
-                                                                                harmonic_basis));
-    }
-
-    for (char key : variables)
-    {   
-        int param_count = domain.grid.size() +    // Fourier components
-                            orders.at(key) + 1 +    // Polynomial components of the series
-                            domain.grid.size() - 2; // Heaviside terms, used to model discontinuities in right part/coeffs
-        ParamInitializer<complexd> param_init(param_count, domain, bconds);
-        parameters.append(param_init.getParams());
-
-        PARAMREF(complexd) ref(parameters.begin(), parameters.end());
-        series.at(key).setCoeffRef(ref);
-    }
-    
-    // SETTING DISCREPANCIES & THEIR CONTAINMENT ARRAYS
-    // SETTING DISCREPANCIES JACOBIAN & THEIR CONTAINMENT ARRAYS
-    setDisrepancies(bconds, equations, harmonic_basis);
-}
-
-std::map<char, fourier::CorrectedFourierSeries<complexd, complexd>> Integrate::solve(int epochs)
-{
-    // In the further reworks after tests: merge logic with constructor's one and split into multiple methods.
-    newton_raphson_solve(epochs); // Run multiple solutions with different initializer params, 
-                                    // if the max number of factors in terms not "1"
-    return series;
-}
-
-void Integrate::setDisrepancies(std::vector<operators::BoundaryCond<complexd, complexd>> bconds, 
-                                std::vector<Equation> equations, std::vector<basisfunc::Harmonic<complexd>> basis)
-{
-    for (int eq_idx = 0; eq_idx < equations.size(); eq_idx++)
-    { // Parse cond number, coupled with op, consistency & BC discrepancies, usr basis func and other stuff...
-        for (int harmonic_idx = 0; harmonic_idx < basis.size(); harmonic_idx++)// (basisfunc::Harmonic<complexd> const& harmonic : basis)
-        {
-            OperatorDiscrepancy<complexd> discr_constructor(basis.at(harmonic_idx), harmonic_idx, series, 
-                                                            equations.at(eq_idx), domain);
-            discrepancies.push_back(discr_constructor.eval_lambda);
-            discrepancies_jac.push_back(discr_constructor.grad_lambdas);
-        }
-
-        ConsistencyDiscrepancy<complexd, complexd> 
-        consistency_discr(series, equations.at(eq_idx), std::make_pair(domain.left(), domain.right()));
-        discrepancies.push_back(consistency_discr.eval_lambda);
-        discrepancies_jac.push_back(consistency_discr.grad_lambdas);
-
-        for (int discont_idx = 1; discont_idx < domain.grid.size() - 1; discont_idx++)
-        {
-            double proportion = 1E-5;
-            complexd EPS = proportion * ((domain.right() - domain.left()) / 
-                                            static_cast<complexd> (domain.grid.size() - 1));
-
-            ConsistencyDiscrepancy<complexd, complexd> 
-            consistency_discr(series, equations.at(eq_idx), std::make_pair(domain.grid.at(discont_idx) - EPS, 
-                                                                            domain.grid.at(discont_idx) + EPS));
-            discrepancies.push_back(consistency_discr.eval_lambda);
-            discrepancies_jac.push_back(consistency_discr.grad_lambdas);                
-        }
-
-        for (operators::BoundaryCond<complexd, complexd> const& cond : bconds)
-        {
-            InitialCondDiscrepancy<complexd> cond_discr(series, equations.at(eq_idx), cond.var, 
-                                                        cond.diff_axes.size(), cond.loc, cond.value);
-            discrepancies.push_back(cond_discr.eval_lambda);
-            discrepancies_jac.push_back(cond_discr.grad_lambdas);
-        }
-    }
-}
-
-void Integrate::updateValues(PARAMARR(complexd) params)
-{
-    for (int comp_idx = 0; comp_idx < discrepancies.size(); comp_idx++)
-    {
-        disr_vals.at(comp_idx) = discrepancies[comp_idx](params);
-    }
-}
-
-void Integrate::updateJacobian(PARAMARR(complexd) params)
-{
-    for (int var_idx = 0; var_idx < discrepancies.size(); var_idx++)
-    {
-        for (int discr_idx = 0; discr_idx < discrepancies.size(); discr_idx++)
-        {
-            jacobian_vals.at({discr_idx, var_idx}) = discrepancies_jac.at(discr_idx).at(var_idx)(params);
-        }
-    } 
-}
-
-void Integrate::newton_raphson_solve(double eps, int epochs_max, //  = 1E5
-                                     int include_fourier, int include_poly, int include_discont){        //  = 1  = 1  = 1
-    for (int epoch_idx = 0; epoch_idx < epochs_max; epoch_idx++)
-    {
-        updateValues(parameters);
-        updateJacobian(parameters);
-
-        array::Array<complexd> param_increment = linalg::solve(jacobian_vals, disr_vals);
-
-        parameters += param_increment;
-
-        if (std::all_of(param_increment.begin(), param_increment.end(), [eps](complexd p){return std::abs(p) < eps;}))
-        {
-            break;
-        }
-    }
-}
-
 
 Equation::Equation(std::vector<Term> terms, prod::Domain1D domain)
 : terms(terms)
@@ -673,6 +541,141 @@ InitialCondDiscrepancy<T>::InitialCondDiscrepancy(const std::map<char, fourier::
 
         this->parameters_keys[param_idx] = {std::make_pair(var, param_idx)};
     }
+}
+
+Integrate::Integrate(std::vector<Equation> equations, prod::Domain1D domain, std::vector<char> variables, std::vector<int> orders,
+                     std::vector<operators::BoundaryCond<complexd, complexd>> bconds, int n_freq)
+: variables(variables)
+{
+    std::vector<complexd> fourier_basis_freqs(n_freq);
+    harmonic_basis.reserve(n_freq);
+    for (int idx = 0; idx < n_freq; idx++) // Introduce freqs from negative idxs
+    {
+        fourier_basis_freqs.at(idx) = static_cast <complexd> (1.* idx / domain.right());
+        harmonic_basis.push_back(basisfunc::Harmonic<complexd>(complexd(0.)));
+    }
+    
+    // SETTING FOURIER SERIES OF THE REQUIRED LENGTHS AND COMPOSITION
+    for (char var : variables)
+    {
+        series.emplace(var, fourier::CorrectedFourierSeries<complexd, complexd>(var, 
+                                                                                orders.at(var),
+                                                                                domain,
+                                                                                harmonic_basis));
+    }
+
+    for (char key : variables)
+    {   
+        int param_count = domain.grid.size() +    // Fourier components
+                            orders.at(key) + 1 +    // Polynomial components of the series
+                            domain.grid.size() - 2; // Heaviside terms, used to model discontinuities in right part/coeffs
+        ParamInitializer<complexd> param_init(param_count, domain, bconds);
+        parameters.append(param_init.getParams());
+
+        PARAMREF(complexd) ref(parameters.begin(), parameters.end());
+        series.at(key).setCoeffRef(ref);
+    }
+    
+    // SETTING DISCREPANCIES & THEIR CONTAINMENT ARRAYS
+    // SETTING DISCREPANCIES JACOBIAN & THEIR CONTAINMENT ARRAYS
+    setDisrepancies(bconds, equations, harmonic_basis);
+}
+
+std::map<char, fourier::CorrectedFourierSeries<complexd, complexd>> Integrate::solve(int epochs)
+{
+    // In the further reworks after tests: merge logic with constructor's one and split into multiple methods.
+    newton_raphson_solve(epochs); // Run multiple solutions with different initializer params, 
+                                    // if the max number of factors in terms not "1"
+    return series;
+}
+
+void Integrate::setDisrepancies(std::vector<operators::BoundaryCond<complexd, complexd>> bconds, 
+                                std::vector<Equation> equations, std::vector<basisfunc::Harmonic<complexd>> basis)
+{
+    for (int eq_idx = 0; eq_idx < equations.size(); eq_idx++)
+    { // Parse cond number, coupled with op, consistency & BC discrepancies, usr basis func and other stuff...
+        for (int harmonic_idx = 0; harmonic_idx < basis.size(); harmonic_idx++)// (basisfunc::Harmonic<complexd> const& harmonic : basis)
+        {
+            OperatorDiscrepancy<complexd> discr_constructor(basis.at(harmonic_idx), harmonic_idx, series, 
+                                                            equations.at(eq_idx), domain);
+            discrepancies.push_back(discr_constructor.eval_lambda);
+            discrepancies_jac.push_back(discr_constructor.grad_lambdas);
+        }
+
+        ConsistencyDiscrepancy<complexd, complexd> 
+        consistency_discr(series, equations.at(eq_idx), std::make_pair(domain.left(), domain.right()));
+        discrepancies.push_back(consistency_discr.eval_lambda);
+        discrepancies_jac.push_back(consistency_discr.grad_lambdas);
+
+        for (int discont_idx = 1; discont_idx < domain.grid.size() - 1; discont_idx++)
+        {
+            double proportion = 1E-5;
+            complexd EPS = proportion * ((domain.right() - domain.left()) / 
+                                            static_cast<complexd> (domain.grid.size() - 1));
+
+            ConsistencyDiscrepancy<complexd, complexd> 
+            consistency_discr(series, equations.at(eq_idx), std::make_pair(domain.grid.at(discont_idx) - EPS, 
+                                                                            domain.grid.at(discont_idx) + EPS));
+            discrepancies.push_back(consistency_discr.eval_lambda);
+            discrepancies_jac.push_back(consistency_discr.grad_lambdas);                
+        }
+
+        for (operators::BoundaryCond<complexd, complexd> const& cond : bconds)
+        {
+            InitialCondDiscrepancy<complexd> cond_discr(series, equations.at(eq_idx), cond.var, 
+                                                        cond.diff_axes.size(), cond.loc, cond.value);
+            discrepancies.push_back(cond_discr.eval_lambda);
+            discrepancies_jac.push_back(cond_discr.grad_lambdas);
+        }
+    }
+}
+
+PARAMARR(complexd)& Integrate::getParams()
+{
+    return this->parameters;
+}
+
+std::map<char, fourier::CorrectedFourierSeries<complexd, complexd>>& Integrate::getSeries()
+{
+    return this->series;
+}
+
+// void Integrate::updateValues(PARAMARR(complexd) params)
+// {
+//     for (int comp_idx = 0; comp_idx < discrepancies.size(); comp_idx++)
+//     {
+//         disr_vals.at(comp_idx) = discrepancies[comp_idx](params);
+//     }
+// }
+
+// void Integrate::updateJacobian(PARAMARR(complexd) params)
+// {
+//     for (int var_idx = 0; var_idx < discrepancies.size(); var_idx++)
+//     {
+//         for (int discr_idx = 0; discr_idx < discrepancies.size(); discr_idx++)
+//         {
+//             jacobian_vals.at({discr_idx, var_idx}) = discrepancies_jac.at(discr_idx).at(var_idx)(params);
+//         }
+//     } 
+// }
+
+void Integrate::newton_raphson_solve(double eps, int epochs_max) //  = 1E5 int include_fourier, int include_poly, int include_discont
+{        //  = 1  = 1  = 1
+    parameters = optimize::newton_opt(discrepancies, discrepancies_jac, parameters, eps, epochs_max);
+    // for (int epoch_idx = 0; epoch_idx < epochs_max; epoch_idx++)
+    // {
+    //     updateValues(parameters);
+    //     updateJacobian(parameters);
+
+    //     array::Array<complexd> param_increment = linalg::solve(jacobian_vals, disr_vals);
+
+    //     parameters += param_increment;
+
+    //     if (std::all_of(param_increment.begin(), param_increment.end(), [eps](complexd p){return std::abs(p) < eps;}))
+    //     {
+    //         break;
+    //     }
+    // }
 }
 
 } // namespace gallite::equation

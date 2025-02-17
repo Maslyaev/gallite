@@ -9,18 +9,28 @@
 #include <functional>
 #include <numeric>
 
-#include <array/array.hpp>
+#include "array/array.hpp"
 
 #define index2d std::tuple<int, int>
 #define slice_1D std::tuple<int, int, int>
 #define slice_2D std::tuple<std::tuple<int, int, int>, std::tuple<int, int, int>>
 
+#ifndef complexd
+#define complexd std::complex<double>
+#endif
+
+#ifndef complexl
+#define complexl std::complex<long>
+#endif
+
+#ifndef complexll
+#define complexll std::complex<long long>
+#endif
 
 namespace gallite::array
 {
 
-constexpr std::complex<double> I1(0., 1.);
-constexpr double PI = 3.14159265358979323846;
+constexpr complexd I1(0., 1.);
 
 // Play with references vs. objects
 
@@ -56,7 +66,7 @@ Array<T>::Array(std::vector<int> sh)
 
 
 template <typename T>
-int Array<T>::size()
+int Array<T>::size() const
 {
     return _size;
 }
@@ -161,7 +171,7 @@ bool Array<T>::operator==(Array<T>& other)
 }
 
 template <typename T>
-T Array<T>::sum(){
+T Array<T>::sum() const {
     return std::reduce(vals);
 }
 
@@ -246,7 +256,7 @@ Array<T> Array<T>::operator*(Array<T>& arg)
 
 
 template <typename T>
-Array<T> Array<T>::operator*(T& arg)
+Array<T> Array<T>::operator*(T arg)
 {
     Array<T> result{shape};
     result.from_vector(vals);
@@ -319,7 +329,7 @@ Array<T>& Array<T>::operator+=(Array<T>& arg){
 
 
 template <typename T>
-Array<T> Array<T>::operator+(T& arg){
+Array<T> Array<T>::operator+(T arg){
     Array<T> result{shape};
     result.from_vector(vals);
 
@@ -332,7 +342,7 @@ Array<T> Array<T>::operator+(T& arg){
 
 
 template <typename T>
-Array<T>& Array<T>::operator+=(T& arg){
+Array<T>& Array<T>::operator+=(T arg){
     for (int idx = 0; idx < shape[0]; idx++)
     {
         this->vals[idx] += arg;
@@ -341,7 +351,7 @@ Array<T>& Array<T>::operator+=(T& arg){
 }
 
 template <typename T>
-Array<T> Array<T>::operator-(T& arg){
+Array<T> Array<T>::operator-(T arg){
     Array<T> result{shape};
     result.from_vector(vals);
 
@@ -354,7 +364,7 @@ Array<T> Array<T>::operator-(T& arg){
 
 
 template <typename T>
-Array<T>& Array<T>::operator-=(T& arg){
+Array<T>& Array<T>::operator-=(T arg){
     for (int idx = 0; idx < shape[0]; idx++)
     {
         this->vals[idx]-= arg;
@@ -488,7 +498,6 @@ std::vector<std::reference_wrapper<T>> getReferenceWrappers(Array<T>& origin, in
     return std::vector<std::reference_wrapper<T>>(origin.begin() + start_idx, origin.begin() + end_idx);
 }
 
-
 template <typename T> 
 Array<T> default_constructor(std::vector<int> shape, T value){
     Array<T> arr(shape);
@@ -522,6 +531,11 @@ Array<T> ones(std::vector<int> shape){
 }
 
 template <typename T> 
+Array<T> ones(int shape){
+    return default_constructor(std::vector<int>(1, shape), static_cast <T> (1.));
+}
+
+template <typename T> 
 Array<T> ones_like(const Array<T>& like){
     return default_constructor(like.shape, static_cast <T> (1.));
 }
@@ -541,29 +555,310 @@ Array<T> linspace(T begin, T end, int number)
 }
 
 template <typename T> 
-Array<T> operator+(T a, Array<T>& b){
+Array<T> operator+(T a, Array<T>& b)
+{
     return b + a;
 }
 
 template <typename T> 
-Array<T> operator*(T a, Array<T>& b){
+Array<T> operator*(T a, Array<T>& b)
+{
     return b * a;
 }
 
 template <typename T> 
-Array<T> operator-(Array<T>& a, Array<T>& b){
+Array<T> operator-(Array<T>& a, Array<T>& b)
+{
     return a + (-b);
 }
 
 template <typename T> 
-Array<T> operator-(T a, Array<T>& b){
+Array<T> operator-(T a, Array<T>& b)
+{
     return (-b) + a;
 }
 
 template <typename T> 
-Array<T> operator/(Array<T>& a, Array<T>& b){
+Array<T> operator/(Array<T>& a, Array<T>& b)
+{
     return b + (-a);
 }
 
+template <typename T> 
+Array<T> operator/(T a, Array<T>& b)
+{
+    Array<T> frac = full_like<T>(b, a);
+    frac = frac / b;
+    return frac;
+}
+
+// Explicit declaration for classes
+
+// Array object and its member functions
+
+template class Array<double>;
+
+template class Array<long>;
+
+template class Array<long long>;
+
+template class Array<complexd>;
+
+template class Array<complexl>;
+
+template class Array<complexll>;
+
+// Utility functions and implementations of binary operators, where array is on second position
+
+// getReferenceWrappers
+
+template std::vector<std::reference_wrapper<double>> 
+    getReferenceWrappers<double>(Array<double>& origin, int start_idx, int end_idx);
+
+template std::vector<std::reference_wrapper<long>> 
+    getReferenceWrappers<long>(Array<long>& origin, int start_idx, int end_idx);    
+
+template std::vector<std::reference_wrapper<long long>> 
+    getReferenceWrappers<long long>(Array<long long>& origin, int start_idx, int end_idx);
+
+template std::vector<std::reference_wrapper<complexd>> 
+    getReferenceWrappers<complexd>(Array<complexd>& origin, int start_idx, int end_idx);
+
+template std::vector<std::reference_wrapper<complexl>> 
+    getReferenceWrappers<complexl>(Array<complexl>& origin, int start_idx, int end_idx);
+
+template std::vector<std::reference_wrapper<complexll>> 
+    getReferenceWrappers<complexll>(Array<complexll>& origin, int start_idx, int end_idx);
+
+// default_constructor
+
+template Array<double> 
+    default_constructor<double>(std::vector<int> shape, double value);
+
+template Array<long> 
+    default_constructor<long>(std::vector<int> shape, long value);
+
+template Array<long long> 
+    default_constructor<long long>(std::vector<int> shape, long long value);
+
+template Array<complexd> 
+    default_constructor<complexd>(std::vector<int> shape, complexd value);
+
+template Array<complexl> 
+    default_constructor<complexl>(std::vector<int> shape, complexl value);
+
+template Array<complexll> 
+    default_constructor<complexll>(std::vector<int> shape, complexll value);
+
+// full_like
+
+template Array<double>
+    full_like<double, double>(const Array<double>& like, double value);
+
+template Array<long> 
+    full_like<long, long>(const Array<long>& like, long value);
+
+template Array<long long> 
+    full_like<long long, long long>(const Array<long long>& like, long long value);
+
+template Array<complexd> 
+    full_like<complexd, double>(const Array<complexd>& like, double value);
+
+template Array<complexd> 
+    full_like<complexd, complexd>(const Array<complexd>& like, complexd value);
+
+template Array<complexl> 
+    full_like<complexl, long>(const Array<complexl>& like, long value);
+
+template Array<complexl> 
+    full_like<complexl, complexl>(const Array<complexl>& like, complexl value);
+
+template Array<complexll> 
+    full_like<complexll, long long>(const Array<complexll>& like, long long value);
+
+template Array<complexll> 
+    full_like<complexll, complexll>(const Array<complexll>& like, complexll value);
+
+// zeros from int
+
+template Array<double> zeros<double>(int shape);
+
+template Array<long> zeros<long>(int shape);
+
+template Array<long long> zeros<long long>(int shape);
+
+template Array<complexd> zeros<complexd>(int shape);
+
+template Array<complexl> zeros<complexl>(int shape);
+
+template Array<complexll> zeros<complexll>(int shape);
+
+// zeros from vector
+
+template Array<double> zeros<double>(std::vector<int> shape);
+
+template Array<long> zeros<long>(std::vector<int> shape);
+
+template Array<long long> zeros<long long>(std::vector<int> shape);
+
+template Array<complexd> zeros<complexd>(std::vector<int> shape);
+
+template Array<complexl> zeros<complexl>(std::vector<int> shape);
+
+template Array<complexll> zeros<complexll>(std::vector<int> shape);
+
+// zeros_like
+
+template Array<double> zeros_like<double>(const Array<double>& like);
+
+template Array<long> zeros_like<long>(const Array<long>& like);
+
+template Array<long long> zeros_like<long long>(const Array<long long>& like);
+
+template Array<complexd> zeros_like<complexd>(const Array<complexd>& like);
+
+template Array<complexl> zeros_like<complexl>(const Array<complexl>& like);
+
+template Array<complexll> zeros_like<complexll>(const Array<complexll>& like);
+
+// ones from int
+
+template Array<double> ones<double>(int shape);
+
+template Array<long> ones<long>(int shape);
+
+template Array<long long> ones<long long>(int shape);
+
+template Array<complexd> ones<complexd>(int shape);
+
+template Array<complexl> ones<complexl>(int shape);
+
+template Array<complexll> ones<complexll>(int shape);
+
+// ones from vector
+
+template Array<double> ones<double>(std::vector<int> shape);
+
+template Array<long> ones<long>(std::vector<int> shape);
+
+template Array<long long> ones<long long>(std::vector<int> shape);
+
+template Array<complexd> ones<complexd>(std::vector<int> shape);
+
+template Array<complexl> ones<complexl>(std::vector<int> shape);
+
+template Array<complexll> ones<complexll>(std::vector<int> shape);
+
+// ones_like
+
+template Array<double> ones_like<double>(const Array<double>& like);
+
+template Array<long> ones_like<long>(const Array<long>& like);
+
+template Array<long long> ones_like<long long>(const Array<long long>& like);
+
+template Array<complexd> ones_like<complexd>(const Array<complexd>& like);
+
+template Array<complexl> ones_like<complexl>(const Array<complexl>& like);
+
+template Array<complexll> ones_like<complexll>(const Array<complexll>& like);
+
+// linspace
+
+template Array<double> linspace<double>(double begin, double end, int number);
+
+template Array<long> linspace<long>(long begin, long end, int number);
+
+template Array<long long> linspace<long long>(long long begin, long long end, int number);
+
+template Array<complexd> linspace<complexd>(complexd begin, complexd end, int number);
+
+template Array<complexl> linspace<complexl>(complexl begin, complexl end, int number);
+
+template Array<complexll> linspace<complexll>(complexll begin, complexll end, int number);
+
+// operator+ between template parameter and an array
+
+template Array<double> operator+<double>(double a, Array<double>& b);
+
+template Array<long> operator+<long>(long a, Array<long>& b);
+
+template Array<long long> operator+<long long>(long long a, Array<long long>& b);
+
+template Array<complexd> operator+<complexd>(complexd a, Array<complexd>& b);
+
+template Array<complexl> operator+<complexl>(complexl a, Array<complexl>& b);
+
+template Array<complexll> operator+<complexll>(complexll a, Array<complexll>& b);
+
+// operator* between template parameter and an array
+
+template Array<double> operator*<double>(double a, Array<double>& b);
+
+template Array<long> operator*<long>(long a, Array<long>& b);
+
+template Array<long long> operator*<long long>(long long a, Array<long long>& b);
+
+template Array<complexd> operator*<complexd>(complexd a, Array<complexd>& b);
+
+template Array<complexl> operator*<complexl>(complexl a, Array<complexl>& b);
+
+template Array<complexll> operator*<complexll>(complexll a, Array<complexll>& b);
+
+// operator- between template two arrays
+
+template Array<double> operator-<double>(Array<double>& a, Array<double>& b);
+
+template Array<long> operator-<long>(Array<long>& a, Array<long>& b);
+
+template Array<long long> operator-<long long>(Array<long long>& a, Array<long long>& b);
+
+template Array<complexd> operator-<complexd>(Array<complexd>& a, Array<complexd>& b);
+
+template Array<complexl> operator-<complexl>(Array<complexl>& a, Array<complexl>& b);
+
+template Array<complexll> operator-<complexll>(Array<complexll>& a, Array<complexll>& b);  
+
+// operator- between template parameter and an array
+
+template Array<double> operator-<double>(double a, Array<double>& b);
+
+template Array<long> operator-<long>(long a, Array<long>& b);
+
+template Array<long long> operator-<long long>(long long a, Array<long long>& b);
+
+template Array<complexd> operator-<complexd>(complexd a, Array<complexd>& b);
+
+template Array<complexl> operator-<complexl>(complexl a, Array<complexl>& b);
+
+template Array<complexll> operator-<complexll>(complexll a, Array<complexll>& b);  
+
+// operator/ between template two arrays
+
+template Array<double> operator/<double>(Array<double>& a, Array<double>& b);
+
+template Array<long> operator/<long>(Array<long>& a, Array<long>& b);
+
+template Array<long long> operator/<long long>(Array<long long>& a, Array<long long>& b);
+
+template Array<complexd> operator/<complexd>(Array<complexd>& a, Array<complexd>& b);
+
+template Array<complexl> operator/<complexl>(Array<complexl>& a, Array<complexl>& b);
+
+template Array<complexll> operator/<complexll>(Array<complexll>& a, Array<complexll>& b);  
+
+// operator/ between template parameter and an array
+
+template Array<double> operator/<double>(double a, Array<double>& b);
+
+template Array<long> operator/<long>(long a, Array<long>& b);
+
+template Array<long long> operator/<long long>(long long a, Array<long long>& b);
+
+template Array<complexd> operator/<complexd>(complexd a, Array<complexd>& b);
+
+template Array<complexl> operator/<complexl>(complexl a, Array<complexl>& b);
+
+template Array<complexll> operator/<complexll>(complexll a, Array<complexll>& b);  
 
 } // namespace gallite::array

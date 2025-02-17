@@ -6,23 +6,42 @@
 #include <complex>
 #include <numeric>
 
-#include <basisfunc/prod.hpp>
+#include "array/array.hpp"
+#include "array/linalg.hpp"
+#include "array/optimize.hpp"
+#include "basisfunc/basis.hpp"
 
-#include <array/array.hpp>
-#include <array/linalg.hpp>
-#include <basisfunc/basis.hpp>
+#include "basisfunc/prod.hpp"
 
+#ifndef complexd
+#define complexd std::complex<double>
+#endif
+
+#ifndef complexl
+#define complexl std::complex<long>
+#endif
+
+#ifndef complexll
+#define complexll std::complex<long long>
+#endif
 
 namespace gallite::prod{
 
-constexpr double PI = 3.14159265358979323846;
-constexpr double E = 2.71828182845904523536;
+constexpr float E = 2.7182818;
+
+constexpr long long PI = 3.14159265358979323846;
+
+template <typename T>
+T getPI()
+{
+    return static_cast<T> (PI);
+}
 
 
 int factorial_stirling(int n)
 {
     // just for fun, too costly for low-n factorials 
-    double res = std::sqrt(2.0*n*PI) * std::pow(1.0*n / E, n) * (1 + 1.0/(12.0*n) + 1.0/(288*std::pow(n, 2)));
+    double res = std::sqrt(2.0*n*getPI<float>()) * std::pow(1.0*n / E, n) * (1 + 1.0/(12.0*n) + 1.0/(288*std::pow(n, 2)));
     //Check nessesity of mult.
     return static_cast <int> (std::round(res));
 }
@@ -61,7 +80,7 @@ LegendrePoly<T>::LegendrePoly(int order)
     int deriv_terms_num = (int) std::floor(1.0 * (order - 1) / 2.0);
     this->beta = array::Array<T>{deriv_terms_num};
 
-    double c = alpha[0];
+    T c = alpha.at(0);
     for(int cur_ord = 0; cur_ord < poly_terms_num; cur_ord++)
     {
         alpha.push_back((std::pow(-1, cur_ord) * combnum(order, cur_ord) * combnum(2*order - 2*cur_ord, order)));
@@ -70,25 +89,27 @@ LegendrePoly<T>::LegendrePoly(int order)
                             combnum(2*(order-1) - 2*cur_ord, order-1)));
     }
 
-    callable = [this](T x){T sum{0};
+    callable = [this](T x){T sum = static_cast<T> (0.);
                             for (int cur_ord = 0; cur_ord < this->alpha.size(); cur_ord++)
                             {
-                                sum += std::pow(-1, cur_ord) * this->alpha[cur_ord] *
-                                    std::pow(x, (this->order - 2*cur_ord));
+                                sum += static_cast<T>(std::pow(-1, cur_ord)) * this->alpha.at(cur_ord) *
+                                       std::pow(x, (this->order - 2*cur_ord));
                             }
                             return 1./std::pow(2., this->order) * sum;
                             };
 
-    deriv_callable = [this](T x){T full_ord_poly = - x * this->callable(x);
-                                    T red_ord_poly = 0;
-                                    for (int cur_ord = 0; cur_ord < this->beta.size(); cur_ord++)
-                                    {
-                                        red_ord_poly += std::pow(-1, cur_ord) * this->beta[cur_ord] *
-                                                        std::pow(x, (this->order - 2*cur_ord));
-                                    }
-                                    red_ord_poly = 1./std::pow(2., this->order) * red_ord_poly;
-                                    return this->order / (1 - std::pow(x, 2)) * (red_ord_poly - full_ord_poly);
-                                    };
+    deriv_callable = [this](T x){
+                                 T full_ord_poly = this->callable(x) * (- x);
+                                 T red_ord_poly = static_cast<T> (0);
+                                 for (int cur_ord = 0; cur_ord < this->beta.size(); cur_ord++)
+                                 {
+                                     red_ord_poly += std::pow(-1, cur_ord) * this->beta.at(cur_ord) *
+                                                     std::pow(x, (this->order - 2*cur_ord));
+                                 }
+                                 red_ord_poly = 1./std::pow(2., this->order) * red_ord_poly;
+                                 return static_cast<T> (this->order) / 
+                                        (static_cast<T> (1.) - std::pow(x, 2)) * (red_ord_poly - full_ord_poly);
+                                 };
     this->roots = getRoots();
     this->quadrature_coeff = getQuadratureCoeff();
 }
@@ -103,12 +124,16 @@ array::Array<T> LegendrePoly<T>::operator()(array::Array<T> inp)
 template <typename T>
 array::Array<T> LegendrePoly<T>::getRoots() const
 {
-    array::Array<T> _roots;
+    array::Array<T> _roots(order);
     std::vector<T> res;
-    _roots.reserve(order);
+    optimize::LegendrePolyInitPos<T> initial_pos_generator;
 
     for (int root_idx = 1; root_idx <= order; root_idx++)
-        _roots.push_back((callable, deriv_callable, order, root_idx));
+    {
+        T position = initial_pos_generator(root_idx, order);
+
+        _roots.push_back(optimize::newton_opt<T, double>(callable, deriv_callable, position));
+    }
     
     return _roots;
 }
@@ -116,15 +141,22 @@ array::Array<T> LegendrePoly<T>::getRoots() const
 template <typename T>
 array::Array<T> LegendrePoly<T>::getQuadratureCoeff() const
 {
-    return 2./((1 - this->roots.power(2)) * this->roots.apply(deriv_callable).power(2));
+    array::Array<T> quad_coeff_temp = this->roots;
+    array::Array<T> quad_squared = quad_coeff_temp.power(2);
+    quad_coeff_temp = quad_coeff_temp.apply(deriv_callable).power(2); // Ugly code to avoid operator errors with r- and lvalues; TODO: refactor
+    quad_coeff_temp = (static_cast<T> (1.) - quad_squared) * quad_coeff_temp;
+    return static_cast<T> (2.)/quad_coeff_temp;
 }
 
 template <typename T>
-T LegendrePoly<T>::integrate(const std::function<T(T)>& func, T left = static_cast <T> (-1.), 
-                             T right = static_cast <T> (1.)) const
+T LegendrePoly<T>::integrate(const std::function<T(T)>& func, T left, //  = static_cast <T> (-1.)
+                             T right) const //  = static_cast <T> (1.)
 {
-    array::Array<T> integr_points = (right - left)/2. * this->roots + (right + left)/2.;
-    return (right - left)/2. * (integr_points.apply(func) * polynomial.quadrature_coeff).sum();
+    array::Array<T> integr_points = this->roots;
+    integr_points = (right - left)/2. * integr_points + (right + left)/2.;
+    array::Array<T> temp = quadrature_coeff;
+    temp = integr_points.apply(func) * temp;
+    return (right - left)/2. * (temp).sum();
 }
 
 
@@ -132,7 +164,7 @@ Domain1D::Domain1D(){}
 
 Domain1D::Domain1D(std::complex<double> left, std::complex<double> right, 
                    array::Array<std::complex<double>>& discontinuities,
-                   int legendre_poly_order = 5)
+                   int legendre_poly_order) //  = 5
 {
     grid = array::Array<std::complex<double>>(discontinuities.size() + 2);
     grid.at(0) = left; 
@@ -179,5 +211,22 @@ array::Array<std::complex<double>*> Domain1D::discontinuities()
     discont_loc.from_vector(reference_vector);
     return discont_loc;
 }
+
+// Explicit declarations
+
+template class LegendrePoly<double>;
+
+template class LegendrePoly<long>;
+
+template class LegendrePoly<long long>;
+
+template class LegendrePoly<complexd>;
+
+template class LegendrePoly<complexl>;
+
+template class LegendrePoly<complexll>;
+
+// TODO: rework to make domain accept templated parameter.
+
 
 } // namespace gallite::basisfun

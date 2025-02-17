@@ -7,7 +7,7 @@
 #include <string>
 #include <tuple>
 
-#include <array/array.hpp>
+#include "array/array.hpp"
 
 namespace gallite::operators{
 

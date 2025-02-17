@@ -7,9 +7,9 @@
 #include <vector>
 #include <tuple>
 
-#include <array/array.hpp>
-#include <basisfunc/basis.hpp>
-#include <basisfunc/prod.hpp>
+#include "array/array.hpp"
+#include "basisfunc/basis.hpp"
+#include "basisfunc/prod.hpp"
 
 #define COMPLEX_TO_COMPLEX_LAMBDA std::function<std::complex<double>(std::complex<double>)>
 
@@ -55,7 +55,7 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
     std::tuple<int, int, int> comp_num;
     char var;
 
-    CorrectedFourierSeries(){};
+    CorrectedFourierSeries();
 
     CorrectedFourierSeries(char var, int order, prod::Domain1D domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
                            int fourier_trunk_num = 0, //G domain_right = static_cast<G> (1.),

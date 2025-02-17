@@ -5,17 +5,16 @@
 set(ARRAY_HDR
     "array/array.hpp"
     "array/linalg.hpp"
+    "array/optimize.hpp"    
     )
 
 set(BASIS_HDR
+    "basisfunc/basis.hpp"
     "basisfunc/fourier.hpp"
-    "basisfunc/fourier.hpp"
-    "basisfunc/lagrange.hpp"
     "basisfunc/prod.hpp"
     )
 
 set(CORE_HDR
-    "core/equation.hpp"
     "core/operator.hpp"
     "core/equation.hpp"
     )
@@ -29,4 +28,4 @@ set(HDR ${ARRAY_HDR}
         ${CORE_HDR}
         ${ROOT_HDR})
 
-target_sources(gallite PRIVATE ${HDR})
+target_sources(gallite PUBLIC ${HDR})

@@ -1,10 +1,11 @@
 #pragma once 
 
 // #include <basisfunc/basis.hpp>
-#include <array/array.hpp>
 
 #include <complex>
 #include <functional>
+
+#include "array/array.hpp"
 
 namespace gallite::prod{
 
@@ -26,6 +27,7 @@ class LegendrePoly {
 
     public:
     array::Array<T> roots;
+    array::Array<T> quadrature_coeff;
 
     LegendrePoly();
 
@@ -45,7 +47,7 @@ struct Domain1D{
     array::Array<std::complex<double>> grid;
     LegendrePoly<std::complex<double>> interp_polynomial;
 
-    Domain1D(){};
+    Domain1D();
 
     Domain1D(std::complex<double> left, std::complex<double> right, 
              array::Array<std::complex<double>>& discontinuities,

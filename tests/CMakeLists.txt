@@ -23,11 +23,11 @@ function(add_test_set)
             ${_args_EXEC_NAME})
     endif()
     # Add private header files to make them visible inside tests
-    # target_include_directories(${_args_TARGET_NAME} PRIVATE OUTPUT_NAME 
-    #                            $<TARGET_PROPERTY:gallite,INCLUDE_DIRECTORIES>)
+    target_include_directories(${_args_TARGET_NAME} PRIVATE OUTPUT_NAME 
+                               $<TARGET_PROPERTY:gallite,INCLUDE_DIRECTORIES>)
     # Link to provided libraries
     target_link_libraries(${_args_TARGET_NAME} PRIVATE
-        "${_args_LINK_LIBRARIES}")
+                          "${_args_LINK_LIBRARIES}")
     # Try to set environment for a test on Apple MacOS
     if(APPLE AND DEFINED ADD_RPATH)
         set_target_properties(${_args_TARGET_NAME} PROPERTIES BUILD_RPATH
@@ -96,14 +96,14 @@ function(add_test_set)
     endif()
 endfunction()
 
-# add_test_set(TARGET_NAME tests_constants
-#     EXEC_NAME test_constants
-#     # SOURCES constants.cc
-#     LINK_LIBRARIES gallite
-#     COV_ENABLE ${BUILD_COVERAGE}
-#     COV_NAME coverage_constants
-#     COV_GLOBAL coverage
-#     )
+add_test_set(TARGET_NAME tests_interface
+    EXEC_NAME tests_interface
+    SOURCES gallite.cpp
+    LINK_LIBRARIES gallite
+    COV_ENABLE ${BUILD_COVERAGE}
+    COV_NAME coverage_constants
+    COV_GLOBAL coverage
+    )
 
 add_subdirectory("array")
 add_subdirectory("basisfunc")
