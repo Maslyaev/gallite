@@ -660,22 +660,8 @@ std::map<char, fourier::CorrectedFourierSeries<complexd, complexd>>& Integrate::
 // }
 
 void Integrate::newton_raphson_solve(double eps, int epochs_max) //  = 1E5 int include_fourier, int include_poly, int include_discont
-{        //  = 1  = 1  = 1
+{
     parameters = optimize::newton_opt(discrepancies, discrepancies_jac, parameters, eps, epochs_max);
-    // for (int epoch_idx = 0; epoch_idx < epochs_max; epoch_idx++)
-    // {
-    //     updateValues(parameters);
-    //     updateJacobian(parameters);
-
-    //     array::Array<complexd> param_increment = linalg::solve(jacobian_vals, disr_vals);
-
-    //     parameters += param_increment;
-
-    //     if (std::all_of(param_increment.begin(), param_increment.end(), [eps](complexd p){return std::abs(p) < eps;}))
-    //     {
-    //         break;
-    //     }
-    // }
 }
 
 } // namespace gallite::equation

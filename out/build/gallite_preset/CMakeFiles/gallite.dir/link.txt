@@ -1,1 +1,0 @@
-/usr/bin/c++ -fPIC -g -shared -Wl,-soname,libgallite.so -o libgallite.so CMakeFiles/gallite.dir/src/array/array.cpp.o CMakeFiles/gallite.dir/src/array/linalg.cpp.o CMakeFiles/gallite.dir/src/core/equation.cpp.o CMakeFiles/gallite.dir/src/core/operator.cpp.o CMakeFiles/gallite.dir/src/gallite.cpp.o  -lpython3.10 -lnumpy 

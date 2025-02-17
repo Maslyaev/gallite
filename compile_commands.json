@@ -1,0 +1,447 @@
+[
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite",
+  "command": "/usr/bin/c++ -Dgallite_EXPORTS -I/home/mikemaslyaev/Documents/gallite/include -I/usr/include/python3.10 -fPIC -std=gnu++17 -o CMakeFiles/gallite.dir/src/array/array.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/array/array.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/array/array.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite",
+  "command": "/usr/bin/c++ -Dgallite_EXPORTS -I/home/mikemaslyaev/Documents/gallite/include -I/usr/include/python3.10 -fPIC -std=gnu++17 -o CMakeFiles/gallite.dir/src/array/linalg.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/array/linalg.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/array/linalg.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite",
+  "command": "/usr/bin/c++ -Dgallite_EXPORTS -I/home/mikemaslyaev/Documents/gallite/include -I/usr/include/python3.10 -fPIC -std=gnu++17 -o CMakeFiles/gallite.dir/src/array/optimize.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/array/optimize.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/array/optimize.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite",
+  "command": "/usr/bin/c++ -Dgallite_EXPORTS -I/home/mikemaslyaev/Documents/gallite/include -I/usr/include/python3.10 -fPIC -std=gnu++17 -o CMakeFiles/gallite.dir/src/basisfunc/basis.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/basisfunc/basis.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/basisfunc/basis.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite",
+  "command": "/usr/bin/c++ -Dgallite_EXPORTS -I/home/mikemaslyaev/Documents/gallite/include -I/usr/include/python3.10 -fPIC -std=gnu++17 -o CMakeFiles/gallite.dir/src/basisfunc/fourier.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/basisfunc/fourier.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/basisfunc/fourier.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite",
+  "command": "/usr/bin/c++ -Dgallite_EXPORTS -I/home/mikemaslyaev/Documents/gallite/include -I/usr/include/python3.10 -fPIC -std=gnu++17 -o CMakeFiles/gallite.dir/src/basisfunc/prod.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/basisfunc/prod.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/basisfunc/prod.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite",
+  "command": "/usr/bin/c++ -Dgallite_EXPORTS -I/home/mikemaslyaev/Documents/gallite/include -I/usr/include/python3.10 -fPIC -std=gnu++17 -o CMakeFiles/gallite.dir/src/core/operator.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/core/operator.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/core/operator.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite",
+  "command": "/usr/bin/c++ -Dgallite_EXPORTS -I/home/mikemaslyaev/Documents/gallite/include -I/usr/include/python3.10 -fPIC -std=gnu++17 -o CMakeFiles/gallite.dir/src/core/equation.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/core/equation.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/core/equation.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite",
+  "command": "/usr/bin/c++ -Dgallite_EXPORTS -I/home/mikemaslyaev/Documents/gallite/include -I/usr/include/python3.10 -fPIC -std=gnu++17 -o CMakeFiles/gallite.dir/src/gallite.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/gallite.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/gallite.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_interface.dir/gallite.cpp.o -c /home/mikemaslyaev/Documents/gallite/tests/gallite.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/tests/gallite.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_interface.dir/__/src/array/array.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/array/array.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/array/array.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_interface.dir/__/src/array/linalg.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/array/linalg.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/array/linalg.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_interface.dir/__/src/array/optimize.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/array/optimize.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/array/optimize.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_interface.dir/__/src/basisfunc/basis.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/basisfunc/basis.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/basisfunc/basis.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_interface.dir/__/src/basisfunc/fourier.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/basisfunc/fourier.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/basisfunc/fourier.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_interface.dir/__/src/basisfunc/prod.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/basisfunc/prod.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/basisfunc/prod.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_interface.dir/__/src/core/operator.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/core/operator.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/core/operator.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_interface.dir/__/src/core/equation.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/core/equation.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/core/equation.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_interface.dir/__/src/gallite.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/gallite.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/gallite.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/array",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/array/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_array_array.dir/array.cpp.o -c /home/mikemaslyaev/Documents/gallite/tests/array/array.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/tests/array/array.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/array",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/array/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_array_array.dir/__/__/src/array/array.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/array/array.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/array/array.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/array",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/array/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_array_array.dir/__/__/src/array/linalg.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/array/linalg.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/array/linalg.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/array",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/array/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_array_array.dir/__/__/src/array/optimize.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/array/optimize.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/array/optimize.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/array",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/array/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_array_array.dir/__/__/src/basisfunc/basis.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/basisfunc/basis.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/basisfunc/basis.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/array",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/array/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_array_array.dir/__/__/src/basisfunc/fourier.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/basisfunc/fourier.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/basisfunc/fourier.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/array",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/array/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_array_array.dir/__/__/src/basisfunc/prod.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/basisfunc/prod.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/basisfunc/prod.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/array",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/array/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_array_array.dir/__/__/src/core/operator.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/core/operator.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/core/operator.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/array",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/array/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_array_array.dir/__/__/src/core/equation.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/core/equation.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/core/equation.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/array",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/array/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_array_array.dir/__/__/src/gallite.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/gallite.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/gallite.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/array",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/array/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_array_linalg.dir/linalg.cpp.o -c /home/mikemaslyaev/Documents/gallite/tests/array/linalg.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/tests/array/linalg.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/array",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/array/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_array_linalg.dir/__/__/src/array/array.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/array/array.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/array/array.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/array",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/array/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_array_linalg.dir/__/__/src/array/linalg.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/array/linalg.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/array/linalg.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/array",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/array/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_array_linalg.dir/__/__/src/array/optimize.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/array/optimize.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/array/optimize.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/array",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/array/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_array_linalg.dir/__/__/src/basisfunc/basis.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/basisfunc/basis.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/basisfunc/basis.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/array",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/array/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_array_linalg.dir/__/__/src/basisfunc/fourier.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/basisfunc/fourier.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/basisfunc/fourier.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/array",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/array/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_array_linalg.dir/__/__/src/basisfunc/prod.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/basisfunc/prod.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/basisfunc/prod.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/array",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/array/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_array_linalg.dir/__/__/src/core/operator.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/core/operator.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/core/operator.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/array",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/array/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_array_linalg.dir/__/__/src/core/equation.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/core/equation.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/core/equation.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/array",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/array/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_array_linalg.dir/__/__/src/gallite.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/gallite.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/gallite.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_basis.dir/basis.cpp.o -c /home/mikemaslyaev/Documents/gallite/tests/basisfunc/basis.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc/basis.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_basis.dir/__/__/src/array/array.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/array/array.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/array/array.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_basis.dir/__/__/src/array/linalg.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/array/linalg.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/array/linalg.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_basis.dir/__/__/src/array/optimize.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/array/optimize.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/array/optimize.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_basis.dir/__/__/src/basisfunc/basis.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/basisfunc/basis.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/basisfunc/basis.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_basis.dir/__/__/src/basisfunc/fourier.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/basisfunc/fourier.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/basisfunc/fourier.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_basis.dir/__/__/src/basisfunc/prod.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/basisfunc/prod.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/basisfunc/prod.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_basis.dir/__/__/src/core/operator.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/core/operator.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/core/operator.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_basis.dir/__/__/src/core/equation.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/core/equation.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/core/equation.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_basis.dir/__/__/src/gallite.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/gallite.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/gallite.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_fourier.dir/fourier.cpp.o -c /home/mikemaslyaev/Documents/gallite/tests/basisfunc/fourier.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc/fourier.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_fourier.dir/__/__/src/array/array.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/array/array.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/array/array.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_fourier.dir/__/__/src/array/linalg.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/array/linalg.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/array/linalg.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_fourier.dir/__/__/src/array/optimize.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/array/optimize.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/array/optimize.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_fourier.dir/__/__/src/basisfunc/basis.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/basisfunc/basis.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/basisfunc/basis.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_fourier.dir/__/__/src/basisfunc/fourier.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/basisfunc/fourier.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/basisfunc/fourier.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_fourier.dir/__/__/src/basisfunc/prod.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/basisfunc/prod.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/basisfunc/prod.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_fourier.dir/__/__/src/core/operator.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/core/operator.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/core/operator.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_fourier.dir/__/__/src/core/equation.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/core/equation.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/core/equation.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_fourier.dir/__/__/src/gallite.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/gallite.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/gallite.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_prod.dir/prod.cpp.o -c /home/mikemaslyaev/Documents/gallite/tests/basisfunc/prod.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc/prod.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_prod.dir/__/__/src/array/array.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/array/array.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/array/array.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_prod.dir/__/__/src/array/linalg.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/array/linalg.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/array/linalg.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_prod.dir/__/__/src/array/optimize.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/array/optimize.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/array/optimize.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_prod.dir/__/__/src/basisfunc/basis.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/basisfunc/basis.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/basisfunc/basis.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_prod.dir/__/__/src/basisfunc/fourier.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/basisfunc/fourier.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/basisfunc/fourier.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_prod.dir/__/__/src/basisfunc/prod.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/basisfunc/prod.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/basisfunc/prod.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_prod.dir/__/__/src/core/operator.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/core/operator.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/core/operator.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_prod.dir/__/__/src/core/equation.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/core/equation.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/core/equation.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/basisfunc",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/basisfunc/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_basisfunc_prod.dir/__/__/src/gallite.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/gallite.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/gallite.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/core",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/core/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_core_equation.dir/equation.cpp.o -c /home/mikemaslyaev/Documents/gallite/tests/core/equation.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/tests/core/equation.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/core",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/core/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_core_equation.dir/__/__/src/array/array.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/array/array.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/array/array.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/core",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/core/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_core_equation.dir/__/__/src/array/linalg.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/array/linalg.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/array/linalg.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/core",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/core/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_core_equation.dir/__/__/src/array/optimize.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/array/optimize.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/array/optimize.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/core",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/core/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_core_equation.dir/__/__/src/basisfunc/basis.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/basisfunc/basis.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/basisfunc/basis.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/core",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/core/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_core_equation.dir/__/__/src/basisfunc/fourier.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/basisfunc/fourier.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/basisfunc/fourier.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/core",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/core/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_core_equation.dir/__/__/src/basisfunc/prod.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/basisfunc/prod.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/basisfunc/prod.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/core",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/core/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_core_equation.dir/__/__/src/core/operator.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/core/operator.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/core/operator.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/core",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/core/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_core_equation.dir/__/__/src/core/equation.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/core/equation.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/core/equation.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/core",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/core/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_core_equation.dir/__/__/src/gallite.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/gallite.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/gallite.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/core",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/core/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_core_operator.dir/operator.cpp.o -c /home/mikemaslyaev/Documents/gallite/tests/core/operator.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/tests/core/operator.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/core",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/core/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_core_operator.dir/__/__/src/array/array.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/array/array.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/array/array.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/core",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/core/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_core_operator.dir/__/__/src/array/linalg.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/array/linalg.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/array/linalg.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/core",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/core/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_core_operator.dir/__/__/src/array/optimize.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/array/optimize.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/array/optimize.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/core",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/core/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_core_operator.dir/__/__/src/basisfunc/basis.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/basisfunc/basis.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/basisfunc/basis.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/core",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/core/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_core_operator.dir/__/__/src/basisfunc/fourier.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/basisfunc/fourier.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/basisfunc/fourier.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/core",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/core/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_core_operator.dir/__/__/src/basisfunc/prod.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/basisfunc/prod.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/basisfunc/prod.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/core",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/core/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_core_operator.dir/__/__/src/core/operator.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/core/operator.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/core/operator.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/core",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/core/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_core_operator.dir/__/__/src/core/equation.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/core/equation.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/core/equation.cpp"
+},
+{
+  "directory": "/home/mikemaslyaev/Documents/gallite/tests/core",
+  "command": "/usr/bin/c++  -I/usr/include/python3.10 -I/home/mikemaslyaev/Documents/gallite/tests/core/OUTPUT_NAME -I/home/mikemaslyaev/Documents/gallite/include -fPIE -std=gnu++17 -o CMakeFiles/tests_core_operator.dir/__/__/src/gallite.cpp.o -c /home/mikemaslyaev/Documents/gallite/src/gallite.cpp",
+  "file": "/home/mikemaslyaev/Documents/gallite/src/gallite.cpp"
+}
+]

@@ -7,9 +7,16 @@
             "args": [
                 "-fdiagnostics-color=always",
                 "-g",
-                "${file}",
+                "${workspaceFolder}\\**.cpp",
+
+                // "${file}", 
+                // fileDirname
+                // "${workspaceFolder}/*.cpp",
+                // "${workspaceFolder}/src/basisfunc/*.cpp",
+                // "${workspaceFolder}/src/core/*.cpp",
+                // "${workspaceFolder}/src/*.cpp",
                 "-o",
-                "${fileDirname}/${fileBasenameNoExtension}"
+                "${workspaceFolder}/${fileBasenameNoExtension}"
             ],
             "options": {
                 "cwd": "${fileDirname}"
