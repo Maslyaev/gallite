@@ -8,16 +8,16 @@
 #include "array/array.hpp"
 #include "array/linalg.hpp"
 
+#ifndef complexf
+#define complexf std::complex<float>
+#endif
+
 #ifndef complexd
 #define complexd std::complex<double>
 #endif
 
-#ifndef complexl
-#define complexl std::complex<long>
-#endif
-
-#ifndef complexll
-#define complexll std::complex<long long>
+#ifndef complexdd
+#define complexdd std::complex<long double>
 #endif
 
 namespace gallite::linalg{
@@ -29,22 +29,24 @@ G norm(array::Array<T> A, int ord){
     switch (ord)
     {
     case 1:
-        for (T a : A){
-            val += std::abs(a);
-        }
+        throw std::runtime_error("1 Norm not implemented yet");
+        // for (T a : A){
+        //     val += (std::abs(a.real()) + std::abs(a.imag()));
+        // }
         break;
 
     case 2:
         for (T a : A){
-            val += std::pow(a, 2);
+            val += std::pow(std::abs(a), 2);
         }
         val = std::sqrt(val);
         break;
     
     default:
-        for (T a : A){
-            val += std::pow(a, ord);
-        }
+        throw std::runtime_error("N != 2 - Norm not implemented yet");
+        // for (T a : A){
+        //     val += std::pow(std::pow(a.real(), a) + std::pow(a.imag(), a), -a);
+        // }
         // val = std::pow(a, 1./ord);
         break;
     }
@@ -55,43 +57,45 @@ G norm(array::Array<T> A, int ord){
 // Rethink logic of accessing 2d-array elements
 
 template <typename T>
-std::tuple<array::Array<T>, array::Array<T>, array::Array<T>> lup(array::Array<T> A){
+std::tuple<array::Array<T>, array::Array<T>, array::Array<int>> lup(array::Array<T> A){
     // int n = A.shape[0];
     int n = A.shape[0];
     std::vector<int> new_shape = {0};
-    array::Array<T> P{0};
+    array::Array<int> P{n};
 
     for (int idx = 0; idx < n; idx++)
     {
-        P.push_back(idx);
+        P.at(idx) = idx;
     }
+    T err_tol = static_cast <T> (0.05);    
 
+    auto err_tol_val = std::abs(err_tol);
     for (int idx_k = 0; idx_k < n; idx_k++)
     {
         T p = static_cast <T> (0);
         int permute_k = -1;
-        T err_tol = static_cast <T> (0.05);
+
         
         for (int idx_i = idx_k; idx_i < n; idx_i++)
         {
-            if (std::abs(A.at({idx_i, idx_k})) > p)
+            if (std::abs(A.at({idx_i, idx_k})) > std::abs(p))
             {
                 p = std::abs(A.at({idx_i, idx_k}));
                 permute_k = idx_i;
             }
         }
         
-        if (p < err_tol)
+        if (std::abs(p) < err_tol_val)
         {
             throw std::runtime_error{"Singular matrix detected"};
         }
 
-        P.swap(permute_k, idx_k);
+        P.swap(permute_k, idx_k, 0);
         A.swap(permute_k, idx_k, 0);
 
         for (int idx_i = idx_k+1; idx_i < n; idx_i++)
         {
-            A.at({idx_i, idx_k}) *= 1./A.at({idx_k, idx_k});
+            A.at({idx_i, idx_k}) *= static_cast<T> (1.)/A.at({idx_k, idx_k});
             for (int idx_j = idx_k+1; idx_j < n; idx_j++)
             {
                 A.at({idx_i, idx_j}) -= A.at({idx_i, idx_k}) * A.at({idx_k, idx_j});
@@ -117,14 +121,14 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<T>> lup(array::Array<T
             }
         }
     }
-    return {L, U, P};
+    return std::make_tuple(L, U, P);
 }
 
 
 template <typename T>
 array::Array<T> solve(array::Array<T> A, array::Array<T> b){
     // Solve system Ax = b, using lup-algorithm
-    auto [L, U, P] = lup(A);
+    auto [L, U, P] = lup<T>(A);
 
     if (L.shape[0] != b.size())
     {
@@ -173,54 +177,54 @@ array::Array<T> solve(array::Array<T> A, array::Array<T> b){
     return x;
 }
 
-// Explicit declaration for functions
+// Explicit instantiation for functions
 
 // norm templates  
 
+template float norm<float, float>(array::Array<float> A, int ord);
+
 template double norm<double, double>(array::Array<double> A, int ord);
 
-template long norm<long, long>(array::Array<long> A, int ord);
+template long double norm<long double, long double>(array::Array<long double> A, int ord);
 
-template long long norm<long long, long long>(array::Array<long long> A, int ord);
+template float norm<complexf>(array::Array<complexf> A, int ord);
 
 template double norm<complexd>(array::Array<complexd> A, int ord);
 
-template long norm<complexl>(array::Array<complexl> A, int ord);
-
-template long long norm<complexll>(array::Array<complexll> A, int ord);
+template long double norm<complexdd>(array::Array<complexdd> A, int ord);
 
 // LUP decomposition templates
 
-template std::tuple<array::Array<double>, array::Array<double>, array::Array<double>>
+template std::tuple<array::Array<float>, array::Array<float>, array::Array<int>>
+    lup<float>(array::Array<float> A);
+
+template std::tuple<array::Array<double>, array::Array<double>, array::Array<int>>
     lup<double>(array::Array<double> A);
 
-template std::tuple<array::Array<long>, array::Array<long>, array::Array<long>>
-    lup<long>(array::Array<long> A);
+template std::tuple<array::Array<long double>, array::Array<long double>, array::Array<int>>
+    lup<long double>(array::Array<long double> A);
 
-template std::tuple<array::Array<long long>, array::Array<long long>, array::Array<long long>>
-    lup<long long>(array::Array<long long> A);
+template std::tuple<array::Array<complexf>, array::Array<complexf>, array::Array<int>>
+    lup<complexf>(array::Array<complexf> A);
 
-template std::tuple<array::Array<complexd>, array::Array<complexd>, array::Array<complexd>>
+template std::tuple<array::Array<complexd>, array::Array<complexd>, array::Array<int>>
     lup<complexd>(array::Array<complexd> A);
 
-template std::tuple<array::Array<complexl>, array::Array<complexl>, array::Array<complexl>>
-    lup<complexl>(array::Array<complexl> A);
-
-template std::tuple<array::Array<complexll>, array::Array<complexll>, array::Array<complexll>>
-    lup<complexll>(array::Array<complexll> A);
+template std::tuple<array::Array<complexdd>, array::Array<complexdd>, array::Array<int>>
+    lup<complexdd>(array::Array<complexdd> A);
 
 // system of linear equations solve template
 
+template array::Array<float> solve(array::Array<float> A, array::Array<float> b);
+
 template array::Array<double> solve(array::Array<double> A, array::Array<double> b);
 
-template array::Array<long> solve(array::Array<long> A, array::Array<long> b);
+template array::Array<long double> solve(array::Array<long double> A, array::Array<long double> b);
 
-template array::Array<long long> solve(array::Array<long long> A, array::Array<long long> b);
+template array::Array<complexf> solve<complexf>(array::Array<complexf> A, array::Array<complexf> b);
 
 template array::Array<complexd> solve<complexd>(array::Array<complexd> A, array::Array<complexd> b);
 
-template array::Array<complexl> solve<complexl>(array::Array<complexl> A, array::Array<complexl> b);
-
-template array::Array<complexll> solve<complexll>(array::Array<complexll> A, array::Array<complexll> b);
+template array::Array<complexdd> solve<complexdd>(array::Array<complexdd> A, array::Array<complexdd> b);
 
 }; // namespace gallite::linalg

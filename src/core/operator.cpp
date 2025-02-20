@@ -9,6 +9,18 @@
 
 #include "core/operator.hpp"
 
+#ifndef complexd
+#define complexd std::complex<double>
+#endif
+
+#ifndef complexl
+#define complexl std::complex<long>
+#endif
+
+#ifndef complexll
+#define complexll std::complex<long double>
+#endif
+
 namespace gallite::operators{
 
 // enum class CondType{
@@ -49,5 +61,27 @@ CondType BoundaryCond<GridType, ValType>::type() const
 {
     return bctype;
 }
+
+// Explicit instantiation
+
+// Operator class 
+
+template class BoundaryCond<double, double>;
+
+template class BoundaryCond<long, long>;
+
+template class BoundaryCond<long double, long double>;
+
+template class BoundaryCond<complexd, double>;
+
+template class BoundaryCond<complexd, complexd>;
+
+template class BoundaryCond<complexl, long>;
+
+template class BoundaryCond<complexl, complexl>;
+
+template class BoundaryCond<complexll, long double>;
+
+template class BoundaryCond<complexll, complexll>;
 
 }

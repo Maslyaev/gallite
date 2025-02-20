@@ -42,3 +42,8 @@ cmake_modules/
 *.tcl
 *.cmake
 *Makefile
+
+*CMakeCache.txt
+*CMakePresets.json
+
+*compile_commands.json

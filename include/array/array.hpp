@@ -41,9 +41,9 @@ class Array{
 
     int size() const;
 
-    int get_flat_idx(std::tuple<int> idx); 
+    int get_flat_idx(std::tuple<int> idx) const; 
 
-    int get_flat_idx(index2d idx);
+    int get_flat_idx(index2d idx) const;
 
     void full(T fill_value);
 
@@ -53,7 +53,7 @@ class Array{
 
     std::vector<T> to_vector();
 
-    Array<std::complex<T>> to_complex();    
+    Array<std::complex<T>> to_complex();
 
     void swap(int first, int second, int axis);    
 
@@ -61,7 +61,7 @@ class Array{
 
     T sum() const;
 
-    Array<T> apply(std::function<T(T)> func);
+    Array<T> apply(const std::function<T(T)>& func);
 
     Array<T> operator-();
 
@@ -69,9 +69,15 @@ class Array{
 
     Array<T> operator*(T arg);
 
+    Array<T> operator/(Array<T>& arg);
+
+    Array<T> operator/(T arg);
+
     Array<T> power(int exp);
 
     Array<T> operator+(Array<T>& arg);
+
+    Array<T> operator-(Array<T>& arg);
 
     Array<T>& operator+=(Array<T>& arg); 
 
@@ -99,19 +105,28 @@ class Array{
 
     void push_back(T elem);
 
-    double vvprod(Array<T>& arg);
+    T vvprod(Array<T>& arg);
 
     Array<T> mmprod(Array<T> arg);    
 };
 
+template <typename T, typename U>
+Array<T> staticCastInto(const Array<U>& arg);
+
+template<typename T, typename U>
+Array<T> matchTypes(const Array<U>& value);
+
 template <typename T>
 std::vector<std::reference_wrapper<T>> getReferenceWrappers(Array<T>& origin, int start_idx, int end_idx);
+
+template <typename T, typename U>
+Array<T> apply(Array<U>& arg, const std::function<T(U)>& func);
 
 template <typename T> 
 Array<T> default_constructor(std::vector<int> shape, T value);
 
 template <typename T, typename V> 
-Array<T> full_like(const Array<T>& like, V value);
+Array<T> full_like(const Array<V>& like, T value);
 
 template <typename T> 
 Array<T> zeros(int shape);

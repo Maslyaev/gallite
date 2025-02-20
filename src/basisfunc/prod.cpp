@@ -13,23 +13,23 @@
 
 #include "basisfunc/prod.hpp"
 
+#ifndef complexf
+#define complexf std::complex<float>
+#endif
+
 #ifndef complexd
 #define complexd std::complex<double>
 #endif
 
-#ifndef complexl
-#define complexl std::complex<long>
-#endif
-
-#ifndef complexll
-#define complexll std::complex<long long>
+#ifndef complexdd
+#define complexdd std::complex<long double>
 #endif
 
 namespace gallite::prod{
 
 constexpr float E = 2.7182818;
 
-constexpr long long PI = 3.14159265358979323846;
+constexpr long double PI = 3.14159265358979323846;
 
 template <typename T>
 T getPI()
@@ -41,7 +41,7 @@ T getPI()
 int factorial_stirling(int n)
 {
     // just for fun, too costly for low-n factorials 
-    double res = std::sqrt(2.0*n*getPI<float>()) * std::pow(1.0*n / E, n) * (1 + 1.0/(12.0*n) + 1.0/(288*std::pow(n, 2)));
+    float res = std::sqrt(2.0*n*getPI<float>()) * std::pow(1.0*n / E, n) * (1 + 1.0/(12.0*n) + 1.0/(288*std::pow(n, 2)));
     //Check nessesity of mult.
     return static_cast <int> (std::round(res));
 }
@@ -66,21 +66,21 @@ int combnum(int n, int k)
 }
 
 
-template <typename T>
-LegendrePoly<T>::LegendrePoly(){}
+template <typename G>
+LegendrePoly<G>::LegendrePoly(){}
 
-template <typename T>
-LegendrePoly<T>::LegendrePoly(int order)
+template <typename G>
+LegendrePoly<G>::LegendrePoly(int order)
 : order(order)
 {
     // default_domain = true;
     int poly_terms_num = (int) std::floor(1.0 * order / 2.0); 
-    alpha = array::Array<T>{poly_terms_num};
+    alpha = array::Array<G>{poly_terms_num};
 
     int deriv_terms_num = (int) std::floor(1.0 * (order - 1) / 2.0);
-    this->beta = array::Array<T>{deriv_terms_num};
+    this->beta = array::Array<G>{deriv_terms_num};
 
-    T c = alpha.at(0);
+    G c = alpha.at(0);
     for(int cur_ord = 0; cur_ord < poly_terms_num; cur_ord++)
     {
         alpha.push_back((std::pow(-1, cur_ord) * combnum(order, cur_ord) * combnum(2*order - 2*cur_ord, order)));
@@ -89,144 +89,227 @@ LegendrePoly<T>::LegendrePoly(int order)
                             combnum(2*(order-1) - 2*cur_ord, order-1)));
     }
 
-    callable = [this](T x){T sum = static_cast<T> (0.);
-                            for (int cur_ord = 0; cur_ord < this->alpha.size(); cur_ord++)
-                            {
-                                sum += static_cast<T>(std::pow(-1, cur_ord)) * this->alpha.at(cur_ord) *
-                                       std::pow(x, (this->order - 2*cur_ord));
-                            }
-                            return 1./std::pow(2., this->order) * sum;
-                            };
+    callable = std::function<G(G)>([this](G x)
+                                   {G sum = static_cast<G> (0.);
+                                       for (int cur_ord = 0; cur_ord < this->alpha.size(); cur_ord++)
+                                       {
+                                           sum += static_cast<G>(std::pow(-1, cur_ord)) * this->alpha.at(cur_ord) *
+                                               std::pow(x, (this->order - 2*cur_ord));
+                                       }
+                                       return G(1./std::pow(2., this->order)) * sum;
+                                    });
 
-    deriv_callable = [this](T x){
-                                 T full_ord_poly = this->callable(x) * (- x);
-                                 T red_ord_poly = static_cast<T> (0);
-                                 for (int cur_ord = 0; cur_ord < this->beta.size(); cur_ord++)
-                                 {
-                                     red_ord_poly += std::pow(-1, cur_ord) * this->beta.at(cur_ord) *
-                                                     std::pow(x, (this->order - 2*cur_ord));
-                                 }
-                                 red_ord_poly = 1./std::pow(2., this->order) * red_ord_poly;
-                                 return static_cast<T> (this->order) / 
-                                        (static_cast<T> (1.) - std::pow(x, 2)) * (red_ord_poly - full_ord_poly);
-                                 };
+    deriv_callable = std::function<G(G)>([this](G x){
+                                          G full_ord_poly = this->callable(x) * (- x);
+                                          G red_ord_poly = static_cast<G> (0);
+                                          for (int cur_ord = 0; cur_ord < this->beta.size(); cur_ord++)
+                                          {
+                                              red_ord_poly += G(std::pow(-1, cur_ord)) * this->beta.at(cur_ord) *
+                                                              std::pow(x, (this->order - 2*cur_ord));
+                                          }
+                                          red_ord_poly = G(1./std::pow(2., this->order)) * red_ord_poly;
+                                          return static_cast<G> (this->order) / 
+                                                 (static_cast<G> (1.) - std::pow(x, 2)) * (red_ord_poly - full_ord_poly);
+                                        });
     this->roots = getRoots();
     this->quadrature_coeff = getQuadratureCoeff();
 }
 
-template <typename T>
-array::Array<T> LegendrePoly<T>::operator()(array::Array<T> inp)
+template <typename G>
+array::Array<G> LegendrePoly<G>::operator()(array::Array<G> inp)
 {
     // Introduce call in Arrs of according types, applied to each element of the array 
     return inp.apply(callable);
 }
 
-template <typename T>
-array::Array<T> LegendrePoly<T>::getRoots() const
+template <typename G>
+array::Array<G> LegendrePoly<G>::getRoots() const
 {
-    array::Array<T> _roots(order);
-    std::vector<T> res;
-    optimize::LegendrePolyInitPos<T> initial_pos_generator;
+    array::Array<G> _roots(order);
+    std::vector<G> res;
+    optimize::LegendrePolyInitPos<G> initial_pos_generator;
 
     for (int root_idx = 1; root_idx <= order; root_idx++)
     {
-        T position = initial_pos_generator(root_idx, order);
+        G position = initial_pos_generator(root_idx, order);
 
-        _roots.push_back(optimize::newton_opt<T, double>(callable, deriv_callable, position));
+        _roots.push_back(optimize::newton_opt<G, double>(callable, deriv_callable, position));
     }
     
     return _roots;
 }
 
-template <typename T>
-array::Array<T> LegendrePoly<T>::getQuadratureCoeff() const
+template <typename G>
+array::Array<G> LegendrePoly<G>::getQuadratureCoeff() const
 {
-    array::Array<T> quad_coeff_temp = this->roots;
-    array::Array<T> quad_squared = quad_coeff_temp.power(2);
+    array::Array<G> quad_coeff_temp = this->roots;
+    array::Array<G> quad_squared = quad_coeff_temp.power(2);
     quad_coeff_temp = quad_coeff_temp.apply(deriv_callable).power(2); // Ugly code to avoid operator errors with r- and lvalues; TODO: refactor
-    quad_coeff_temp = (static_cast<T> (1.) - quad_squared) * quad_coeff_temp;
-    return static_cast<T> (2.)/quad_coeff_temp;
+    quad_coeff_temp = (static_cast<G> (1.) - quad_squared) * quad_coeff_temp;
+    return static_cast<G> (2.)/quad_coeff_temp;
 }
+
+
+template <typename T, typename G>
+T quad_integrate(const std::function<T(G)>& func, const LegendrePoly<G>& poly, G left, G right) // Better optimize, possibly introduce storing roots points as T
+{
+    array::Array<G> integr_points = poly.roots;
+    integr_points = (right - left)/G(2.) * integr_points + (right + left)/G(2.);
+    array::Array<T> temp = array::matchTypes<T, G>(poly.quadrature_coeff);
+    temp = array::apply<T, G>(integr_points, func) * temp;
+    return T(right - left) / T(2.) * (temp).sum();
+}
+
 
 template <typename T>
-T LegendrePoly<T>::integrate(const std::function<T(T)>& func, T left, //  = static_cast <T> (-1.)
-                             T right) const //  = static_cast <T> (1.)
+Domain1D<T>::Domain1D(){}
+
+template <typename T>
+Domain1D<T>::Domain1D(T left, T right, 
+                      array::Array<T>& discontinuities,
+                      int legendre_poly_order) //  = 5
 {
-    array::Array<T> integr_points = this->roots;
-    integr_points = (right - left)/2. * integr_points + (right + left)/2.;
-    array::Array<T> temp = quadrature_coeff;
-    temp = integr_points.apply(func) * temp;
-    return (right - left)/2. * (temp).sum();
-}
-
-
-Domain1D::Domain1D(){}
-
-Domain1D::Domain1D(std::complex<double> left, std::complex<double> right, 
-                   array::Array<std::complex<double>>& discontinuities,
-                   int legendre_poly_order) //  = 5
-{
-    grid = array::Array<std::complex<double>>(discontinuities.size() + 2);
+    grid = array::Array<T>(discontinuities.size() + 2);
     grid.at(0) = left; 
     grid.at(grid.size() - 1) = right;
     for (int discont_idx = 0; discont_idx < discontinuities.size(); discont_idx++)
         grid.at(discont_idx + 1) = discontinuities.at(discont_idx);
 
-    interp_polynomial = LegendrePoly<std::complex<double>>(legendre_poly_order);
+    interp_polynomial = LegendrePoly<T>(legendre_poly_order);
 }
     
-int Domain1D::size() const
+template <typename G>
+int Domain1D<G>::size() const
 {
     return grid.size();
 }
 
-std::complex<double> Domain1D::integrate(const std::function<std::complex<double>(std::complex<double>)>& func) const
-{
-    std::complex<double> integral_value(0.);
-    for (int subdomain_idx = 0; subdomain_idx < grid.size() - 1; subdomain_idx++)
-        integral_value += interp_polynomial.integrate(func, grid.at(subdomain_idx), grid.at(subdomain_idx + 1));
-    return integral_value;
-}
-
-std::complex<double> Domain1D::left()
+template <typename G>
+G Domain1D<G>::left()
 {
     return grid.at(0);
 }
 
-std::complex<double> Domain1D::right()
+template <typename G>
+G Domain1D<G>::right()
 {
     return grid.at(grid.size()-1);
 }
 
-array::Array<std::complex<double>*> Domain1D::discontinuities()
+template <typename G>
+array::Array<G*> Domain1D<G>::discontinuities()
 {
-    std::vector<std::complex<double>*> reference_vector;
+    std::vector<G*> reference_vector;
     reference_vector.reserve(grid.size() - 2);
     for (int elem_idx = 1; elem_idx < grid.size() - 1; elem_idx++)
     {
         reference_vector.push_back( &(grid.at(elem_idx)));
     }
 
-    array::Array<std::complex<double>*> discont_loc(grid.size() - 2);
+    array::Array<G*> discont_loc(grid.size() - 2);
     discont_loc.from_vector(reference_vector);
     return discont_loc;
 }
 
-// Explicit declarations
+
+template <typename T, typename G>
+T integrate(const std::function<T(G)>& func, const Domain1D<G>& domain)
+{
+    T integral_value(0.);
+    for (int subdomain_idx = 0; subdomain_idx < domain.grid.size() - 1; subdomain_idx++)
+        integral_value += quad_integrate<T, G>(func, domain.interp_polynomial, 
+                                               domain.grid.at(subdomain_idx), 
+                                               domain.grid.at(subdomain_idx + 1));
+    return integral_value;
+}
+
+// Explicit instantiation
+
+template class LegendrePoly<float>;
 
 template class LegendrePoly<double>;
 
-template class LegendrePoly<long>;
+template class LegendrePoly<long double>;
 
-template class LegendrePoly<long long>;
+template class LegendrePoly<complexf>;
 
 template class LegendrePoly<complexd>;
 
-template class LegendrePoly<complexl>;
+template class LegendrePoly<complexdd>;
 
-template class LegendrePoly<complexll>;
+// quad_integrate templates
 
-// TODO: rework to make domain accept templated parameter.
+template float quad_integrate<float, float>(const std::function<float(float)>& func, 
+                                            const LegendrePoly<float>& poly,
+                                            float left, float right);
+
+template complexf quad_integrate<complexf, float>(const std::function<complexf(float)>& func,
+                                                  const LegendrePoly<float>& poly,
+                                                  float left, float right);
+
+template complexf quad_integrate<complexf, complexf>(const std::function<complexf(complexf)>& func,
+                                                     const LegendrePoly<complexf>& poly,
+                                                     complexf left, complexf right);
+
+
+template double quad_integrate<double, double>(const std::function<double(double)>& func, 
+                                               const LegendrePoly<double>& poly,
+                                               double left, double right);
+
+template complexd quad_integrate<complexd, double>(const std::function<complexd(double)>& func,
+                                                   const LegendrePoly<double>& poly,
+                                                   double left, double right);
+
+template complexd quad_integrate<complexd, complexd>(const std::function<complexd(complexd)>& func,
+                                                     const LegendrePoly<complexd>& poly,
+                                                     complexd left, complexd right);
+
+
+template long double quad_integrate<long double, long double>(const std::function<long double(long double)>& func,
+                                                              const LegendrePoly<long double>& poly,
+                                                              long double left, long double right);
+
+template complexdd quad_integrate<complexdd, long double>(const std::function<complexdd(long double)>& func,
+                                                          const LegendrePoly<long double>& poly,
+                                                          long double left, long double right);
+
+template complexdd quad_integrate<complexdd, complexdd>(const std::function<complexdd(complexdd)>& func,
+                                                        const LegendrePoly<complexdd>& poly,
+                                                        complexdd left, complexdd right);
+
+// Rework to make domain accept templated parameter:
+
+template class Domain1D<float>;
+
+template class Domain1D<double>;
+
+template class Domain1D<long double>;
+
+template class Domain1D<complexf>;
+
+template class Domain1D<complexd>;
+
+template class Domain1D<complexdd>;
+
+// integrate templates
+
+template float integrate(const std::function<float(float)>& func, const Domain1D<float>& domain);
+
+template complexf integrate(const std::function<complexf(float)>& func, const Domain1D<float>& domain);
+
+template complexf integrate(const std::function<complexf(complexf)>& func, const Domain1D<complexf>& domain);
+
+template double integrate(const std::function<double(double)>& func, const Domain1D<double>& domain);
+
+template complexd integrate(const std::function<complexd(double)>& func, const Domain1D<double>& domain);
+
+template complexd integrate(const std::function<complexd(complexd)>& func, const Domain1D<complexd>& domain);
+
+template long double integrate(const std::function<long double(long double)>& func, const Domain1D<long double>& domain);
+
+template complexdd integrate(const std::function<complexdd(long double)>& func, const Domain1D<long double>& domain);
+
+template complexdd integrate(const std::function<complexdd(complexdd)>& func, const Domain1D<complexdd>& domain);
 
 
 } // namespace gallite::basisfun

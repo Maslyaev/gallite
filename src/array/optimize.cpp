@@ -10,22 +10,22 @@
 
 #include "array/optimize.hpp"
 
+#ifndef complexf
+#define complexf std::complex<float>
+#endif
+
 #ifndef complexd
 #define complexd std::complex<double>
 #endif
 
-#ifndef complexl
-#define complexl std::complex<long>
-#endif
-
-#ifndef complexll
-#define complexll std::complex<long long>
+#ifndef complexdd
+#define complexdd std::complex<long double>
 #endif
 
 
 namespace gallite::optimize{
 
-constexpr long long PI = 3.14159265358979323846;
+constexpr long double PI = 3.14159265358979323846;
 
 template <typename T>
 T getPI()
@@ -44,7 +44,7 @@ T InitPosGenerator<T>::operator()(int root_ord, int order)
 template <typename T>
 T LegendrePolyInitPos<T>::operator()(int root_ord, int order)
 {
-    return static_cast <T> (std::cos(getPI<T>() * (4*root_ord - 1) / (4*order + 2)));
+    return static_cast <T> (std::cos(getPI<T>() * static_cast<T> ((4*root_ord - 1) / (4*order + 2))));
 }
 
 
@@ -128,7 +128,7 @@ array::Array<T> newton_opt(std::vector<std::function<T(array::Array<T>)>> func,
     for (int epoch_idx = 0; epoch_idx < epochs_max; epoch_idx++)
     {
         discrepancies = recalcValues(discrepancies, position, func);
-        jacobian = updateJacobian(jacobian, position, deriv);
+        jacobian = recalcJacobian(jacobian, position, deriv);
 
         array::Array<T> param_increment = linalg::solve(jacobian, discrepancies);
         position += param_increment;
@@ -142,135 +142,141 @@ array::Array<T> newton_opt(std::vector<std::function<T(array::Array<T>)>> func,
     return position;
 }
 
-// Explicit declaration for classes
+// Explicit instantiation for classes
 
 // Initial guess (position) generator for Newton-Rapson method
 
+template struct InitPosGenerator<float>;
+
 template struct InitPosGenerator<double>;
 
-template struct InitPosGenerator<long>;
+template struct InitPosGenerator<long double>;
 
-template struct InitPosGenerator<long long>;
+template struct InitPosGenerator<complexf>;
 
 template struct InitPosGenerator<complexd>;
 
-template struct InitPosGenerator<complexl>;
-
-template struct InitPosGenerator<complexll>;
+template struct InitPosGenerator<complexdd>;
 
 // Legendre polynomial initial guess generator
 
+template struct LegendrePolyInitPos<float>;
+
 template struct LegendrePolyInitPos<double>;
 
-template struct LegendrePolyInitPos<long>;
+template struct LegendrePolyInitPos<long double>;
 
-template struct LegendrePolyInitPos<long long>;
+template struct LegendrePolyInitPos<complexf>;
 
 template struct LegendrePolyInitPos<complexd>;
 
-template struct LegendrePolyInitPos<complexl>;
-
-template struct LegendrePolyInitPos<complexll>;
+template struct LegendrePolyInitPos<complexdd>;
 
 // templated functions
 
 // getPI
 
+template float getPI();
+
 template double getPI();
 
-template long getPI();
+template long double getPI();
 
-template long long getPI();
+template complexf getPI();
 
 template complexd getPI();
 
-template complexl getPI();
-
-template complexll getPI();
+template complexdd getPI();
 
 // Newton-Rapson method for solving non-linear equations: implementation for R^{1} -> R^{1}
 
+template float newton_opt<float, float>(std::function<float(float)> func,
+                                        std::function<float(float)> deriv,
+                                        float position, float eps, int epochs_max);
+
 template double newton_opt<double, double>(std::function<double(double)> func,
-                                           std::function<double(double)> deriv,
-                                           double position, double eps, int epochs_max);
+                                     std::function<double(double)> deriv,
+                                     double position, double eps, int epochs_max);
 
-template long newton_opt<long, long>(std::function<long(long)> func,
-                                     std::function<long(long)> deriv,
-                                     long position, long eps, int epochs_max);
+template long double newton_opt<long double, long double>(std::function<long double(long double)> func,
+                                                          std::function<long double(long double)> deriv,
+                                                          long double position, long double eps, int epochs_max);
 
-template long long newton_opt<long long, long long>(std::function<long long(long long)> func,
-                                                    std::function<long long(long long)> deriv,
-                                                    long long position, long long eps, int epochs_max);
+template complexf 
+    newton_opt<complexf, float>(std::function<complexf(complexf)> func,
+                                std::function<complexf(complexf)> deriv,
+                                complexf position, float eps, int epochs_max);
 
 template complexd 
     newton_opt<complexd, double>(std::function<complexd(complexd)> func,
                                  std::function<complexd(complexd)> deriv,
                                  complexd position, double eps, int epochs_max);
 
-template complexl 
-    newton_opt<complexl, long>(std::function<complexl(complexl)> func,
-                               std::function<complexl(complexl)> deriv,
-                               complexl position, long eps, int epochs_max);
-
-template complexll 
-    newton_opt<complexll, long long>(std::function<complexll(complexll)> func,
-                                     std::function<complexll(complexll)> deriv,
-                                     complexll position, long long eps, int epochs_max);                                             
+template complexdd 
+    newton_opt<complexdd, long double>(std::function<complexdd(complexdd)> func,
+                                       std::function<complexdd(complexdd)> deriv,
+                                       complexdd position, long double eps, int epochs_max);                                             
 
 // recalcValues templates
+
+template array::Array<float>
+    recalcValues<float>(array::Array<float> prev_vals, array::Array<float> params,
+                        std::vector<std::function<float(array::Array<float>)>> discrep_func);
 
 template array::Array<double>
     recalcValues<double>(array::Array<double> prev_vals, array::Array<double> params,
                          std::vector<std::function<double(array::Array<double>)>> discrep_func);
 
-template array::Array<long>
-    recalcValues<long>(array::Array<long> prev_vals, array::Array<long> params,
-                       std::vector<std::function<long(array::Array<long>)>> discrep_func);
+template array::Array<long double>
+    recalcValues<long double>(array::Array<long double> prev_vals, array::Array<long double> params,
+                              std::vector<std::function<long double(array::Array<long double>)>> discrep_func);
 
-template array::Array<long long>
-    recalcValues<long long>(array::Array<long long> prev_vals, array::Array<long long> params,
-                            std::vector<std::function<long long(array::Array<long long>)>> discrep_func);
+template array::Array<complexf>
+    recalcValues<complexf>(array::Array<complexf> prev_vals, array::Array<complexf> params,
+                           std::vector<std::function<complexf(array::Array<complexf>)>> discrep_func);
 
 template array::Array<complexd>
     recalcValues<complexd>(array::Array<complexd> prev_vals, array::Array<complexd> params,
                            std::vector<std::function<complexd(array::Array<complexd>)>> discrep_func);
 
-template array::Array<complexl>
-    recalcValues<complexl>(array::Array<complexl> prev_vals, array::Array<complexl> params,
-                           std::vector<std::function<complexl(array::Array<complexl>)>> discrep_func);
-
-template array::Array<complexll>
-    recalcValues<complexll>(array::Array<complexll> prev_vals, 
-                            array::Array<complexll> params,
-                            std::vector<std::function<complexll(array::Array<complexll>)>> discrep_func);
+template array::Array<complexdd>
+    recalcValues<complexdd>(array::Array<complexdd> prev_vals, 
+                            array::Array<complexdd> params,
+                            std::vector<std::function<complexdd(array::Array<complexdd>)>> discrep_func);
 
 // recalcJacobian templates
+
+template array::Array<float>
+    recalcJacobian<float>(array::Array<float> prev_vals, array::Array<float> params,
+                          std::vector<std::vector<std::function<float(array::Array<float>)>>> jacob_func);
 
 template array::Array<double>
     recalcJacobian<double>(array::Array<double> prev_vals, array::Array<double> params,
                            std::vector<std::vector<std::function<double(array::Array<double>)>>> jacob_func);
 
-template array::Array<long>
-    recalcJacobian<long>(array::Array<long> prev_vals, array::Array<long> params,
-                         std::vector<std::vector<std::function<long(array::Array<long>)>>> jacob_func);
+template array::Array<long double>
+    recalcJacobian<long double>(array::Array<long double> prev_vals, array::Array<long double> params,
+                                std::vector<std::vector<std::function<long double(array::Array<long double>)>>> jacob_func);
 
-template array::Array<long long>
-    recalcJacobian<long long>(array::Array<long long> prev_vals, array::Array<long long> params,
-                              std::vector<std::vector<std::function<long long(array::Array<long long>)>>> jacob_func);
+template array::Array<complexf>
+    recalcJacobian<complexf>(array::Array<complexf> prev_vals, array::Array<complexf> params,
+                             std::vector<std::vector<std::function<complexf(array::Array<complexf>)>>> jacob_func);
 
 template array::Array<complexd>
     recalcJacobian<complexd>(array::Array<complexd> prev_vals, array::Array<complexd> params,
                              std::vector<std::vector<std::function<complexd(array::Array<complexd>)>>> jacob_func);
 
-template array::Array<complexl>
-    recalcJacobian<complexl>(array::Array<complexl> prev_vals, array::Array<complexl> params,
-                             std::vector<std::vector<std::function<complexl(array::Array<complexl>)>>> jacob_func);
-
-template array::Array<complexll>
-    recalcJacobian<complexll>(array::Array<complexll> prev_vals,  array::Array<complexll> params,
-                              std::vector<std::vector<std::function<complexll(array::Array<complexll>)>>> jacob_func);
+template array::Array<complexdd>
+    recalcJacobian<complexdd>(array::Array<complexdd> prev_vals,  array::Array<complexdd> params,
+                              std::vector<std::vector<std::function<complexdd(array::Array<complexdd>)>>> jacob_func);
 
 // Newton-Rapson method for solving non-linear equations: implementation for R^{n} -> R^{n}
+
+template array::Array<float> 
+    newton_opt<float, float>(std::vector<std::function<float(array::Array<float>)>> func,
+                             std::vector<std::vector<std::function<float(array::Array<float>)>>> deriv,
+                             array::Array<float> position,
+                             float eps, int epochs_max);
 
 template array::Array<double> 
     newton_opt<double, double>(std::vector<std::function<double(array::Array<double>)>> func,
@@ -278,17 +284,17 @@ template array::Array<double>
                                array::Array<double> position,
                                double eps, int epochs_max);
 
-template array::Array<long> 
-    newton_opt<long, long>(std::vector<std::function<long(array::Array<long>)>> func,
-                           std::vector<std::vector<std::function<long(array::Array<long>)>>> deriv,
-                           array::Array<long> position,
-                           long eps, int epochs_max);
+template array::Array<long double> 
+    newton_opt<long double, long double>(std::vector<std::function<long double(array::Array<long double>)>> func,
+                                         std::vector<std::vector<std::function<long double(array::Array<long double>)>>> deriv,
+                                         array::Array<long double> position,
+                                         long double eps, int epochs_max);
 
-template array::Array<long long> 
-    newton_opt<long long, long long>(std::vector<std::function<long long(array::Array<long long>)>> func,
-                                     std::vector<std::vector<std::function<long long(array::Array<long long>)>>> deriv,
-                                     array::Array<long long> position,
-                                     long long eps, int epochs_max);
+template array::Array<complexf> 
+    newton_opt<complexf, float>(std::vector<std::function<complexf(array::Array<complexf>)>> func,
+                                std::vector<std::vector<std::function<complexf(array::Array<complexf>)>>> deriv,
+                                array::Array<complexf> position,
+                                float eps, int epochs_max);
 
 template array::Array<complexd> 
     newton_opt<complexd, double>(std::vector<std::function<complexd(array::Array<complexd>)>> func,
@@ -296,17 +302,11 @@ template array::Array<complexd>
                                  array::Array<complexd> position,
                                  double eps, int epochs_max);
 
-template array::Array<complexl> 
-    newton_opt<complexl, long>(std::vector<std::function<complexl(array::Array<complexl>)>> func,
-                               std::vector<std::vector<std::function<complexl(array::Array<complexl>)>>> deriv,
-                               array::Array<complexl> position,
-                               long eps, int epochs_max);
-
-template array::Array<complexll> 
-    newton_opt<complexll, long long>(std::vector<std::function<complexll(array::Array<complexll>)>> func,
-                                    std::vector<std::vector<std::function<complexll(array::Array<complexll>)>>> deriv,
-                                    array::Array<complexll> position,
-                                    long long eps, int epochs_max);
+template array::Array<complexdd> 
+    newton_opt<complexdd, long double>(std::vector<std::function<complexdd(array::Array<complexdd>)>> func,
+                                       std::vector<std::vector<std::function<complexdd(array::Array<complexdd>)>>> deriv,
+                                       array::Array<complexdd> position,
+                                       long double eps, int epochs_max);
 
 
 

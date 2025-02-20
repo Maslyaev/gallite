@@ -11,7 +11,9 @@
 #include "basisfunc/basis.hpp"
 #include "basisfunc/prod.hpp"
 
-#define COMPLEX_TO_COMPLEX_LAMBDA std::function<std::complex<double>(std::complex<double>)>
+#ifndef DEFFUNC
+#define DEFFUNC(T) std::function<T(T)>
+#endif
 
 namespace gallite::fourier{
 
@@ -19,8 +21,9 @@ namespace gallite::fourier{
 
 int factorial_straight(int n);
 
-COMPLEX_TO_COMPLEX_LAMBDA constructEvalFunc(std::vector<COMPLEX_TO_COMPLEX_LAMBDA> intrinsic_coeffs,
-                                            std::complex<double> exponential, int power);
+template <typename T, typename G>
+std::function<T(G)> constructEvalFunc(std::vector<std::function<T(G)>> intrinsic_coeffs,
+                                      T exponential, int power);
 
 template <typename T>
 array::Array<T> fftfreq(int n, T d);
@@ -41,14 +44,14 @@ template <typename T, typename G>
 class CorrectedFourierSeries { // : basisfunc::BasisFunction
     int order;
 
-    std::vector<basisfunc::Harmonic<T>> harmonic_terms; // why there is an issue?
+    std::vector<basisfunc::Harmonic<T, G>> harmonic_terms; // why there is an issue?
     PARAMREF(T) A_n;
 
-    std::vector<basisfunc::Monomial<T>> polynomial_terms;
+    std::vector<basisfunc::Monomial<T, G>> polynomial_terms;
     PARAMREF(T) a_n;
 
-    std::vector<basisfunc::Monomial<T>> heaviside_terms;
-    array::Array<G*> discont_loc; // projected discontinuities location 
+    std::vector<basisfunc::Monomial<T, G>> heaviside_terms;
+    // array::Array<G*> discont_loc; // projected discontinuities location 
     PARAMREF(T) b_n;
 
     public:
@@ -57,53 +60,53 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
 
     CorrectedFourierSeries();
 
-    CorrectedFourierSeries(char var, int order, prod::Domain1D domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
+    CorrectedFourierSeries(char var, int order, prod::Domain1D<G> domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
                            int fourier_trunk_num = 0, //G domain_right = static_cast<G> (1.),
-                           std::vector<basisfunc::Monomial<T>> polynomial_comp = {},
-                           std::vector<basisfunc::Monomial<T>> heaviside_comp = {}
+                           std::vector<basisfunc::Monomial<T, G>> polynomial_comp = {},
+                           std::vector<basisfunc::Monomial<T, G>> heaviside_comp = {}
                            );
 
-    CorrectedFourierSeries(char var, int order, prod::Domain1D domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
-                           std::vector<T> freq, //G domain_right = static_cast<G> (1.),
-                           std::vector<basisfunc::Monomial<T>> polynomial_comp = {},
-                           std::vector<basisfunc::Monomial<T>> heaviside_comp = {}
+    CorrectedFourierSeries(char var, int order, prod::Domain1D<G> domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
+                           std::vector<G> freq, //G domain_right = static_cast<G> (1.),
+                           std::vector<basisfunc::Monomial<T, G>> polynomial_comp = {},
+                           std::vector<basisfunc::Monomial<T, G>> heaviside_comp = {}
                            );
 
-    CorrectedFourierSeries(char var, int order, prod::Domain1D domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
-                           std::vector<basisfunc::Harmonic<T>> harmonic_comp, //G domain_right = static_cast<G> (1.),
-                           std::vector<basisfunc::Monomial<T>> polynomial_comp = {},
-                           std::vector<basisfunc::Monomial<T>> heaviside_comp = {}
+    CorrectedFourierSeries(char var, int order, prod::Domain1D<G> domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
+                           std::vector<basisfunc::Harmonic<T, G>> harmonic_comp, //G domain_right = static_cast<G> (1.),
+                           std::vector<basisfunc::Monomial<T, G>> polynomial_comp = {},
+                           std::vector<basisfunc::Monomial<T, G>> heaviside_comp = {}
                            );
 
-    void setPolynomialComps(int order, prod::Domain1D domain,
-                            std::vector<basisfunc::Monomial<T>> polynomial_comp = {},
-                            std::vector<basisfunc::Monomial<T>> heaviside_comp = {});
+    void setPolynomialComps(int order, prod::Domain1D<G> domain,
+                            std::vector<basisfunc::Monomial<T, G>> polynomial_comp = {},
+                            std::vector<basisfunc::Monomial<T, G>> heaviside_comp = {});
 
     int getParamCount() const;
 
-    std::function<T(T)> createCallable() const;
+    std::function<T(G)> createCallable() const;
 
-    T operator()(T arg) const;
+    T operator()(G arg) const;
 
-    array::Array<T> operator()(array::Array<T> arg) const;
+    array::Array<T> operator()(array::Array<G> arg) const;
 
-    array::Array<T> operator()(array::Array<std::complex<T>> arg) const;
+    // array::Array<T> operator()(array::Array<std::complex<T>> arg) const;
 
     void setCoeffRef(PARAMREF(T)& parameters);
 
-    std::tuple<std::function<T(T)>, T, int> getFactor(const int index, int diff_ord = 0) const;
+    std::tuple<std::function<T(G)>, T, int> getFactor(const int index, int diff_ord = 0) const;
 
-    std::tuple<std::function<T(T)>, T, int> getHarmonicFactor(const int index, int diff_ord = 0) const;
+    std::tuple<std::function<T(G)>, T, int> getHarmonicFactor(const int index, int diff_ord = 0) const;
 
-    std::tuple<std::function<T(T)>, T, int> getPolynomialFactor(const int index, int diff_ord = 0) const;
+    std::tuple<std::function<T(G)>, T, int> getPolynomialFactor(const int index, int diff_ord = 0) const;
 
-    std::tuple<std::function<T(T)>, T, int> getHeavisideFactor(const int index, int diff_ord = 0) const;
+    std::tuple<std::function<T(G)>, T, int> getHeavisideFactor(const int index, int diff_ord = 0) const;
 
 };
 
-template <typename T, typename G>
-T term_deriv(std::vector<CorrectedFourierSeries<T, G>> terms, 
-             std::tuple<PARAMREF(T), PARAMREF(T), PARAMREF(T)> params,
-             T arg, char var, int param_idx);
+// template <typename T, typename G>
+// T term_deriv(std::vector<CorrectedFourierSeries<T, G>> terms, 
+//              std::tuple<PARAMREF(T), PARAMREF(T), PARAMREF(T)> params,
+//              T arg, char var, int param_idx);
 
 } // namespace gallite::basisfun

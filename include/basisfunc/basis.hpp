@@ -18,39 +18,40 @@ T heaviside(T arg);
 //     // virtual diff() = 0;
 // };
 
-
-template <typename T>
+template <typename T, typename G>
 struct Monomial{ // : public AbstractFunction
     int power;
-    std::function<T(T)> intrinsic_coeff;
-    std::function<T(T)> callable;
-    std::function<T(T)> on_arg;
+    std::function<T(G)> intrinsic_coeff;
+    std::function<T(G)> callable;
+    std::function<G(G)> on_arg;
 
 
-    Monomial(int power, std::function<T(T)> intrinsic_coeff = [](T arg){return static_cast <T> (1.);},
-             std::function<T(T)> on_arg = [](T arg){return arg;});
+    Monomial(int power, std::function<T(G)> intrinsic_coeff = [](G arg){return static_cast <T> (1.);},
+             std::function<G(G)> on_arg = [](G arg){return arg;});
 
-    T operator()(T arg) const;
+    T operator()(G arg) const;
 
-    Monomial<T> diff() const;
+    Monomial<T, G> diff() const;
 };
 
 
-template <typename T>
+template <typename T, typename G>
 struct Harmonic{ // : public AbstractFunction
-    T freq;
+    G freq;
     T exponent;
-    std::function<T(T)> intrinsic_coeff;
+    std::function<T(G)> intrinsic_coeff;
     
-    Harmonic(T freq, std::function<T(T)> intrinsic_coeff = [](T arg){return static_cast<T> (1.);});
+    Harmonic(G freq, std::function<T(G)> intrinsic_coeff = [](G arg){return static_cast<T> (1.);});
 
-    std::tuple<std::function<T(T)>, T> split_exp() const;
+    // std::tuple<std::function<T(T)>, T> split_exp() const;
 
-    T operator()(T arg) const;
+    T operator()(G arg) const;
 
-    Harmonic<T> diff() const;
+    Harmonic<T, G> diff() const;
 };
 
+template <typename T, typename G>
+Harmonic<T, G> operator*(Harmonic<T, G> left, Harmonic<T, G> right);
 
 template <typename T>
 class BasisFunction{

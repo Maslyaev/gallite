@@ -38,30 +38,35 @@ class LegendrePoly {
     array::Array<T> getRoots() const;
 
     array::Array<T> getQuadratureCoeff() const;
-
-   T integrate(const std::function<T(T)>& func, T left = static_cast <T> (-1.), T right = static_cast <T> (1.)) const;
 };
 
 
+template <typename T, typename G>
+T quad_integrate(const std::function<T(G)>& func, const LegendrePoly<G>& poly, G left, G right);
+
+
+template <typename T>
 struct Domain1D{
-    array::Array<std::complex<double>> grid;
-    LegendrePoly<std::complex<double>> interp_polynomial;
+    array::Array<T> grid;
+    LegendrePoly<T> interp_polynomial;
 
     Domain1D();
 
-    Domain1D(std::complex<double> left, std::complex<double> right, 
-             array::Array<std::complex<double>>& discontinuities,
+    Domain1D(T left, T right, 
+             array::Array<T>& discontinuities,
              int legendre_poly_order = 5); 
     
     int size() const; 
 
-    std::complex<double> integrate(const std::function<std::complex<double>(std::complex<double>)>& func) const;
+    T left();
 
-    std::complex<double> left();
+    T right();
 
-    std::complex<double> right();
-
-    array::Array<std::complex<double>*> discontinuities();   // std::vector<std::complex<double>*>
+    array::Array<T*> discontinuities();
 };
+
+
+template <typename T, typename G>
+T integrate(const std::function<T(G)>& func, const Domain1D<G>& domain);
 
 } // namespace gallite::basisfun

@@ -3,33 +3,46 @@
 #include <stdexcept>
 #include <complex>
 #include <utility>
-#include <numeric> 
+#include <numeric>
+#include <type_traits>
 
 #include "basisfunc/fourier.hpp"
 #include "array/array.hpp"
 #include "basisfunc/basis.hpp"
 #include "basisfunc/prod.hpp"
 
+#ifndef complexf
+#define complexf std::complex<float>
+#endif
+
 #ifndef complexd
 #define complexd std::complex<double>
 #endif
 
-#ifndef complexl
-#define complexl std::complex<long>
-#endif
-
-#ifndef complexll
-#define complexll std::complex<long long>
+#ifndef complexdd
+#define complexdd std::complex<long double>
 #endif
 
 namespace gallite::fourier{
 
+#ifndef PARAMREF
 #define PARAMREF(T) std::vector<std::reference_wrapper<T>>
-#define COMPLEX_TO_COMPLEX_LAMBDA std::function<std::complex<double>(std::complex<double>)>
+#endif
+
+#ifndef DEFFUNC
+#define DEFFUNC(T) std::function<T(T)>
+#endif
 
 constexpr std::complex<double> I1(0., 1.);
 
-constexpr long long PI = 3.14159265358979323846;
+// static const complexd I1()
+template <typename T>
+T getI1()
+{
+    return static_cast<T> (I1);
+}
+
+constexpr long double PI = 3.14159265358979323846;
 
 template <typename T>
 T getPI()
@@ -37,7 +50,7 @@ T getPI()
     return static_cast<T> (PI);
 }
 
-// static COMPLEX_TO_COMPLEX_LAMBDA SCOMPLEXIDENTITY = [](std::complex<double> arg){return arg;};
+// static DEFFUNC SCOMPLEXIDENTITY = [](std::complex<double> arg){return arg;};
 
 int factorial_straight(int n){ // Remove into some file for better code usability?
     // to-go method for low n (and factorials with high n are nonsensical anyways)
@@ -48,18 +61,20 @@ int factorial_straight(int n){ // Remove into some file for better code usabilit
     return res;
 }
 
-COMPLEX_TO_COMPLEX_LAMBDA constructEvalFunc(std::vector<COMPLEX_TO_COMPLEX_LAMBDA> intrinsic_coeffs,
-                                            std::complex<double> exponential, int power)
+// TODO: template
+template <typename T, typename G>
+std::function<T(G)> constructEvalFunc(std::vector<std::function<T(G)>> intrinsic_coeffs,
+                                      T exponential, int power)
 {
-    return [intrinsic_coeffs, exponential, power](std::complex<double> arg)
-            {
-                std::function<std::complex<double>(std::complex<double>, COMPLEX_TO_COMPLEX_LAMBDA)> 
-                        accfunc = [arg](std::complex<double> accval, COMPLEX_TO_COMPLEX_LAMBDA next_func)
-                                {return accval * next_func(arg);};
-                std::complex<double> coeff_val = std::accumulate(intrinsic_coeffs.begin(), intrinsic_coeffs.end(),
-                                                                 std::complex(1., 0.), accfunc);
-                return coeff_val * std::exp(exponential * arg) * std::pow(arg, power);
-            };
+    return std::function<T(G)> ([intrinsic_coeffs, exponential, power](G arg)
+                       {
+                           std::function<T(T, std::function<T(G)>)> 
+                           accfunc = std::function<T(T, std::function<T(G)>)>([arg](T accval, std::function<T(G)> next_func)
+                                                                              {return accval * next_func(arg);});
+                           T coeff_val = std::accumulate(intrinsic_coeffs.begin(), intrinsic_coeffs.end(), T(1.), accfunc);
+                           return coeff_val * std::exp(exponential * static_cast<T>(arg)) *
+                                  static_cast<T>(std::pow(arg, power));
+                       });
 }
 
 // Add parent abstract class of basis functions
@@ -75,18 +90,18 @@ array::Array<T> fftfreq(int n, T d)
     if (n % 2 == 0)
     {
         for (int i = 0; i < n/2 - 1; i++)
-            components.at(i) = i / d;
+            components.at(i) = static_cast<T> (i) / d;
 
         for (int i = static_cast <int> (- n/2 - 1); i <= -1; i++)
-            components.at(components.size() + i) = i / d;
+            components.at(components.size() + i) = static_cast<T> (i) / d;
     }
     else
     {
         for (int i = 0; i <= (n-1)/2.; i++)
-            components.at(i) = i / d;
+            components.at(i) = static_cast<T> (i) / d;
 
         for (int i = static_cast <int> (- (n - 1) / 2); i <= -1; i++)
-            components.at(components.size() + i) = i / d;
+            components.at(components.size() + i) = static_cast<T> (i) / d;
     }
     return components;
 }
@@ -97,7 +112,7 @@ array::Array<T> fft(array::Array<T> f){
     // zero-padding
     int padded_size = std::pow(2, std::ceil(std::log2(f.size())));
     array::Array<T> padded_arr = f;
-    padded_arr.append(array::zeros(padded_size - f.size())); // std::vector<int>{padded_size - f.size()}
+    padded_arr.append(array::zeros<T>(padded_size - f.size())); // std::vector<int>{padded_size - f.size()}
     return performFFT(padded_arr, padded_arr.size());
 }
 
@@ -132,12 +147,13 @@ array::Array<T> performFFT(array::Array<T> f, int n_freq, int s){ //  = 1
         for (int k = 0; k < n_freq_half; k++)
         {
             T p = res.at(k);
-            T q = std::exp(T(-2.) * k * getPI<T>() * I1 / static_cast<std::complex<double>>(n_freq)) * res.at(k+n_freq_half); 
+            T q = std::exp(getPI<T>() * getI1<T>() * static_cast<T>(-2. * k / n_freq)) //  static_cast<T>(n_freq)
+                  * res.at(k+n_freq_half);
             // Rewrite use of pre-computed basis funcs
             res.at(k) = q + p;
             res.at(k + n_freq_half) = p - q;
         }
-        return res;        
+        return res;
     }
 }
 
@@ -164,7 +180,7 @@ array::Array<T> performIFFT(array::Array<T> f, int n_freq, int s){ //  = 1
         for (int k = 0; k < n_freq_half; k++)
         {
             T p = res.at(k);
-            T q = std::exp(T(2.) * k * getPI<T>() * I1 / static_cast<std::complex<double>>(n_freq)) * res.at(k+n_freq_half);
+            T q = std::exp(T(2.) * T(k) * getPI<T>() * getI1<T>() / T(n_freq)) * res.at(k+n_freq_half);
             res.at(k) = q + p;
             res.at(k + n_freq_half) = p - q;
         }
@@ -182,10 +198,10 @@ template <typename T, typename G>
 CorrectedFourierSeries<T, G>::CorrectedFourierSeries(){}
 
 template <typename T, typename G>
-CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::Domain1D domain,
+CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::Domain1D<G> domain,
                                                      int fourier_trunk_num, //  = 0
-                                                     std::vector<basisfunc::Monomial<T>> polynomial_comp, //  = {}
-                                                     std::vector<basisfunc::Monomial<T>> heaviside_comp // = {}
+                                                     std::vector<basisfunc::Monomial<T, G>> polynomial_comp,
+                                                     std::vector<basisfunc::Monomial<T, G>> heaviside_comp
                                                      )
     : var(var), order(order)
     {
@@ -193,7 +209,7 @@ CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::
         harmonic_terms.reserve(fourier_trunk_num);
         for (int idx = 0; idx < fourier_trunk_num; idx++)
         {
-            harmonic_terms.push_back(basisfunc::Harmonic<T>(1.* idx / domain.right()));
+            harmonic_terms.push_back(basisfunc::Harmonic<T, G>(G(1.* idx) / domain.right())); // TODO: implement templated domain
         }
 
         setPolynomialComps(order, domain, polynomial_comp, heaviside_comp);
@@ -203,18 +219,18 @@ CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::
 
 
 template <typename T, typename G>
-CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::Domain1D domain,
-                           std::vector<T> freq,
-                           std::vector<basisfunc::Monomial<T>> polynomial_comp, // = {}
-                           std::vector<basisfunc::Monomial<T>> heaviside_comp   // = {}
+CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::Domain1D<G> domain,
+                           std::vector<G> freq,
+                           std::vector<basisfunc::Monomial<T, G>> polynomial_comp, // = {}
+                           std::vector<basisfunc::Monomial<T, G>> heaviside_comp   // = {}
                            )
-    : var(var), order(order) //, discont_loc(discont_loc)
+    : var(var), order(order)
     {
         A_n.reserve(freq.size());
         harmonic_terms.reserve(freq.size());
         for (auto const& frequency : freq)
         {
-            harmonic_terms.push_back(basisfunc::Harmonic<T>(frequency));
+            harmonic_terms.push_back(basisfunc::Harmonic<T, G>(frequency));
         }
 
         setPolynomialComps(order, domain, polynomial_comp, heaviside_comp);
@@ -223,12 +239,12 @@ CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::
     }
 
 template <typename T, typename G>
-CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::Domain1D domain,
-                                                     std::vector<basisfunc::Harmonic<T>> harmonic_comp,
-                                                     std::vector<basisfunc::Monomial<T>> polynomial_comp, //  = {}
-                                                     std::vector<basisfunc::Monomial<T>> heaviside_comp   // = {}
+CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::Domain1D<G> domain,
+                                                     std::vector<basisfunc::Harmonic<T, G>> harmonic_comp,
+                                                     std::vector<basisfunc::Monomial<T, G>> polynomial_comp,
+                                                     std::vector<basisfunc::Monomial<T, G>> heaviside_comp
                                                      )
-    : var(var), order(order) //, discont_loc(discont_loc)
+    : var(var), order(order)
     {
         A_n.reserve(harmonic_comp.size());
         harmonic_terms.reserve(harmonic_comp.size());
@@ -243,47 +259,51 @@ CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::
     }
 
 template <typename T, typename G>
-void CorrectedFourierSeries<T, G>::setPolynomialComps(int order, prod::Domain1D domain,
-                                                      std::vector<basisfunc::Monomial<T>> polynomial_comp, // = {}
-                                                      std::vector<basisfunc::Monomial<T>> heaviside_comp   // = {}
+void CorrectedFourierSeries<T, G>::setPolynomialComps(int order, prod::Domain1D<G> domain,
+                                                      std::vector<basisfunc::Monomial<T, G>> polynomial_comp,
+                                                      std::vector<basisfunc::Monomial<T, G>> heaviside_comp
                                                       )
 {
-    a_n.reserve(this.order + 1);
-    if (polynomial_comp.empty()){
-        polynomial_terms.reserve(this.order + 1);
-        for (int idx = 0; idx < this.order + 1; idx++)
+    a_n.reserve(this->order + 1);
+    if (polynomial_comp.empty())
+    {
+        polynomial_terms.reserve(this->order + 1);
+        for (int idx = 0; idx < this->order + 1; idx++)
         {
-            std::function<T(T)> polynomial_callable = [idx](T arg){return static_cast <T> (factorial_straight(idx + 1));};
-            polynomial_terms.push_back(basisfunc::Monomial<T>(idx + 1, polynomial_callable));
+            std::function<T(G)> polynomial_callable = [idx](G arg){return static_cast <T> (factorial_straight(idx + 1));};
+            polynomial_terms.push_back(basisfunc::Monomial<T, G>(idx + 1, polynomial_callable)); // TODO: possible error, incorrect coeff!
         }
         polynomial_terms.shrink_to_fit();
     }
     else
     {
-        if (polynomial_comp.size() != this.order + 1)
+        if (polynomial_comp.size() != this->order + 1)
             throw std::invalid_argument("Mismatching series length and a number of passed polynomials");
         polynomial_terms = polynomial_comp;            
     }
     
-    b_n.reserve(discont_loc.size());
-    heaviside_terms.reserve(discont_loc.size());
+    array::Array<G*> discontiunities = domain.discontinuities();
+    b_n.reserve(discontiunities.size());
+    heaviside_terms.reserve(discontiunities.size());
 
     if (heaviside_comp.empty())
     {
-        for (int idx = 0; idx < discont_loc.size(); idx++)
+        for (int idx = 0; idx < discontiunities.size(); idx++)
         {
-            std::function<T(T)> on_arg = [loc = discont_loc[idx]](T arg){return arg - loc;};
-            std::function<T(T)> heaviside_callable = [order, loc = discont_loc[idx]](T arg)
+            // T loc = static_cast<T>(domain.grid.at(idx));
+            std::function<G(G)> on_arg = std::function<G(G)>([loc = discontiunities.at(idx)](G arg){return arg - *loc;});
+            std::function<T(G)> 
+            heaviside_callable = std::function<T(G)>([order, loc = discontiunities.at(idx)](G arg)
                                                      {return static_cast <T> (factorial_straight(order)) *
-                                                      basisfunc::heaviside(arg - loc);};
+                                                     static_cast <T>(basisfunc::heaviside<G>(arg - *loc));});
 
-            heaviside_terms.push_back(basisfunc::Monomial<T>(idx + 1, heaviside_callable, on_arg));
+            heaviside_terms.push_back(basisfunc::Monomial<T, G>(idx + 1, heaviside_callable, on_arg));
         }
         heaviside_terms.shrink_to_fit();
     }
     else
     {
-        if (heaviside_comp.size() != discont_loc.size())
+        if (discontiunities.size() != discontiunities.size())
             throw std::invalid_argument("Mismatching series length and a number of passed harmonics");
         heaviside_terms = heaviside_comp;
     }
@@ -296,54 +316,55 @@ int CorrectedFourierSeries<T, G>::getParamCount() const
 }
 
 template <typename T, typename G>
-std::function<T(T)> CorrectedFourierSeries<T, G>::createCallable() const 
+std::function<T(G)> CorrectedFourierSeries<T, G>::createCallable() const 
 {
-    return [this](T arg){
-                            T fourier_part = (static_cast <T> (0), static_cast <T> (0));
-                            for (int idx = 0; idx < this->A_n.size(); idx++)
-                                fourier_part += this->A_n[idx] * this->harmonic_terms[idx](arg);
+    return std::function<T(G)>([this](G arg)
+                               {
+                                   T fourier_part = (static_cast <T> (0), static_cast <T> (0));
+                                   for (int idx = 0; idx < this->A_n.size(); idx++)
+                                       fourier_part += (this->A_n[idx]).get() * this->harmonic_terms[idx](arg);
 
-                            T polynomial_part = static_cast <T> (0);
-                            for (int idx = 0; idx < this->a_n.size(); idx++)
-                                polynomial_part += this->a_n[idx] * this->polynomial_terms[idx](arg);
+                                   T polynomial_part = static_cast <T> (0);
+                                   for (int idx = 0; idx < this->a_n.size(); idx++)
+                                       polynomial_part += (this->a_n[idx]).get() * this->polynomial_terms[idx](arg);
 
-                            T discont_part = static_cast <T> (0);
-                            for (int idx = 0; idx < this->b_n.size(); idx++)
-                                discont_part += b_n[idx] * this->heaviside_terms[idx](arg);
+                                   T discont_part = static_cast <T> (0);
+                                   for (int idx = 0; idx < this->b_n.size(); idx++)
+                                       discont_part += (b_n[idx]).get() * this->heaviside_terms[idx](arg);
 
-                            return fourier_part + polynomial_part + discont_part;
-                        };
+                                   return fourier_part + polynomial_part + discont_part;
+                                });
 }
 
 template <typename T, typename G>
-T CorrectedFourierSeries<T, G>::operator()(T arg) const
+T CorrectedFourierSeries<T, G>::operator()(G arg) const
 {
-    std::function<T(T)> callable_form = createCallable();
+    std::function<T(G)> callable_form = createCallable();
     return callable_form(arg);
 }
 
 template <typename T, typename G>
-array::Array<T> CorrectedFourierSeries<T, G>::operator()(array::Array<T> arg) const
+array::Array<T> CorrectedFourierSeries<T, G>::operator()(array::Array<G> arg) const
 {
-    std::function<T(T)> callable_form = createCallable();
-    return arg.apply(callable_form);
+    std::function<T(G)> callable_form = createCallable();
+    return array::apply<T, G>(arg, callable_form);
 }
 
 template <typename T, typename G>
-void CorrectedFourierSeries<T, G>::setCoeffRef(PARAMREF(T)& parameters) // validate if references are neccessary PARAMREF(T) A_n, PARAMREF(T) a_n, PARAMREF(T) b_n
+void CorrectedFourierSeries<T, G>::setCoeffRef(PARAMREF(T)& parameters)
 {
     size_t const A_n_size = A_n.size();
     size_t const a_n_size = a_n.size();
     size_t const b_n_size = b_n.size();
     
     // Validate correctness of parameter setting
-    A_n(parameters.begin(), parameters.begin() + A_n_size);
-    a_n(parameters.begin() + A_n_size, parameters.begin() + A_n_size + a_n_size);
-    b_n(parameters.begin() + A_n_size + a_n_size, parameters.end());
+    A_n = std::vector<std::reference_wrapper<T>>(parameters.begin(), parameters.begin() + A_n_size);
+    a_n = std::vector<std::reference_wrapper<T>>(parameters.begin() + A_n_size, parameters.begin() + A_n_size + a_n_size);
+    b_n = std::vector<std::reference_wrapper<T>>(parameters.begin() + A_n_size + a_n_size, parameters.end());
 }
 
 template <typename T, typename G>
-std::tuple<std::function<T(T)>, T, int> CorrectedFourierSeries<T, G>::getFactor(const int index, int diff_ord) const //  = 0
+std::tuple<std::function<T(G)>, T, int> CorrectedFourierSeries<T, G>::getFactor(const int index, int diff_ord) const //  = 0
 {
     if (index < A_n.size())
         return getHarmonicFactor(index, diff_ord);
@@ -356,55 +377,56 @@ std::tuple<std::function<T(T)>, T, int> CorrectedFourierSeries<T, G>::getFactor(
 }
 
 template <typename T, typename G>
-std::tuple<std::function<T(T)>, T, int> CorrectedFourierSeries<T, G>::getHarmonicFactor(const int index, int diff_ord) const //  = 0
+std::tuple<std::function<T(G)>, T, int> CorrectedFourierSeries<T, G>::getHarmonicFactor(const int index, int diff_ord) const
 {
     // TODO: In refactoring move to the corresponding class in basis.cpp file
     if (diff_ord == 0)
-        return std::make_tuple(harmonic_terms[index].intrinsic_coeff, harmonic_terms[index].exponent, 0); // [](T arg){return static_cast<T> (1.)}
+        return std::make_tuple(harmonic_terms[index].intrinsic_coeff, harmonic_terms[index].exponent, 0);
     else
-        return std::make_tuple([diff_ord, exp=harmonic_terms[index].exponent, coeff=harmonic_terms[index].intrinsic_coeff]
-                                (T arg){return coeff(arg) * std::pow(exp, diff_ord);},
-                                harmonic_terms[index].exponent, 0);
+        return std::make_tuple(std::function<T(G)>([diff_ord, exp=harmonic_terms[index].exponent, 
+                                                    coeff=harmonic_terms[index].intrinsic_coeff]
+                                                   (G arg){return coeff(arg) * std::pow(exp, diff_ord);}),
+                               harmonic_terms[index].exponent, 0);
 }
 
 template <typename T, typename G>
-std::tuple<std::function<T(T)>, T, int> CorrectedFourierSeries<T, G>::getPolynomialFactor(const int index, int diff_ord) const // = 0
+std::tuple<std::function<T(G)>, T, int> CorrectedFourierSeries<T, G>::getPolynomialFactor(const int index, int diff_ord) const
 {
     // TODO: In refactoring move to the corresponding class in basis.cpp file        
     if (diff_ord == 0)
-        return std::make_tuple(polynomial_terms[index].intrinsic_coeff, 0, polynomial_terms[index].power); // If need be, modify to include intrinsic coeff
+        return std::make_tuple(polynomial_terms[index].intrinsic_coeff, 0, polynomial_terms[index].power);
     else
         if (polynomial_terms[index].power - diff_ord >= 0)
         {
             T deriv_power_factors = static_cast <T> (1.);
             for (int pow_idx = 0; pow_idx < diff_ord; pow_idx++)
                 deriv_power_factors *= (polynomial_terms[index].power - pow_idx);
-            return std::make_tuple([deriv_power_factors, coeff = polynomial_terms[index].intrinsic_coeff](T arg)
-                                    {return deriv_power_factors * coeff(arg);},
-                                    0, polynomial_terms[index].power - diff_ord);
+            return std::make_tuple([deriv_power_factors, coeff = polynomial_terms[index].intrinsic_coeff](G arg)
+                                   {return deriv_power_factors * coeff(arg);},
+                                   0, polynomial_terms[index].power - diff_ord);
         }
         else
-            return std::make_tuple([](T arg){return static_cast <T> (0.);}, 0, 0);
+            return std::make_tuple([](G arg){return static_cast <T> (0.);}, 0, 0);
 }
 
 template <typename T, typename G>
-std::tuple<std::function<T(T)>, T, int> CorrectedFourierSeries<T, G>::getHeavisideFactor(const int index, int diff_ord) const //  = 0
+std::tuple<std::function<T(G)>, T, int> CorrectedFourierSeries<T, G>::getHeavisideFactor(const int index, int diff_ord) const
 {
     // TODO: In refactoring move to the corresponding class in basis.cpp file        
     if (diff_ord == 0)
-        return std::make_tuple(heaviside_terms[index].intrinsic_coeff, 0, heaviside_terms[index].power); // If need be, modify to include intrinsic coeff
+        return std::make_tuple(heaviside_terms[index].intrinsic_coeff, 0, heaviside_terms[index].power);
     else
         if (heaviside_terms[index].power - diff_ord >= 0)
         {
             T deriv_power_factors = static_cast <T> (1.);
             for (int pow_idx = 0; pow_idx < diff_ord; pow_idx++)
                 deriv_power_factors *= (heaviside_terms[index].power - pow_idx);
-            return std::make_tuple([deriv_power_factors, coeff = heaviside_terms[index].intrinsic_coeff](T arg)
+            return std::make_tuple([deriv_power_factors, coeff = heaviside_terms[index].intrinsic_coeff](G arg)
                                     {return deriv_power_factors * coeff(arg);},
                                     0, heaviside_terms[index].power - diff_ord);
         }
         else
-            return std::make_tuple([](T arg){return static_cast <T> (0.);}, 0, 0);
+            return std::make_tuple([](G arg){return static_cast <T> (0.);}, 0, 0);
 }
 
 template <typename T, typename G>
@@ -420,168 +442,174 @@ T eval_term(std::vector<CorrectedFourierSeries<T, G>> terms,
     return val;
 }
 
-template <typename T, typename G>
-T term_deriv(std::vector<CorrectedFourierSeries<T, G>> terms, 
-             std::tuple<PARAMREF(T), PARAMREF(T), PARAMREF(T)> params,
-             T arg, char var, int param_idx)
-{
-    // TODO: Optimize calls of exponential due to higher cost of exp(a)*exp(b), than exp(a+b)
-    T val;
-    if (terms.size() == 2)    // T val = static_cast <T> (1.);
-    {
-        T deriv_val = static_cast <T> (0.);
-        for (int term_idx = 0; term_idx < terms.size(); term_idx++) // CorrectedFourierSeries<T>& term : terms
-        {
-            if (terms[term_idx].var != var)
-                continue; 
-            terms.at(term_idx).setCoeffRef(params);
-            T term_deriv = terms.at(term_idx).pderiv(arg, param_idx);
-            for (int outer_idx = 0; outer_idx < terms.size(); outer_idx++)
-            {
-                if (outer_idx == term_idx)
-                    continue;
+// template <typename T, typename G>
+// T term_deriv(std::vector<CorrectedFourierSeries<T, G>> terms, 
+//             //  std::tuple<PARAMREF(T), PARAMREF(T), PARAMREF(T)> params,
+//             PARAMREF(T) params,
+//              T arg, char var, int param_idx)
+// {
+//     // TODO: Optimize calls of exponential due to higher cost of exp(a)*exp(b), than exp(a+b)
+//     T val;
+//     if (terms.size() == 2)    // T val = static_cast <T> (1.);
+//     {
+//         T deriv_val = static_cast <T> (0.);
+//         for (int term_idx = 0; term_idx < terms.size(); term_idx++) // CorrectedFourierSeries<T>& term : terms
+//         {
+//             if (terms[term_idx].var != var)
+//                 continue; 
+//             terms.at(term_idx).setCoeffRef(params);
+//             T term_deriv = terms.at(term_idx).pderiv(arg, param_idx);
+//             for (int outer_idx = 0; outer_idx < terms.size(); outer_idx++)
+//             {
+//                 if (outer_idx == term_idx)
+//                     continue;
                 
-                term_deriv *= terms.at(term_idx)(arg);
-            }
-            deriv_val += term_deriv;
-        }
-        return deriv_val;
-    }
-}
+//                 term_deriv *= terms.at(term_idx)(arg);
+//             }
+//             deriv_val += term_deriv;
+//         }
+//         return deriv_val;
+//     }
+// }
 
-// Explicit declarations
+// Explicit instantiation
 
 // getPI
 
+template float getPI();
+
 template double getPI();
 
-template long getPI();
+template long double getPI();
 
-template long long getPI();
+template complexf getPI();
 
 template complexd getPI();
 
-template complexl getPI();
+template complexdd getPI();
 
-template complexll getPI();
+// constructEvalFunc
 
+template std::function<float(float)> 
+    constructEvalFunc<float, float>(std::vector<std::function<float(float)>> intrinsic_coeffs,
+                                    float exponential, int power);
+
+template std::function<complexf(float)> 
+    constructEvalFunc<complexf, float>(std::vector<std::function<complexf(float)>> intrinsic_coeffs,
+                                       complexf exponential, int power);
+
+template std::function<complexf(complexf)> 
+    constructEvalFunc<complexf, complexf>(std::vector<std::function<complexf(complexf)>> intrinsic_coeffs,
+                                          complexf exponential, int power);                                       
+
+template std::function<double(double)> 
+    constructEvalFunc<double, double>(std::vector<std::function<double(double)>> intrinsic_coeffs,
+                                      double exponential, int power);
+
+template std::function<complexd(double)> 
+    constructEvalFunc<complexd, double>(std::vector<std::function<complexd(double)>> intrinsic_coeffs,
+                                        complexd exponential, int power);
+
+template std::function<complexd(complexd)> 
+    constructEvalFunc<complexd, complexd>(std::vector<std::function<complexd(complexd)>> intrinsic_coeffs,
+                                          complexd exponential, int power);    
+
+template std::function<long double(long double)> 
+    constructEvalFunc<long double, long double>(std::vector<std::function<long double(long double)>> intrinsic_coeffs,
+                                                long double exponential, int power);
+
+template std::function<complexdd(long double)> 
+    constructEvalFunc<complexdd, long double>(std::vector<std::function<complexdd(long double)>> intrinsic_coeffs,
+                                              complexdd exponential, int power);
+
+template std::function<complexdd(complexdd)> 
+    constructEvalFunc<complexdd, complexdd>(std::vector<std::function<complexdd(complexdd)>> intrinsic_coeffs,
+                                            complexdd exponential, int power);                                              
 
 // Fourier frequencies
 
-template array::Array<double> fftfreq<double>(int n, double d);
-
-template array::Array<long> fftfreq<long>(int n, long d);
-
-template array::Array<long long> fftfreq<long long>(int n, long long d);
+template array::Array<complexf> fftfreq<complexf>(int n, complexf d);
 
 template array::Array<complexd> fftfreq<complexd>(int n, complexd d);
 
-template array::Array<complexl> fftfreq<complexl>(int n, complexl d);
-
-template array::Array<complexll> fftfreq<complexll>(int n, complexll d);
+template array::Array<complexdd> fftfreq<complexdd>(int n, complexdd d);
 
 // FFT interface
 
-template array::Array<double> fft<double>(array::Array<double> f);
-
-template array::Array<long> fft<long>(array::Array<long> f);
-
-template array::Array<long long> fft<long long>(array::Array<long long> f);
+template array::Array<complexf> fft<complexf>(array::Array<complexf> f);
 
 template array::Array<complexd> fft<complexd>(array::Array<complexd> f);
 
-template array::Array<complexl> fft<complexl>(array::Array<complexl> f);
-
-template array::Array<complexll> fft<complexll>(array::Array<complexll> f);
+template array::Array<complexdd> fft<complexdd>(array::Array<complexdd> f);
 
 // IFFT interface
 
-template array::Array<double> ifft<double>(array::Array<double> padded_arr, int original_comp_count);
-
-template array::Array<long> ifft<long>(array::Array<long> padded_arr, int original_comp_count);
-
-template array::Array<long long> ifft<long long>(array::Array<long long> padded_arr, int original_comp_count);
+template array::Array<complexf> ifft<complexf>(array::Array<complexf> padded_arr, int original_comp_count);
 
 template array::Array<complexd> ifft<complexd>(array::Array<complexd> padded_arr, int original_comp_count);
 
-template array::Array<complexl> ifft<complexl>(array::Array<complexl> padded_arr, int original_comp_count);
-
-template array::Array<complexll> ifft<complexll>(array::Array<complexll> padded_arr, int original_comp_count);
+template array::Array<complexdd> ifft<complexdd>(array::Array<complexdd> padded_arr, int original_comp_count);
 
 // Main Fast Fourier Transform
 
-template array::Array<double> performFFT<double>(array::Array<double> f, int n_freq, int s = 1);
-
-template array::Array<long> performFFT<long>(array::Array<long> f, int n_freq, int s = 1);
-
-template array::Array<long long> performFFT<long long>(array::Array<long long> f, int n_freq, int s = 1);
+template array::Array<complexf> performFFT<complexf>(array::Array<complexf> f, int n_freq, int s = 1);
 
 template array::Array<complexd> performFFT<complexd>(array::Array<complexd> f, int n_freq, int s = 1);
 
-template array::Array<complexl> performFFT<complexl>(array::Array<complexl> f, int n_freq, int s = 1);
-
-template array::Array<complexll> performFFT<complexll>(array::Array<complexll> f, int n_freq, int s = 1);
+template array::Array<complexdd> performFFT<complexdd>(array::Array<complexdd> f, int n_freq, int s = 1);
 
 // Object explicit declarations
 
-template class CorrectedFourierSeries<double, double>;
+template class CorrectedFourierSeries<complexf, float>;
 
-template class CorrectedFourierSeries<long, long>;
-
-template class CorrectedFourierSeries<long long, long long>;
+template class CorrectedFourierSeries<complexf, complexf>;
 
 template class CorrectedFourierSeries<complexd, double>;
 
 template class CorrectedFourierSeries<complexd, complexd>;
 
-template class CorrectedFourierSeries<complexl, long>;
+template class CorrectedFourierSeries<complexdd, long double>;
 
-template class CorrectedFourierSeries<complexl, complexl>;
-
-template class CorrectedFourierSeries<complexll, long long>;
-
-template class CorrectedFourierSeries<complexll, complexll>;
+template class CorrectedFourierSeries<complexdd, complexdd>;
 
 // Term deriv function
 
-template double term_deriv<double, double>(std::vector<CorrectedFourierSeries<double, double>> terms, 
-                                           std::tuple<PARAMREF(double), PARAMREF(double), PARAMREF(double)> params,
-                                           double arg, char var, int param_idx);
+// template float term_deriv<float, float>(std::vector<CorrectedFourierSeries<float, float>> terms, 
+//                                            std::tuple<PARAMREF(float), PARAMREF(float), PARAMREF(float)> params,
+//                                            float arg, char var, int param_idx);
 
-template long term_deriv<long, long>(std::vector<CorrectedFourierSeries<long, long>> terms, 
-                                     std::tuple<PARAMREF(long), PARAMREF(long), PARAMREF(long)> params,
-                                     long arg, char var, int param_idx);
+// template double term_deriv<double, double>(std::vector<CorrectedFourierSeries<double, double>> terms, 
+//                                      std::tuple<PARAMREF(double), PARAMREF(double), PARAMREF(double)> params,
+//                                      double arg, char var, int param_idx);
 
-template long long term_deriv<long long, long long>(std::vector<CorrectedFourierSeries<long long, long long>> terms,
-                                                    std::tuple<PARAMREF(long long), PARAMREF(long long), 
-                                                               PARAMREF(long long)> params,
-                                                    long long arg, char var, int param_idx);
+// template long double term_deriv<long double, long double>(std::vector<CorrectedFourierSeries<long double, long double>> terms,
+//                                                     std::tuple<PARAMREF(long double), PARAMREF(long double), 
+//                                                                PARAMREF(long double)> params,
+//                                                     long double arg, char var, int param_idx);
 
-template complexd term_deriv<complexd, double>(std::vector<CorrectedFourierSeries<complexd, double>> terms, 
-                                               std::tuple<PARAMREF(complexd), PARAMREF(complexd), PARAMREF(complexd)> params,
-                                               complexd arg, char var, int param_idx);
+// template complexf term_deriv<complexf, float>(std::vector<CorrectedFourierSeries<complexf, float>> terms, 
+//                                               PARAMREF(complexf) params,
+//                                               complexf arg, char var, int param_idx);
 
-template complexd term_deriv<complexd, complexd>(std::vector<CorrectedFourierSeries<complexd, complexd>> terms, 
-                                                 std::tuple<PARAMREF(complexd), PARAMREF(complexd), PARAMREF(complexd)> params,
-                                                 complexd arg, char var, int param_idx);
+// template complexf term_deriv<complexf, complexf>(std::vector<CorrectedFourierSeries<complexf, complexf>> terms, 
+//                                                  PARAMREF(complexf) params,
+//                                                  complexf arg, char var, int param_idx);
 
-template complexl term_deriv<complexl, long>(std::vector<CorrectedFourierSeries<complexl, long>> terms, 
-                                             std::tuple<PARAMREF(complexl), PARAMREF(complexl), PARAMREF(complexl)> params,
-                                             complexl arg, char var, int param_idx);
+// template complexd term_deriv<complexd, double>(std::vector<CorrectedFourierSeries<complexd, double>> terms, 
+//                                                PARAMREF(complexd) params,
+//                                                complexd arg, char var, int param_idx);
 
-template complexl term_deriv<complexl, complexl>(std::vector<CorrectedFourierSeries<complexl, complexl>> terms, 
-                                                 std::tuple<PARAMREF(complexl), PARAMREF(complexl), PARAMREF(complexl)> params,
-                                                 complexl arg, char var, int param_idx);
+// template complexd term_deriv<complexd, complexd>(std::vector<CorrectedFourierSeries<complexd, complexd>> terms, 
+//                                                  PARAMREF(complexd) params,
+//                                                  complexd arg, char var, int param_idx);
 
-template complexll term_deriv<complexll, long long>(std::vector<CorrectedFourierSeries<complexll, long long>> terms, 
-                                                    std::tuple<PARAMREF(complexll), PARAMREF(complexll), 
-                                                               PARAMREF(complexll)> params,
-                                                    complexll arg, char var, int param_idx);
+// template complexdd term_deriv<complexdd, long double>(std::vector<CorrectedFourierSeries<complexdd, long double>> terms, 
+//                                                       PARAMREF(complexdd) params,
+//                                                       complexdd arg, char var, int param_idx);
 
-template complexll term_deriv<complexll, complexll>(std::vector<CorrectedFourierSeries<complexll, complexll>> terms, 
-                                                    std::tuple<PARAMREF(complexll), PARAMREF(complexll), 
-                                                               PARAMREF(complexll)> params,
-                                                    complexll arg, char var, int param_idx);
+// template complexdd term_deriv<complexdd, complexdd>(std::vector<CorrectedFourierSeries<complexdd, complexdd>> terms, 
+//                                                     PARAMREF(complexdd) params,
+//                                                     complexdd arg, char var, int param_idx);
 
 
 } // namespace gallite::basisfunc
