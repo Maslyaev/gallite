@@ -45,24 +45,24 @@ template <typename T, typename G>
 T quad_integrate(const std::function<T(G)>& func, const LegendrePoly<G>& poly, G left, G right);
 
 
-template <typename T>
+template <typename G>
 struct Domain1D{
-    array::Array<T> grid;
-    LegendrePoly<T> interp_polynomial;
+    array::Array<G> grid;
+    LegendrePoly<G> interp_polynomial;
 
     Domain1D();
 
-    Domain1D(T left, T right, 
-             array::Array<T>& discontinuities,
+    Domain1D(G left, G right, 
+             array::Array<G>& discontinuities,
              int legendre_poly_order = 5); 
     
     int size() const; 
 
-    T left();
+    G left();
 
-    T right();
+    G right();
 
-    array::Array<T*> discontinuities();
+    array::Array<G> discontinuities();
 };
 
 

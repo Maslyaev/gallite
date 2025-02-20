@@ -282,7 +282,7 @@ void CorrectedFourierSeries<T, G>::setPolynomialComps(int order, prod::Domain1D<
         polynomial_terms = polynomial_comp;            
     }
     
-    array::Array<G*> discontiunities = domain.discontinuities();
+    array::Array<G> discontiunities = domain.discontinuities();
     b_n.reserve(discontiunities.size());
     heaviside_terms.reserve(discontiunities.size());
 
@@ -290,12 +290,11 @@ void CorrectedFourierSeries<T, G>::setPolynomialComps(int order, prod::Domain1D<
     {
         for (int idx = 0; idx < discontiunities.size(); idx++)
         {
-            // T loc = static_cast<T>(domain.grid.at(idx));
-            std::function<G(G)> on_arg = std::function<G(G)>([loc = discontiunities.at(idx)](G arg){return arg - *loc;});
+            std::function<G(G)> on_arg = std::function<G(G)>([loc = discontiunities.at(idx)](G arg){return arg - loc;});
             std::function<T(G)> 
             heaviside_callable = std::function<T(G)>([order, loc = discontiunities.at(idx)](G arg)
                                                      {return static_cast <T> (factorial_straight(order)) *
-                                                     static_cast <T>(basisfunc::heaviside<G>(arg - *loc));});
+                                                     static_cast <T>(basisfunc::heaviside<G>(arg - loc));});
 
             heaviside_terms.push_back(basisfunc::Monomial<T, G>(idx + 1, heaviside_callable, on_arg));
         }

@@ -694,6 +694,8 @@ Array<T> operator/(T a, Array<T>& b)
 
 // Array object and its member functions
 
+template class Array<int>;
+
 template class Array<float>;
 
 template class Array<double>;

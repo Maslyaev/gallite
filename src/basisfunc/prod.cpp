@@ -197,19 +197,34 @@ G Domain1D<G>::right()
 }
 
 template <typename G>
-array::Array<G*> Domain1D<G>::discontinuities()
+array::Array<G> Domain1D<G>::discontinuities()
 {
-    std::vector<G*> reference_vector;
-    reference_vector.reserve(grid.size() - 2);
+    std::vector<G> dicont_loc_vector;
+    dicont_loc_vector.reserve(grid.size() - 2);
     for (int elem_idx = 1; elem_idx < grid.size() - 1; elem_idx++)
     {
-        reference_vector.push_back( &(grid.at(elem_idx)));
+        dicont_loc_vector.push_back( grid.at(elem_idx));
     }
 
-    array::Array<G*> discont_loc(grid.size() - 2);
-    discont_loc.from_vector(reference_vector);
+    array::Array<G> discont_loc(grid.size() - 2);
+    discont_loc.from_vector(dicont_loc_vector);
     return discont_loc;
 }
+
+// template <typename G>
+// array::Array<G*> Domain1D<G>::discontinuities()
+// {
+//     std::vector<G*> reference_vector;
+//     reference_vector.reserve(grid.size() - 2);
+//     for (int elem_idx = 1; elem_idx < grid.size() - 1; elem_idx++)
+//     {
+//         reference_vector.push_back( &(grid.at(elem_idx)));
+//     }
+
+//     array::Array<G*> discont_loc(grid.size() - 2);
+//     discont_loc.from_vector(reference_vector);
+//     return discont_loc;
+// }
 
 
 template <typename T, typename G>
