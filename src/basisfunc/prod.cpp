@@ -1,4 +1,5 @@
 #include <cstdlib>
+#include <iostream>
 
 #include <cmath>
 #include <stdexcept>
@@ -62,7 +63,8 @@ int combnum(int n, int k)
 {
     double combs = 1.0 * factorial_straight(n) /
                    (factorial_straight(k) * factorial_straight(n-k));
-    return  static_cast <int> (std::round(combs));
+    int res = static_cast <int> (std::round(combs));
+    return  res;
 }
 
 
@@ -74,29 +76,29 @@ LegendrePoly<G>::LegendrePoly(int order)
 : order(order)
 {
     // default_domain = true;
-    int poly_terms_num = (int) std::floor(1.0 * order / 2.0); 
+    int poly_terms_num = (int) std::floor(1.0 * order / 2.0) + 1; 
     alpha = array::Array<G>{poly_terms_num};
 
-    int deriv_terms_num = (int) std::floor(1.0 * (order - 1) / 2.0);
+    int deriv_terms_num = (int) std::floor(1.0 * (order - 1) / 2.0) + 1;
     this->beta = array::Array<G>{deriv_terms_num};
 
-    G c = alpha.at(0);
+    // G c = alpha.at(0);
     for(int cur_ord = 0; cur_ord < poly_terms_num; cur_ord++)
     {
-        alpha.push_back((std::pow(-1, cur_ord) * combnum(order, cur_ord) * combnum(2*order - 2*cur_ord, order)));
+        alpha.at(cur_ord) = (std::pow(-1, cur_ord) * combnum(order, cur_ord) * combnum(2*order - 2*cur_ord, order));
         if (cur_ord < deriv_terms_num)
-            beta.push_back((std::pow(-1, cur_ord) * combnum(order-1, cur_ord) *
-                            combnum(2*(order-1) - 2*cur_ord, order-1)));
+            beta.at(cur_ord) = (std::pow(-1, cur_ord) * combnum(order-1, cur_ord) *
+                                combnum(2*(order-1) - 2*cur_ord, order-1));
     }
 
     callable = std::function<G(G)>([this](G x)
                                    {G sum = static_cast<G> (0.);
-                                       for (int cur_ord = 0; cur_ord < this->alpha.size(); cur_ord++)
-                                       {
-                                           sum += static_cast<G>(std::pow(-1, cur_ord)) * this->alpha.at(cur_ord) *
-                                               std::pow(x, (this->order - 2*cur_ord));
-                                       }
-                                       return G(1./std::pow(2., this->order)) * sum;
+                                    for (int cur_ord = 0; cur_ord < this->alpha.size(); cur_ord++)
+                                    {
+                                        sum +=  this->alpha.at(cur_ord) * // static_cast<G>(std::pow(-1, cur_ord)) *
+                                                std::pow(x, (this->order - 2*cur_ord));
+                                    }
+                                    return static_cast <G> (1./std::pow(2., this->order)) * sum;
                                     });
 
     deriv_callable = std::function<G(G)>([this](G x){
@@ -104,10 +106,11 @@ LegendrePoly<G>::LegendrePoly(int order)
                                           G red_ord_poly = static_cast<G> (0);
                                           for (int cur_ord = 0; cur_ord < this->beta.size(); cur_ord++)
                                           {
-                                              red_ord_poly += G(std::pow(-1, cur_ord)) * this->beta.at(cur_ord) *
-                                                              std::pow(x, (this->order - 2*cur_ord));
+
+                                              red_ord_poly += this->beta.at(cur_ord) * // G(std::pow(-1, cur_ord)) * 
+                                                              std::pow(x, (this->order - 1 - 2*cur_ord));
                                           }
-                                          red_ord_poly = G(1./std::pow(2., this->order)) * red_ord_poly;
+                                          red_ord_poly = G(1./std::pow(2., this->order - 1)) * red_ord_poly;
                                           return static_cast<G> (this->order) / 
                                                  (static_cast<G> (1.) - std::pow(x, 2)) * (red_ord_poly - full_ord_poly);
                                         });
@@ -126,14 +129,13 @@ template <typename G>
 array::Array<G> LegendrePoly<G>::getRoots() const
 {
     array::Array<G> _roots(order);
-    std::vector<G> res;
     optimize::LegendrePolyInitPos<G> initial_pos_generator;
 
     for (int root_idx = 1; root_idx <= order; root_idx++)
     {
         G position = initial_pos_generator(root_idx, order);
 
-        _roots.push_back(optimize::newton_opt<G, double>(callable, deriv_callable, position));
+        _roots.at(root_idx - 1) = optimize::newton_opt<G, double>(callable, deriv_callable, position);
     }
     
     return _roots;

@@ -44,7 +44,7 @@ T InitPosGenerator<T>::operator()(int root_ord, int order)
 template <typename T>
 T LegendrePolyInitPos<T>::operator()(int root_ord, int order)
 {
-    return static_cast <T> (std::cos(getPI<T>() * static_cast<T> ((4*root_ord - 1) / (4*order + 2))));
+    return static_cast <T> (std::cos(getPI<T>() * static_cast<T> ((4.*root_ord - 1.) / (4.*order + 2.))));
 }
 
 
@@ -58,14 +58,13 @@ T newton_opt(std::function<T(T)> func,
 
     for (int epoch_idx = 0; epoch_idx < epochs_max; epoch_idx++)
     {
-        next_pos = position - func(position)/deriv(position);
-
-        if (std::abs(position - next_pos) < std::abs(eps))
+        if (std::abs(position) < std::abs(eps))
         {
-            position = next_pos;
             break;
         }
-        position = next_pos;
+
+        position = position - func(position)/deriv(position);
+        //  = next_pos;
     }
     return position;
 }
@@ -194,6 +193,11 @@ template float newton_opt<float, float>(std::function<float(float)> func,
                                         std::function<float(float)> deriv,
                                         float position, float eps, int epochs_max);
 
+
+template float newton_opt<float, double>(std::function<float(float)> func,
+                                        std::function<float(float)> deriv,
+                                        float position, double eps, int epochs_max);
+
 template double newton_opt<double, double>(std::function<double(double)> func,
                                      std::function<double(double)> deriv,
                                      double position, double eps, int epochs_max);
@@ -202,10 +206,19 @@ template long double newton_opt<long double, long double>(std::function<long dou
                                                           std::function<long double(long double)> deriv,
                                                           long double position, long double eps, int epochs_max);
 
+template long double newton_opt<long double, double>(std::function<long double(long double)> func,
+                                                          std::function<long double(long double)> deriv,
+                                                          long double position, double eps, int epochs_max);
+
 template complexf 
     newton_opt<complexf, float>(std::function<complexf(complexf)> func,
                                 std::function<complexf(complexf)> deriv,
                                 complexf position, float eps, int epochs_max);
+
+template complexf 
+    newton_opt<complexf, double>(std::function<complexf(complexf)> func,
+                                std::function<complexf(complexf)> deriv,
+                                complexf position, double eps, int epochs_max);
 
 template complexd 
     newton_opt<complexd, double>(std::function<complexd(complexd)> func,
@@ -216,6 +229,11 @@ template complexdd
     newton_opt<complexdd, long double>(std::function<complexdd(complexdd)> func,
                                        std::function<complexdd(complexdd)> deriv,
                                        complexdd position, long double eps, int epochs_max);                                             
+
+template complexdd 
+    newton_opt<complexdd, double>(std::function<complexdd(complexdd)> func,
+                                       std::function<complexdd(complexdd)> deriv,
+                                       complexdd position, double eps, int epochs_max);                 
 
 // recalcValues templates
 
@@ -278,6 +296,12 @@ template array::Array<float>
                              array::Array<float> position,
                              float eps, int epochs_max);
 
+template array::Array<float> 
+    newton_opt<float, double>(std::vector<std::function<float(array::Array<float>)>> func,
+                             std::vector<std::vector<std::function<float(array::Array<float>)>>> deriv,
+                             array::Array<float> position,
+                             double eps, int epochs_max);
+
 template array::Array<double> 
     newton_opt<double, double>(std::vector<std::function<double(array::Array<double>)>> func,
                                std::vector<std::vector<std::function<double(array::Array<double>)>>> deriv,
@@ -290,11 +314,23 @@ template array::Array<long double>
                                          array::Array<long double> position,
                                          long double eps, int epochs_max);
 
+template array::Array<long double> 
+    newton_opt<long double, double>(std::vector<std::function<long double(array::Array<long double>)>> func,
+                                    std::vector<std::vector<std::function<long double(array::Array<long double>)>>> deriv,
+                                    array::Array<long double> position,
+                                    double eps, int epochs_max);
+
 template array::Array<complexf> 
     newton_opt<complexf, float>(std::vector<std::function<complexf(array::Array<complexf>)>> func,
                                 std::vector<std::vector<std::function<complexf(array::Array<complexf>)>>> deriv,
                                 array::Array<complexf> position,
                                 float eps, int epochs_max);
+
+template array::Array<complexf> 
+    newton_opt<complexf, double>(std::vector<std::function<complexf(array::Array<complexf>)>> func,
+                                std::vector<std::vector<std::function<complexf(array::Array<complexf>)>>> deriv,
+                                array::Array<complexf> position,
+                                double eps, int epochs_max);
 
 template array::Array<complexd> 
     newton_opt<complexd, double>(std::vector<std::function<complexd(array::Array<complexd>)>> func,
@@ -308,6 +344,10 @@ template array::Array<complexdd>
                                        array::Array<complexdd> position,
                                        long double eps, int epochs_max);
 
-
+template array::Array<complexdd> 
+    newton_opt<complexdd, double>(std::vector<std::function<complexdd(array::Array<complexdd>)>> func,
+                                  std::vector<std::vector<std::function<complexdd(array::Array<complexdd>)>>> deriv,
+                                  array::Array<complexdd> position,
+                                  double eps, int epochs_max);
 
 } // namespace gallite::optimize

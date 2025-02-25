@@ -174,6 +174,20 @@ tests_array_linalg/fast:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/build
 .PHONY : tests_array_linalg/fast
 
+# Convenience name for target.
+tests/array/CMakeFiles/tests_array_optimize.dir/rule:
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 tests/array/CMakeFiles/tests_array_optimize.dir/rule
+.PHONY : tests/array/CMakeFiles/tests_array_optimize.dir/rule
+
+# Convenience name for target.
+tests_array_optimize: tests/array/CMakeFiles/tests_array_optimize.dir/rule
+.PHONY : tests_array_optimize
+
+# fast build rule for target.
+tests_array_optimize/fast:
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/build
+.PHONY : tests_array_optimize/fast
+
 __/__/src/array/array.o: __/__/src/array/array.cpp.o
 .PHONY : __/__/src/array/array.o
 
@@ -181,6 +195,7 @@ __/__/src/array/array.o: __/__/src/array/array.cpp.o
 __/__/src/array/array.cpp.o:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_array.dir/build.make tests/array/CMakeFiles/tests_array_array.dir/__/__/src/array/array.cpp.o
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/__/__/src/array/array.cpp.o
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/__/__/src/array/array.cpp.o
 .PHONY : __/__/src/array/array.cpp.o
 
 __/__/src/array/array.i: __/__/src/array/array.cpp.i
@@ -190,6 +205,7 @@ __/__/src/array/array.i: __/__/src/array/array.cpp.i
 __/__/src/array/array.cpp.i:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_array.dir/build.make tests/array/CMakeFiles/tests_array_array.dir/__/__/src/array/array.cpp.i
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/__/__/src/array/array.cpp.i
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/__/__/src/array/array.cpp.i
 .PHONY : __/__/src/array/array.cpp.i
 
 __/__/src/array/array.s: __/__/src/array/array.cpp.s
@@ -199,6 +215,7 @@ __/__/src/array/array.s: __/__/src/array/array.cpp.s
 __/__/src/array/array.cpp.s:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_array.dir/build.make tests/array/CMakeFiles/tests_array_array.dir/__/__/src/array/array.cpp.s
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/__/__/src/array/array.cpp.s
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/__/__/src/array/array.cpp.s
 .PHONY : __/__/src/array/array.cpp.s
 
 __/__/src/array/linalg.o: __/__/src/array/linalg.cpp.o
@@ -208,6 +225,7 @@ __/__/src/array/linalg.o: __/__/src/array/linalg.cpp.o
 __/__/src/array/linalg.cpp.o:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_array.dir/build.make tests/array/CMakeFiles/tests_array_array.dir/__/__/src/array/linalg.cpp.o
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/__/__/src/array/linalg.cpp.o
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/__/__/src/array/linalg.cpp.o
 .PHONY : __/__/src/array/linalg.cpp.o
 
 __/__/src/array/linalg.i: __/__/src/array/linalg.cpp.i
@@ -217,6 +235,7 @@ __/__/src/array/linalg.i: __/__/src/array/linalg.cpp.i
 __/__/src/array/linalg.cpp.i:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_array.dir/build.make tests/array/CMakeFiles/tests_array_array.dir/__/__/src/array/linalg.cpp.i
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/__/__/src/array/linalg.cpp.i
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/__/__/src/array/linalg.cpp.i
 .PHONY : __/__/src/array/linalg.cpp.i
 
 __/__/src/array/linalg.s: __/__/src/array/linalg.cpp.s
@@ -226,6 +245,7 @@ __/__/src/array/linalg.s: __/__/src/array/linalg.cpp.s
 __/__/src/array/linalg.cpp.s:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_array.dir/build.make tests/array/CMakeFiles/tests_array_array.dir/__/__/src/array/linalg.cpp.s
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/__/__/src/array/linalg.cpp.s
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/__/__/src/array/linalg.cpp.s
 .PHONY : __/__/src/array/linalg.cpp.s
 
 __/__/src/array/optimize.o: __/__/src/array/optimize.cpp.o
@@ -235,6 +255,7 @@ __/__/src/array/optimize.o: __/__/src/array/optimize.cpp.o
 __/__/src/array/optimize.cpp.o:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_array.dir/build.make tests/array/CMakeFiles/tests_array_array.dir/__/__/src/array/optimize.cpp.o
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/__/__/src/array/optimize.cpp.o
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/__/__/src/array/optimize.cpp.o
 .PHONY : __/__/src/array/optimize.cpp.o
 
 __/__/src/array/optimize.i: __/__/src/array/optimize.cpp.i
@@ -244,6 +265,7 @@ __/__/src/array/optimize.i: __/__/src/array/optimize.cpp.i
 __/__/src/array/optimize.cpp.i:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_array.dir/build.make tests/array/CMakeFiles/tests_array_array.dir/__/__/src/array/optimize.cpp.i
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/__/__/src/array/optimize.cpp.i
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/__/__/src/array/optimize.cpp.i
 .PHONY : __/__/src/array/optimize.cpp.i
 
 __/__/src/array/optimize.s: __/__/src/array/optimize.cpp.s
@@ -253,6 +275,7 @@ __/__/src/array/optimize.s: __/__/src/array/optimize.cpp.s
 __/__/src/array/optimize.cpp.s:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_array.dir/build.make tests/array/CMakeFiles/tests_array_array.dir/__/__/src/array/optimize.cpp.s
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/__/__/src/array/optimize.cpp.s
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/__/__/src/array/optimize.cpp.s
 .PHONY : __/__/src/array/optimize.cpp.s
 
 __/__/src/basisfunc/basis.o: __/__/src/basisfunc/basis.cpp.o
@@ -262,6 +285,7 @@ __/__/src/basisfunc/basis.o: __/__/src/basisfunc/basis.cpp.o
 __/__/src/basisfunc/basis.cpp.o:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_array.dir/build.make tests/array/CMakeFiles/tests_array_array.dir/__/__/src/basisfunc/basis.cpp.o
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/__/__/src/basisfunc/basis.cpp.o
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/__/__/src/basisfunc/basis.cpp.o
 .PHONY : __/__/src/basisfunc/basis.cpp.o
 
 __/__/src/basisfunc/basis.i: __/__/src/basisfunc/basis.cpp.i
@@ -271,6 +295,7 @@ __/__/src/basisfunc/basis.i: __/__/src/basisfunc/basis.cpp.i
 __/__/src/basisfunc/basis.cpp.i:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_array.dir/build.make tests/array/CMakeFiles/tests_array_array.dir/__/__/src/basisfunc/basis.cpp.i
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/__/__/src/basisfunc/basis.cpp.i
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/__/__/src/basisfunc/basis.cpp.i
 .PHONY : __/__/src/basisfunc/basis.cpp.i
 
 __/__/src/basisfunc/basis.s: __/__/src/basisfunc/basis.cpp.s
@@ -280,6 +305,7 @@ __/__/src/basisfunc/basis.s: __/__/src/basisfunc/basis.cpp.s
 __/__/src/basisfunc/basis.cpp.s:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_array.dir/build.make tests/array/CMakeFiles/tests_array_array.dir/__/__/src/basisfunc/basis.cpp.s
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/__/__/src/basisfunc/basis.cpp.s
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/__/__/src/basisfunc/basis.cpp.s
 .PHONY : __/__/src/basisfunc/basis.cpp.s
 
 __/__/src/basisfunc/fourier.o: __/__/src/basisfunc/fourier.cpp.o
@@ -289,6 +315,7 @@ __/__/src/basisfunc/fourier.o: __/__/src/basisfunc/fourier.cpp.o
 __/__/src/basisfunc/fourier.cpp.o:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_array.dir/build.make tests/array/CMakeFiles/tests_array_array.dir/__/__/src/basisfunc/fourier.cpp.o
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/__/__/src/basisfunc/fourier.cpp.o
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/__/__/src/basisfunc/fourier.cpp.o
 .PHONY : __/__/src/basisfunc/fourier.cpp.o
 
 __/__/src/basisfunc/fourier.i: __/__/src/basisfunc/fourier.cpp.i
@@ -298,6 +325,7 @@ __/__/src/basisfunc/fourier.i: __/__/src/basisfunc/fourier.cpp.i
 __/__/src/basisfunc/fourier.cpp.i:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_array.dir/build.make tests/array/CMakeFiles/tests_array_array.dir/__/__/src/basisfunc/fourier.cpp.i
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/__/__/src/basisfunc/fourier.cpp.i
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/__/__/src/basisfunc/fourier.cpp.i
 .PHONY : __/__/src/basisfunc/fourier.cpp.i
 
 __/__/src/basisfunc/fourier.s: __/__/src/basisfunc/fourier.cpp.s
@@ -307,6 +335,7 @@ __/__/src/basisfunc/fourier.s: __/__/src/basisfunc/fourier.cpp.s
 __/__/src/basisfunc/fourier.cpp.s:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_array.dir/build.make tests/array/CMakeFiles/tests_array_array.dir/__/__/src/basisfunc/fourier.cpp.s
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/__/__/src/basisfunc/fourier.cpp.s
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/__/__/src/basisfunc/fourier.cpp.s
 .PHONY : __/__/src/basisfunc/fourier.cpp.s
 
 __/__/src/basisfunc/prod.o: __/__/src/basisfunc/prod.cpp.o
@@ -316,6 +345,7 @@ __/__/src/basisfunc/prod.o: __/__/src/basisfunc/prod.cpp.o
 __/__/src/basisfunc/prod.cpp.o:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_array.dir/build.make tests/array/CMakeFiles/tests_array_array.dir/__/__/src/basisfunc/prod.cpp.o
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/__/__/src/basisfunc/prod.cpp.o
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/__/__/src/basisfunc/prod.cpp.o
 .PHONY : __/__/src/basisfunc/prod.cpp.o
 
 __/__/src/basisfunc/prod.i: __/__/src/basisfunc/prod.cpp.i
@@ -325,6 +355,7 @@ __/__/src/basisfunc/prod.i: __/__/src/basisfunc/prod.cpp.i
 __/__/src/basisfunc/prod.cpp.i:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_array.dir/build.make tests/array/CMakeFiles/tests_array_array.dir/__/__/src/basisfunc/prod.cpp.i
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/__/__/src/basisfunc/prod.cpp.i
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/__/__/src/basisfunc/prod.cpp.i
 .PHONY : __/__/src/basisfunc/prod.cpp.i
 
 __/__/src/basisfunc/prod.s: __/__/src/basisfunc/prod.cpp.s
@@ -334,6 +365,7 @@ __/__/src/basisfunc/prod.s: __/__/src/basisfunc/prod.cpp.s
 __/__/src/basisfunc/prod.cpp.s:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_array.dir/build.make tests/array/CMakeFiles/tests_array_array.dir/__/__/src/basisfunc/prod.cpp.s
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/__/__/src/basisfunc/prod.cpp.s
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/__/__/src/basisfunc/prod.cpp.s
 .PHONY : __/__/src/basisfunc/prod.cpp.s
 
 __/__/src/core/equation.o: __/__/src/core/equation.cpp.o
@@ -343,6 +375,7 @@ __/__/src/core/equation.o: __/__/src/core/equation.cpp.o
 __/__/src/core/equation.cpp.o:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_array.dir/build.make tests/array/CMakeFiles/tests_array_array.dir/__/__/src/core/equation.cpp.o
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/__/__/src/core/equation.cpp.o
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/__/__/src/core/equation.cpp.o
 .PHONY : __/__/src/core/equation.cpp.o
 
 __/__/src/core/equation.i: __/__/src/core/equation.cpp.i
@@ -352,6 +385,7 @@ __/__/src/core/equation.i: __/__/src/core/equation.cpp.i
 __/__/src/core/equation.cpp.i:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_array.dir/build.make tests/array/CMakeFiles/tests_array_array.dir/__/__/src/core/equation.cpp.i
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/__/__/src/core/equation.cpp.i
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/__/__/src/core/equation.cpp.i
 .PHONY : __/__/src/core/equation.cpp.i
 
 __/__/src/core/equation.s: __/__/src/core/equation.cpp.s
@@ -361,6 +395,7 @@ __/__/src/core/equation.s: __/__/src/core/equation.cpp.s
 __/__/src/core/equation.cpp.s:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_array.dir/build.make tests/array/CMakeFiles/tests_array_array.dir/__/__/src/core/equation.cpp.s
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/__/__/src/core/equation.cpp.s
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/__/__/src/core/equation.cpp.s
 .PHONY : __/__/src/core/equation.cpp.s
 
 __/__/src/core/operator.o: __/__/src/core/operator.cpp.o
@@ -370,6 +405,7 @@ __/__/src/core/operator.o: __/__/src/core/operator.cpp.o
 __/__/src/core/operator.cpp.o:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_array.dir/build.make tests/array/CMakeFiles/tests_array_array.dir/__/__/src/core/operator.cpp.o
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/__/__/src/core/operator.cpp.o
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/__/__/src/core/operator.cpp.o
 .PHONY : __/__/src/core/operator.cpp.o
 
 __/__/src/core/operator.i: __/__/src/core/operator.cpp.i
@@ -379,6 +415,7 @@ __/__/src/core/operator.i: __/__/src/core/operator.cpp.i
 __/__/src/core/operator.cpp.i:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_array.dir/build.make tests/array/CMakeFiles/tests_array_array.dir/__/__/src/core/operator.cpp.i
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/__/__/src/core/operator.cpp.i
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/__/__/src/core/operator.cpp.i
 .PHONY : __/__/src/core/operator.cpp.i
 
 __/__/src/core/operator.s: __/__/src/core/operator.cpp.s
@@ -388,6 +425,7 @@ __/__/src/core/operator.s: __/__/src/core/operator.cpp.s
 __/__/src/core/operator.cpp.s:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_array.dir/build.make tests/array/CMakeFiles/tests_array_array.dir/__/__/src/core/operator.cpp.s
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/__/__/src/core/operator.cpp.s
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/__/__/src/core/operator.cpp.s
 .PHONY : __/__/src/core/operator.cpp.s
 
 __/__/src/gallite.o: __/__/src/gallite.cpp.o
@@ -397,6 +435,7 @@ __/__/src/gallite.o: __/__/src/gallite.cpp.o
 __/__/src/gallite.cpp.o:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_array.dir/build.make tests/array/CMakeFiles/tests_array_array.dir/__/__/src/gallite.cpp.o
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/__/__/src/gallite.cpp.o
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/__/__/src/gallite.cpp.o
 .PHONY : __/__/src/gallite.cpp.o
 
 __/__/src/gallite.i: __/__/src/gallite.cpp.i
@@ -406,6 +445,7 @@ __/__/src/gallite.i: __/__/src/gallite.cpp.i
 __/__/src/gallite.cpp.i:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_array.dir/build.make tests/array/CMakeFiles/tests_array_array.dir/__/__/src/gallite.cpp.i
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/__/__/src/gallite.cpp.i
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/__/__/src/gallite.cpp.i
 .PHONY : __/__/src/gallite.cpp.i
 
 __/__/src/gallite.s: __/__/src/gallite.cpp.s
@@ -415,6 +455,7 @@ __/__/src/gallite.s: __/__/src/gallite.cpp.s
 __/__/src/gallite.cpp.s:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_array.dir/build.make tests/array/CMakeFiles/tests_array_array.dir/__/__/src/gallite.cpp.s
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/__/__/src/gallite.cpp.s
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/__/__/src/gallite.cpp.s
 .PHONY : __/__/src/gallite.cpp.s
 
 array.o: array.cpp.o
@@ -465,6 +506,30 @@ linalg.cpp.s:
 	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_linalg.dir/build.make tests/array/CMakeFiles/tests_array_linalg.dir/linalg.cpp.s
 .PHONY : linalg.cpp.s
 
+optimize.o: optimize.cpp.o
+.PHONY : optimize.o
+
+# target to build an object file
+optimize.cpp.o:
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/optimize.cpp.o
+.PHONY : optimize.cpp.o
+
+optimize.i: optimize.cpp.i
+.PHONY : optimize.i
+
+# target to preprocess a source file
+optimize.cpp.i:
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/optimize.cpp.i
+.PHONY : optimize.cpp.i
+
+optimize.s: optimize.cpp.s
+.PHONY : optimize.s
+
+# target to generate assembly for a file
+optimize.cpp.s:
+	cd /home/mikemaslyaev/Documents/gallite && $(MAKE) $(MAKESILENT) -f tests/array/CMakeFiles/tests_array_optimize.dir/build.make tests/array/CMakeFiles/tests_array_optimize.dir/optimize.cpp.s
+.PHONY : optimize.cpp.s
+
 # Help Target
 help:
 	@echo "The following are some of the valid targets for this Makefile:"
@@ -478,6 +543,7 @@ help:
 	@echo "... test"
 	@echo "... tests_array_array"
 	@echo "... tests_array_linalg"
+	@echo "... tests_array_optimize"
 	@echo "... __/__/src/array/array.o"
 	@echo "... __/__/src/array/array.i"
 	@echo "... __/__/src/array/array.s"
@@ -511,6 +577,9 @@ help:
 	@echo "... linalg.o"
 	@echo "... linalg.i"
 	@echo "... linalg.s"
+	@echo "... optimize.o"
+	@echo "... optimize.i"
+	@echo "... optimize.s"
 .PHONY : help
 
 

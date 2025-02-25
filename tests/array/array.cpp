@@ -2,51 +2,107 @@
 #include <functional>
 #include <math.h>
 #include <complex>
+#include <typeinfo>
 
 #include "array/array.hpp"
 #include "../tester.hpp"
 
+#ifndef complexf
+#define complexf std::complex<float>
+#endif
+
+#ifndef complexd
+#define complexd std::complex<double>
+#endif
+
+#ifndef complexdd
+#define complexdd std::complex<long double>
+#endif
+
 using namespace gallite::array;
 
+template <typename T>
+void runArrayTest()
+{
+    std::cout << "Running test of array structures" << '\n';
+    Array<T> z_int_10 = zeros<T>(10);
+    Array<T> z_vector_10 = zeros<T>({10});
+    TEST_ASSERT(is_close(z_int_10, z_vector_10));
+    
+    Array<T> o_int_10 = ones<T>(10);
+    Array<T> o_vector_10 = ones<T>({10});
+    TEST_ASSERT(is_close(o_int_10, o_vector_10));
+    TEST_ASSERT(std::abs(o_int_10.sum() - static_cast<T>(10.)) < std::abs(static_cast<T>(1E-7)));
+
+    Array<T> z_like_o = zeros_like<T>(o_int_10);
+    Array<T> o_like_z = ones_like<T>(z_int_10);
+    Array<T> oned_z = z_like_o + static_cast<T> (1.);
+    Array<T> zeroed_o = o_like_z - static_cast<T> (1.);
+    TEST_ASSERT(is_close(z_like_o, zeroed_o));
+    TEST_ASSERT(is_close(o_like_z * z_like_o, z_like_o))
+
+    Array<T> exemp_t = linspace<T>(static_cast<T> (0.), static_cast<T> (10.), 101);
+    TEST_ASSERT(is_close(exemp_t.power(2), exemp_t*exemp_t));
+
+    Array<T> exemp_sin = exemp_t.apply([](T arg){return std::sin(arg);});
+    Array<T> exemp_cos = exemp_t.apply([](T arg){return std::cos(arg);});
+    Array<T> exemp_2t = exemp_t * static_cast<T> (2.); // ).apply([](T arg){return std::sin(arg);});
+    TEST_ASSERT(is_close(exemp_t * static_cast<T> (2.), exemp_2t));
+
+    Array<T> exemp_sin_2t = exemp_2t.apply([](T arg){return std::sin(arg);});
+    Array<T> intermediate = static_cast<T> (2.) * exemp_sin * exemp_cos;
+    TEST_ASSERT(is_close(exemp_sin_2t, intermediate));
+
+    Array<T> exemp_t_swapped = exemp_t;
+    exemp_t_swapped.swap(0, 1, 0);
+    TEST_ASSERT((exemp_t_swapped.at(0) == exemp_t.at(1)) && (exemp_t_swapped.at(1) == exemp_t.at(0)));
+}
 
 template <typename T>
-void execute()
+void typeConversions()
 {
-    // ZulLul zul("Dazdingo");
-    // zul.alter_of_zul('!');
-    // zul.kekw();
+    Array<T> arr = linspace<T>(static_cast<T> (0.), static_cast<T> (10.), 101);
+    Array<T> arr_same = matchTypes<T, T>(arr);
+    Array<std::complex<T>> arr_complex = matchTypes<std::complex<T>, T>(arr); 
 
-    // std::cout << "Running test of array structures" << '\n';
-    // Array<T> z_int_10 = zeros<T>(10);
-    // Array<T> z_vector_10 = zeros<T>({10});
-    // TEST_ASSERT(z_int_10 == z_vector_10);
+    TEST_ASSERT(typeid(arr_complex.at(0)) != typeid(arr.at(0)));
     
-    // Array<T> o_int_10 = ones<T>(10);
-    // Array<T> o_vector_10 = ones<T>({10});
-    // TEST_ASSERT(o_int_10 == o_vector_10);
+    std::function<std::complex<T>(std::complex<T>)>
+        complex_testfunc = std::function<std::complex<T>(std::complex<T>)>([](std::complex<T> arg)
+                                                                           {return std::exp(std::complex<T>(0., 1.) * arg);});
 
-    // Array<T> z_like_o = zeros_like(o_int_10);
-    // Array<T> o_like_z = ones_like<T>(z_int_10);
-    // Array<T> oned_z = z_like_o + static_cast<T> (1.);
-    // Array<T> zeroed_o = o_like_z - static_cast<T> (1.);
-    // TEST_ASSERT(z_like_o == zeroed_o);
-    // TEST_ASSERT(o_like_z * z_like_o == z_like_o)
-    // TEST_ASSERT(o_like_z == zeroed_o)
+    std::function<std::complex<T>(T)>
+        testfunc = std::function<std::complex<T>(T)>([complex_testfunc](T arg)
+                                                     {return complex_testfunc(std::complex<T>(arg));});
 
-    // Array<T> exemp_t = linspace<T>(static_cast<T> (0.), static_cast<T> (10.), 101);
-    // Array<T> exemp_sin = exemp_t.apply([](T arg){return std::sin(arg);});
-    // Array<T> exemp_cos = exemp_t.apply([](T arg){return std::cos(arg);});
-    // Array<T> exemp_sin_2t = (exemp_t * static_cast<T> (2.)).apply([](T arg){return std::sin(arg);});
-    // Array<T> intermediate = static_cast<T> (2.) * exemp_sin * exemp_cos;
-    // TEST_ASSERT(exemp_sin_2t == intermediate);
+    Array<std::complex<T>> applied_from_T = apply<std::complex<T>, T>(arr, testfunc);
+    Array<std::complex<T>> applied_from_complex = arr_complex.apply(complex_testfunc);
 
-    // Array<T> exemp_t_swapped = exemp_t;
-    // exemp_t_swapped.swap(0, 1, 0);
-    // TEST_ASSERT(exemp_t_swapped.at(0) == exemp_t.at(1) && exemp_t_swapped.at(1) == exemp_t.at(0))
+    TEST_ASSERT(is_close(applied_from_T, applied_from_complex) && (applied_from_T.size() == arr.size()));
+
+    Array<T> test_grid = linspace<T>(static_cast<T>(0.), static_cast<T>(10.), std::pow(2, 7));
+
+    std::function<std::complex<T>(T)> sine([](T arg){return std::complex<T>(std::sin(arg));});
+    Array<std::complex<T>> applied_from_T_sine = apply<std::complex<T>, T>(test_grid, sine);    
+
+    Array<std::complex<T>> test_sine = apply<std::complex<T>, T>(test_grid, sine); // std::complex<T>
+    TEST_ASSERT(std::abs(test_sine.at(0)) < static_cast <T> (1E-6));
 }
 
 int main()
 {
-    execute<double>();
+    runArrayTest <float> ();
+    typeConversions <float> ();
+
+    runArrayTest <double> ();
+    typeConversions <double> ();
+
+    runArrayTest <long double> ();
+    typeConversions <long double> ();
+
+    runArrayTest <complexf> ();
+    runArrayTest <complexd> ();
+    runArrayTest <complexdd> ();
+
     return 0;
 }

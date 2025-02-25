@@ -22,6 +22,18 @@
 
 namespace gallite::linalg{
 
+linalg_exception::linalg_exception(const std::string& msg)
+    : std::runtime_error(msg)
+{}
+
+linalg_exception::~linalg_exception() throw() {}
+
+const char* linalg_exception::what() const throw()
+{
+    return msg_.c_str();
+}
+
+
 template <typename T, typename G>
 G norm(array::Array<T> A, int ord){
     G val = static_cast <G> (0.0);
@@ -87,7 +99,7 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<int>> lup(array::Array
         
         if (std::abs(p) < err_tol_val)
         {
-            throw std::runtime_error{"Singular matrix detected"};
+            throw linalg_exception{"Singular matrix detected"};
         }
 
         P.swap(permute_k, idx_k, 0);
@@ -132,7 +144,7 @@ array::Array<T> solve(array::Array<T> A, array::Array<T> b){
 
     if (L.shape[0] != b.size())
     {
-        throw std::runtime_error("Dims of matrix A and b mismatch, no solution can be produced.");
+        throw linalg_exception("Dims of matrix A and b mismatch, no solution can be produced.");
     }
 
     int n = L.shape[0];

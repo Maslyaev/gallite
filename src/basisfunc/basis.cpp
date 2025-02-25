@@ -32,15 +32,40 @@ T getPI()
 template <typename T> 
 T heaviside(T arg)
 {
-    if (std::abs(arg) < 0.)
+    if constexpr (std::is_same<T, complexf>::value || std::is_same<T, complexd>::value || std::is_same<T, complexdd>::value)
+        return cvheaviside(arg);
+    else if constexpr (std::is_same<T, float>::value || std::is_same<T, double>::value || std::is_same<T, long double>::value)
+        return rvheaviside(arg);
+    else
+        return static_cast<T> (0.);
+}
+
+template <typename T> 
+T rvheaviside(T arg)
+{
+    if (arg < static_cast<T>(0.))
     {
-        return static_cast <T>(0);
+        return static_cast <T>(0.);
     }
     else
     {
-        return static_cast <T>(1);
+        return static_cast <T>(1.);
+    };          
+}
+
+template <typename T> 
+std::complex<T> cvheaviside(std::complex<T> arg)
+{
+    if (arg.real() < static_cast<T>(0.))
+    {
+        return static_cast <std::complex<T>>(0.);
+    }
+    else
+    {
+        return static_cast <std::complex<T>>(1.);
     };
 }
+
 
 template <typename T, typename G>
 Harmonic<T, G> operator*(Harmonic<T, G> left, Harmonic<T, G> right){
@@ -120,16 +145,22 @@ Harmonic<T, G> Harmonic<T, G>::diff() const
 // Heaviside
 
 template float heaviside(float arg);
+template float rvheaviside(float arg);
 
 template double heaviside(double arg);
+template double rvheaviside(double arg);
 
 template long double heaviside(long double arg);
+template long double rvheaviside(long double arg);
 
 template complexf heaviside(complexf arg);
+template complexf cvheaviside(complexf arg);
 
 template complexd heaviside(complexd arg);
+template complexd cvheaviside(complexd arg);
 
 template complexdd heaviside(complexdd arg);
+template complexdd cvheaviside(complexdd arg);
 
 // getPI
 

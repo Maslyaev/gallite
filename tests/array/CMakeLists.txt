@@ -4,6 +4,7 @@
 set(TESTS
     "array"
     "linalg"
+    "optimize"
     )
 
 if(BUILD_COVERAGE)

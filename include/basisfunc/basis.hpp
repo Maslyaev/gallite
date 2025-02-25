@@ -9,8 +9,17 @@
 
 namespace gallite::basisfunc{
 
+template <typename T>
+T getPI();
+
 template <typename T> 
 T heaviside(T arg);
+
+template <typename T> 
+T rvheaviside(T arg);
+
+template <typename T> 
+std::complex<T> cvheaviside(std::complex<T> arg);
 
 // template <typename T> // , int order
 // struct AbstractFunction{
@@ -26,8 +35,8 @@ struct Monomial{ // : public AbstractFunction
     std::function<G(G)> on_arg;
 
 
-    Monomial(int power, std::function<T(G)> intrinsic_coeff = [](G arg){return static_cast <T> (1.);},
-             std::function<G(G)> on_arg = [](G arg){return arg;});
+    Monomial(int power, std::function<T(G)> intrinsic_coeff = std::function([](G arg){return static_cast <T> (1.);}),
+             std::function<G(G)> on_arg = std::function([](G arg){return arg;}));
 
     T operator()(G arg) const;
 
@@ -41,7 +50,7 @@ struct Harmonic{ // : public AbstractFunction
     T exponent;
     std::function<T(G)> intrinsic_coeff;
     
-    Harmonic(G freq, std::function<T(G)> intrinsic_coeff = [](G arg){return static_cast<T> (1.);});
+    Harmonic(G freq, std::function<T(G)> intrinsic_coeff = std::function<T(G)>([](G arg){return static_cast<T> (1.);}));
 
     // std::tuple<std::function<T(T)>, T> split_exp() const;
 

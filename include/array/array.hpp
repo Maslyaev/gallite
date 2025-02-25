@@ -55,9 +55,9 @@ class Array{
 
     Array<std::complex<T>> to_complex();
 
-    void swap(int first, int second, int axis);    
+    void swap(int first, int second, int axis = 0);    
 
-    bool operator==(Array<T>& arg);
+    // bool operator==(Array<T>& arg);
 
     T sum() const;
 
@@ -107,7 +107,7 @@ class Array{
 
     T vvprod(Array<T>& arg);
 
-    Array<T> mmprod(Array<T> arg);    
+    Array<T> mmprod(Array<T> arg);
 };
 
 template <typename T, typename U>
@@ -120,7 +120,7 @@ template <typename T>
 std::vector<std::reference_wrapper<T>> getReferenceWrappers(Array<T>& origin, int start_idx, int end_idx);
 
 template <typename T, typename U>
-Array<T> apply(Array<U>& arg, const std::function<T(U)>& func);
+Array<T> apply(const Array<U>& arg, const std::function<T(U)>& func);
 
 template <typename T> 
 Array<T> default_constructor(std::vector<int> shape, T value);
@@ -166,5 +166,8 @@ Array<T> operator/ (Array<T>& a, Array<T>& b);
 
 template <typename T> 
 Array<T> operator/(T a, Array<T>& b);
+
+template <typename T>
+bool is_close(const Array<T>& a, const Array<T>& b, T eps = static_cast<T>(1E-7)); // , T eps = static_cast <T> (1E-7)
 
 } // namespace gallite::array

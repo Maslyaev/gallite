@@ -10,6 +10,19 @@
 namespace gallite::linalg
 {
 
+class linalg_exception : public std::runtime_error
+{
+public:
+   explicit linalg_exception(const std::string& msg);
+
+   virtual ~linalg_exception() throw();
+
+   virtual const char* what() const throw();
+   
+private:
+   std::string msg_;
+};
+
 template <typename T, typename G>
 G norm(array::Array<T> A, int ord);
 

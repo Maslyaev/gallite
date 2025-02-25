@@ -487,6 +487,20 @@ template complexd getPI();
 
 template complexdd getPI();
 
+// fftfreq
+
+template array::Array<float> fftfreq(int n, float d);
+
+template array::Array<double> fftfreq(int n, double d);
+
+template array::Array<long double> fftfreq(int n, long double d);
+
+template array::Array<complexf> fftfreq(int n, complexf d);
+
+template array::Array<complexd> fftfreq(int n, complexd d);
+
+template array::Array<complexdd> fftfreq(int n, complexdd d);
+
 // constructEvalFunc
 
 template std::function<float(float)> 
@@ -525,13 +539,13 @@ template std::function<complexdd(complexdd)>
     constructEvalFunc<complexdd, complexdd>(std::vector<std::function<complexdd(complexdd)>> intrinsic_coeffs,
                                             complexdd exponential, int power);                                              
 
-// Fourier frequencies
+// // Fourier frequencies
 
-template array::Array<complexf> fftfreq<complexf>(int n, complexf d);
+// template array::Array<complexf> fftfreq<complexf>(int n, complexf d);
 
-template array::Array<complexd> fftfreq<complexd>(int n, complexd d);
+// template array::Array<complexd> fftfreq<complexd>(int n, complexd d);
 
-template array::Array<complexdd> fftfreq<complexdd>(int n, complexdd d);
+// template array::Array<complexdd> fftfreq<complexdd>(int n, complexdd d);
 
 // FFT interface
 

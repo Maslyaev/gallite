@@ -1,6 +1,7 @@
 #include <cstdlib>
 #include <cstddef>
 #include <stdexcept>
+#include <iostream>
 
 #include <complex>
 #include <initializer_list>
@@ -40,7 +41,8 @@ Array<T>::Array(){}
 
 template <typename T>
 Array<T>::Array(const Array<T>& other)
-: _size(_size), ndim(ndim), shape(shape), vals(vals) {} // dsize(dsize), 
+: _size(other._size), ndim(other.ndim), shape(other.shape), vals(other.vals)
+{} // dsize(dsize), 
 
 
 template <typename T>
@@ -150,27 +152,27 @@ void Array<T>::swap(int first, int second, int axis)
     }
 }
 
-template <typename T>
-bool Array<T>::operator==(Array<T>& other)
-{
-    auto eps = std::abs(static_cast <T> (1E-7)); // Set more refined procedure based on the std::numeric_limits
+// template <typename T>
+// bool Array<T>::operator==(Array<T>& other)
+// {
+//     auto eps = std::abs(static_cast <T> (1E-7)); // Set more refined procedure based on the std::numeric_limits
 
-    if (other.ndim != this->ndim)
-        return false;
+//     if (other.ndim != this->ndim)
+//         return false;
     
-    for (int dim_idx = 0; dim_idx < this->shape.size(); dim_idx++)
-    {
-        if (this->shape.at(dim_idx) != other.shape.at(dim_idx)) 
-            return false;
-    }
+//     for (int dim_idx = 0; dim_idx < this->shape.size(); dim_idx++)
+//     {
+//         if (this->shape.at(dim_idx) != other.shape.at(dim_idx)) 
+//             return false;
+//     }
 
-    for (int internal_idx = 0; internal_idx < this->vals.size(); internal_idx++)
-    {
-        if (std::abs(this->vals.at(internal_idx) - other.vals.at(internal_idx)) > eps)
-            return false;
-    }
-    return true;
-}
+//     for (int internal_idx = 0; internal_idx < this->vals.size(); internal_idx++)
+//     {
+//         if (std::abs(this->vals.at(internal_idx) - other.vals.at(internal_idx)) > eps)
+//             return false;
+//     }
+//     return true;
+// }
 
 template <typename T>
 T Array<T>::sum() const {
@@ -314,7 +316,7 @@ Array<T> Array<T>::power(int exp)
 
     for (int idx = 0; idx < shape[0]; idx++)
     {
-        result.vals[idx] *= std::pow(result.vals[idx], exp);
+        result.vals[idx] = std::pow(result.vals[idx], exp);
     }
     return result;
 }
@@ -554,10 +556,10 @@ Array<T> Array<T>::mmprod(Array<T> arg){
 template <typename T, typename U>
 Array<T> staticCastInto(const Array<U>& arg)
 {
-    std::vector<T> recast_vals;
+    std::vector<T> recast_vals(arg.size(), static_cast<T> (0.));
     Array<T> recast_array(arg.shape);
 
-    recast_vals.reserve(arg.size());
+    // recast_vals.reserve(arg.size());
     std::transform(arg.begin(), arg.end(), recast_vals.begin(), [](U arg){return static_cast<T> (arg);});
     recast_array.from_vector(recast_vals);
 
@@ -593,8 +595,7 @@ Array<T> apply(const Array<U>& arg, const std::function<T(U)>& func)
 {
     Array<T> res(arg.shape);
 
-    std::vector<T> applied_vals;
-    applied_vals.reserve(arg.size());
+    std::vector<T> applied_vals(arg.size(), static_cast<T>(0.));
     std::transform(arg.begin(), arg.end(), applied_vals.begin(), func);
 
     res.from_vector(applied_vals);
@@ -647,7 +648,7 @@ template <typename T>
 Array<T> linspace(T begin, T end, int number)
 {
     Array<T> res(number);
-    T incr = (end - begin) / static_cast<T> (number);
+    T incr = (end - begin) / static_cast<T> (number - 1);
     T curval = begin;
     for (int elem_idx = 0; elem_idx < number; elem_idx++)
     {
@@ -669,12 +670,27 @@ Array<T> operator*(T a, Array<T>& b)
     return b * a;
 }
 
-// template <typename T> 
-// Array<T> operator-(const Array<T>& a, const Array<T>& b)
-// {
-//     Array<T> res = b;
-//     return res + (-a);
-// }
+template <typename T>
+bool is_close(const Array<T>& a, const Array<T>& b, T eps) // , T eps
+{
+    auto abs_eps = std::abs(eps); // Set more refined procedure based on the std::numeric_limits
+
+    if (b.ndim != a.ndim)
+        return false;
+    
+    for (int dim_idx = 0; dim_idx < a.shape.size(); dim_idx++)
+    {
+        if (a.shape.at(dim_idx) != b.shape.at(dim_idx)) 
+            return false;
+    }
+
+    for (int internal_idx = 0; internal_idx < a.vals.size(); internal_idx++)
+    {
+        if (std::abs(a.vals.at(internal_idx) - b.vals.at(internal_idx)) > abs_eps)
+            return false;
+    }
+    return true;
+}
 
 template <typename T> 
 Array<T> operator-(T a, Array<T>& b)
@@ -773,17 +789,26 @@ template Array<complexdd>
 
 // matchTypes
 
+template Array<float> 
+    matchTypes<float, float>(const Array<float>& arg);
+
 template Array<complexf> 
     matchTypes<complexf, float>(const Array<float>& arg);
 
 template Array<complexf> 
     matchTypes<complexf, complexf>(const Array<complexf>& arg);
 
+template Array<double> 
+    matchTypes<double, double>(const Array<double>& arg);
+
 template Array<complexd> 
     matchTypes<complexd, double>(const Array<double>& arg);
 
 template Array<complexd> 
     matchTypes<complexd, complexd>(const Array<complexd>& arg);
+
+template Array<long double> 
+    matchTypes<long double, long double>(const Array<long double>& arg);
 
 template Array<complexdd> 
     matchTypes<complexdd, long double>(const Array<long double>& arg);
@@ -1007,5 +1032,22 @@ template Array<complexf> operator/<complexf>(complexf a, Array<complexf>& b);
 template Array<complexd> operator/<complexd>(complexd a, Array<complexd>& b);
 
 template Array<complexdd> operator/<complexdd>(complexdd a, Array<complexdd>& b);  
+
+// is_close
+
+template bool is_close<float>(const Array<float>& a, const Array<float>& b, float eps); // , float eps = static_cast <float> (1E-7)
+
+template bool is_close<double>(const Array<double>& a, const Array<double>& b, double eps); // , double eps = static_cast <double> (1E-7)
+
+template bool is_close<long double>(const Array<long double>& a, const Array<long double>& b, long double eps);//,
+                                    // long double eps = static_cast <long double> (1E-7));
+
+template bool is_close<complexf>(const Array<complexf>& a, const Array<complexf>& b, complexf eps); // ,
+                                //  complexf eps = static_cast <complexf> (1E-7)
+
+template bool is_close<complexd>(const Array<complexd>& a, const Array<complexd>& b, complexd eps); //                                  complexd eps = static_cast <complexd> (1E-7)
+
+template bool is_close<complexdd>(const Array<complexdd>& a, const Array<complexdd>& b, complexdd eps); // complexdd eps = static_cast <complexdd> (1E-7)
+
 
 } // namespace gallite::array
