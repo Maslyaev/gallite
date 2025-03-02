@@ -565,8 +565,6 @@ OperatorDiscrepancy<T, G>::OperatorDiscrepancy(const basisfunc::Harmonic<T, G>& 
     this->precalculated_additive     = precalc.first;
     this->precalculated_multipliers  = precalc.second;
 
-    std::cout << "set operator discr" << '\n';
-    // std::cout << "parameters_keys " << this->parameters_keys.size() << '\n';
     this->setEvalLambda();
 
     this->setGradLambdas();
@@ -584,8 +582,6 @@ ConsistencyDiscrepancy<T, G>::ConsistencyDiscrepancy(const std::map<char, fourie
     this->precalculated_additive     = precalc.first;
     this->precalculated_multipliers  = precalc.second;
 
-    std::cout << "set consistency discr" << '\n';
-    // std::cout << "parameters_keys " << this->parameters_keys.size() << '\n';
     this->setEvalLambda();
     this->setGradLambdas();
 }
@@ -639,7 +635,6 @@ Integrate<T, G>::Integrate(std::vector<Equation<T, G>> equations, prod::Domain1D
                                                                                     domain, harmonic_basis));
     }
 
-    std::cout << "In integrator constructor: grid.size() at point 1 " << domain.grid.size() << '\n';
 
     std::size_t cur_init_pos(0);
     int total_params((domain.grid.size() + domain.grid.size() - 2) * variables.size() +
@@ -661,14 +656,11 @@ Integrate<T, G>::Integrate(std::vector<Equation<T, G>> equations, prod::Domain1D
         cur_init_pos += rel_end_pos;
     }
 
-    std::cout << "In integrator constructor: grid.size() at point 2 " << domain.grid.size() << '\n';    
-    
     discrepancies.reserve(total_params);
     discrepancies_jac.reserve(total_params);
     // SETTING DISCREPANCIES & THEIR CONTAINMENT ARRAYS
     // SETTING DISCREPANCIES JACOBIAN & THEIR CONTAINMENT ARRAYS
 
-    std::cout << "In integrator constructor: grid.size() at point 3 " << domain.grid.size() << '\n';    
     setDisrepancies(bconds, equations, harmonic_basis);
 }
 
@@ -685,8 +677,6 @@ template <typename T, typename G>
 void Integrate<T, G>::setDisrepancies(std::vector<operators::BoundaryCond<G, T>> bconds, 
                                       std::vector<Equation<T, G>> equations, std::vector<basisfunc::Harmonic<T, G>> basis)
 {
-    std::cout << "In setDisrepancies: grid.size() at point 4 " << domain.grid.size() << '\n';    
-    std::cout << "In setDisrepancies " << domain.grid.size() << '\n';
     for (int eq_idx = 0; eq_idx < equations.size(); eq_idx++)
     { // Parse cond number, coupled with op, consistency & BC discrepancies, usr basis func and other stuff...
         for (int harmonic_idx = 0; harmonic_idx < basis.size(); harmonic_idx++)
@@ -697,14 +687,10 @@ void Integrate<T, G>::setDisrepancies(std::vector<operators::BoundaryCond<G, T>>
             discrepancies_jac.push_back(discr_constructor.grad_lambdas);
         }
 
-        std::cout << "Operator discr set" << '\n';
-
         ConsistencyDiscrepancy<T, G> 
         consistency_discr(series, equations.at(eq_idx), std::make_pair(domain.left(), domain.right()));
         discrepancies.push_back(consistency_discr.eval_lambda);
         discrepancies_jac.push_back(consistency_discr.grad_lambdas);
-
-        std::cout << "General consistency discr set" << '\n';
 
         for (int discont_idx = 1; discont_idx < domain.grid.size() - 1; discont_idx++)
         {
@@ -719,21 +705,14 @@ void Integrate<T, G>::setDisrepancies(std::vector<operators::BoundaryCond<G, T>>
             discrepancies_jac.push_back(consistency_discr.grad_lambdas);                
         }
 
-
-        std::cout << "Action points consistency discr set" << '\n';
-
         for (operators::BoundaryCond<G, T> const& cond : bconds)
         {
             InitialCondDiscrepancy<T, G> cond_discr(series, equations.at(eq_idx), cond.var, 
                                                     cond.diff_axes.size(), cond.loc, cond.value);
-            std::cout << "Init cond discr constructed" << '\n';
 
             discrepancies.push_back(cond_discr.eval_lambda);
             discrepancies_jac.push_back(cond_discr.grad_lambdas);
         }
-
-        std::cout << "IC discr set" << '\n';
-
     }
 }
 

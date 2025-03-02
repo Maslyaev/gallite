@@ -144,8 +144,10 @@ void runIntegrateTest() // Testing Integrate class & its functionality, not the 
     std::vector<char> vars{'x'}; std::vector<int> orders{2};
     Integrate<T, G> integrator(system, domain, vars, orders, bconds);
     gallite::array::Array<T> params = integrator.getParams();
-    std::cout << "integrator params: " << params.at(0) << '\n';
+    std::cout << "integrator params before: " << params << '\n';
 
+    params = integrator.solve();
+    std::cout << "integrator params after: " << params << '\n';
 
 }
 
