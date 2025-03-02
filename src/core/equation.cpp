@@ -8,6 +8,8 @@
 #include <utility>
 #include <complex>
 
+#include <iostream>
+
 #include "core/equation.hpp"
 #include "core/operator.hpp"
 
@@ -99,7 +101,7 @@ ParamInitializer<T, G>::ParamInitializer(int param_count, const prod::Domain1D<G
     {
         if (dirichlet_bc.size() == 1)
         {
-            parameters.append(fourier::fft<T>(array::full_like<T, G>(domain.grid, dirichlet_bc.at(0).value)));
+            parameters.append(fourier::fft<T>(array::full_like<T, G>(domain.grid, dirichlet_bc.at(0).value))/T(domain.size()));
             parameters.append(array::zeros<T>(param_count - domain.size()));
         }
 
@@ -110,7 +112,7 @@ ParamInitializer<T, G>::ParamInitializer(int param_count, const prod::Domain1D<G
             {
                 *it = (T(1.) - *it) * dirichlet_bc.at(0).value + *it * dirichlet_bc.at(1).value;
             }
-            parameters.append(fourier::fft(interp_vals));
+            parameters.append(fourier::fft(interp_vals)/T(domain.size()));
             parameters.append(array::zeros<T>(param_count - domain.size()));
 
         }
@@ -127,10 +129,11 @@ ParamInitializer<T, G>::ParamInitializer(int param_count, const prod::Domain1D<G
             array::Array<T> interp_vals = array::matchTypes<T, G>(grid);
             interp_vals.apply([b = dirichlet_bc.at(0).value, k = neumann_bc.at(0).value](T arg)
                               {return arg * k + b;});
-            parameters.append(fourier::fft(interp_vals));
+            parameters.append(fourier::fft(interp_vals)/T(domain.size()));
             array::Array<T> param_poly = array::zeros<T>(param_count - domain.size());
             param_poly.at(0) = neumann_bc.at(0).value;
-            parameters.append(array::zeros<T>(param_count - domain.size()));
+            parameters.append(param_poly);
+            parameters.append(array::zeros<T>(param_count - parameters.size()));
         }
     }
     else
@@ -146,8 +149,9 @@ PARAMARR(T)& ParamInitializer<T, G>::getParams()
 }
 
 template <typename T, typename G>
-Equation<T, G>::Equation(std::vector<Term<T, G>> terms, prod::Domain1D<G> domain)
-: terms(terms)
+Equation<T, G>::Equation(std::vector<Term<T, G>> terms, prod::Domain1D<G> domain,
+                         std::map<char, fourier::CorrectedFourierSeries<T, G>> *solution_series)
+: terms(terms), solution_series(solution_series)
 {
     std::vector<Term<T, G>> indep_func_terms;
     indep_func_terms.reserve(terms.size());
@@ -215,8 +219,14 @@ std::pair<T, std::vector<T>>
                                           const std::vector<std::vector<std::pair<char, int>>>& keys, 
                                           const prod::Domain1D<G>& domain) const
 {
+    // std::cout << "Beep!" << '\n';
+
     std::vector<T> multipliers(keys.size(), static_cast <T> (0.));
+    // std::cout << "Reached getFourier! multipliers size is " << multipliers.size() << '\n';
+
     T additive_val = indep_part.getFourier(exp_idx, basis_exp.freq);
+
+    // std::cout << "Add val " << additive_val << '\n';
     
     for (Term<T, G> const& term : terms)
     {
@@ -226,19 +236,28 @@ std::pair<T, std::vector<T>>
         std::pair<std::vector<char>, std::vector<int>> term_info = term.getFactorKeys();
         
         std::vector<std::vector<std::pair<char, int>>> mentioned_terms;
+        mentioned_terms.reserve(term_info.first.size());
         for (char key : term_info.first)
         {
             int params_num = std::get<0>(series.at(key).comp_num);
-            std::vector<std::pair<char, int>> term_params_keys_matched(params_num);
+            std::vector<std::pair<char, int>> term_params_keys_matched;
+            term_params_keys_matched.reserve(params_num);
             for (int param_idx = 0; param_idx < params_num; param_idx++)
-                term_params_keys_matched[params_num] = std::make_pair(key, param_idx);
+                term_params_keys_matched.push_back(std::make_pair(key, param_idx));
             mentioned_terms.push_back(term_params_keys_matched);
         }
+
+        // std::cout << "In getODParamMultipliers: boop! " << '\n';
+
         mentioned_terms = cartesian_product<std::vector<std::pair<char, int>>>(mentioned_terms);
+
+        // std::cout << "In getODParamMultipliers: boop! boop! " << '\n';
+        // std::cout << "domain.grid.size() " << domain.grid.size() << '\n';
 
         for (auto const& term_repr_for_parsing : mentioned_terms)
         {
             std::vector<std::function<T(G)>> intrinsic_coeffs; //  = {}
+            intrinsic_coeffs.reserve(term_repr_for_parsing.size());
             T exponential = basis_exp.exponent;
             int power = 0;
 
@@ -253,10 +272,18 @@ std::pair<T, std::vector<T>>
                 power += std::get<2>(factor_eval_parts);
             }
 
+            // std::cout << "In getODParamMultipliers: boop! boop! intrinsic_coeffs size:" << intrinsic_coeffs.size() << '\n';
+            // std::cout << "domain.grid.size() " << domain.grid.size() << '\n';
+
             std::function<T(G)> eval_fun = fourier::constructEvalFunc<T, G>(intrinsic_coeffs, exponential, power); 
+            // std::cout << eval_fun(domain.grid.at(0)) << '\n';
                 
             int multiplier_idx = std::find(keys.begin(), keys.end(), term_repr_for_parsing) - keys.begin();
+            // std::cout << "In getODParamMultipliers: boop! boop? " << '\n';            
             multipliers[multiplier_idx] += prod::integrate<T, G>(eval_fun, domain); 
+
+            // std::cout << "In getODParamMultipliers: boop! boop! boop! " << '\n';
+            // std::cout << "domain.grid.size() " << domain.grid.size() << '\n';            
         }
     }
     return std::make_pair(additive_val, multipliers);
@@ -281,10 +308,12 @@ std::pair<T, std::vector<T>>
         std::pair<std::vector<char>, std::vector<int>> term_info = term.getFactorKeys();
         
         std::vector<std::vector<std::pair<char, int>>> mentioned_terms;
+        mentioned_terms.reserve(term_info.first.size());
         for (char key : term_info.first)
         {
             int params_num = std::get<0>(series.at(key).comp_num);
-            std::vector<std::pair<char, int>> term_params_keys_matched(params_num);
+            std::vector<std::pair<char, int>> term_params_keys_matched;
+            term_params_keys_matched.reserve(params_num);
             for (int param_idx = 0; param_idx < params_num; param_idx++)
                 term_params_keys_matched[params_num] = std::make_pair(key, param_idx);
             mentioned_terms.push_back(term_params_keys_matched);
@@ -293,7 +322,8 @@ std::pair<T, std::vector<T>>
 
         for (auto const& term_repr_for_parsing : mentioned_terms)
         {
-            std::vector<std::function<T(G)>> intrinsic_coeffs = {};
+            std::vector<std::function<T(G)>> intrinsic_coeffs;
+            intrinsic_coeffs.reserve(term_repr_for_parsing.size());
             T exponential(0.);
             int power = 0;
 
@@ -311,7 +341,7 @@ std::pair<T, std::vector<T>>
             std::function<T(G)> eval_fun = fourier::constructEvalFunc(intrinsic_coeffs, exponential, power); 
                 
             int multiplier_idx = std::find(keys.begin(), keys.end(), term_repr_for_parsing) - keys.begin();
-            multipliers[multiplier_idx] += (eval_fun(right) - eval_fun(left)); 
+            multipliers[multiplier_idx] += (eval_fun(right) - eval_fun(left));
         }
     }
     return std::make_pair(additive_val, multipliers);
@@ -336,6 +366,7 @@ EquationIndepPart<T, G>::EquationIndepPart(std::vector<Term<T, G>> terms, prod::
                 //                                                   {;})); // [=]
 
     array::Array<G> values = domain.grid;
+    fftfreq = domain.getFreqs();
 
     fourier_repr = array::apply(values, this->getCallable()); // create array as arg for fourier_repr
     fourier_repr = fourier::fft(fourier_repr);
@@ -344,13 +375,16 @@ EquationIndepPart<T, G>::EquationIndepPart(std::vector<Term<T, G>> terms, prod::
 template <typename T, typename G>
 std::function<T(G)> EquationIndepPart<T, G>::getCallable() const
 {
-    return std::function<T(G)>([this](G arg)
-                               {
-                                   return std::accumulate(this->elementary_callables.begin(),
-                                                          this->elementary_callables.end(),
-                                                          T(0.), [arg](T prev_vals, std::function<T(G)> cur_callable)
-                                                                 {return prev_vals + cur_callable(arg);});
-                               });
+    if (this->elementary_callables.size() > 0)
+        return std::function<T(G)>([this](G arg)
+                                   {
+                                        return std::accumulate(this->elementary_callables.begin(),
+                                                               this->elementary_callables.end(),
+                                                               T(0.), [arg](T prev_vals, std::function<T(G)> cur_callable)
+                                                                      {return prev_vals + cur_callable(arg);});
+                                   });
+    else
+        return std::function<T(G)>([this](G arg){return T(0.);});
 }
 
 template <typename T, typename G>
@@ -362,6 +396,8 @@ T EquationIndepPart<T, G>::operator()(G arg) const
 template <typename T, typename G>
 T EquationIndepPart<T, G>::getFourier(int comp_idx, G freq) const
 {
+    // std::cout << "Getting comp idx " << comp_idx << " from " << fourier_repr.size()  << " & " << fftfreq.size() << '\n'; 
+
     if (this->fftfreq.at(comp_idx) != freq)
         throw std::runtime_error("Frequecies of decomposition does not match Fourier basis freq");
     return fourier_repr.at(comp_idx);
@@ -369,9 +405,9 @@ T EquationIndepPart<T, G>::getFourier(int comp_idx, G freq) const
 
 template <typename T, typename G>
 Term<T, G>::Term(std::vector<char> vars, std::vector<int> deriv_keys, std::vector<int> pow,
-                 std::tuple<DEFFUNC(T)> funcs_on_factors, // Maybe, create custom object for better differentiation 
+                 std::vector<DEFFUNC(T)> funcs_on_factors, // Maybe, create custom object for better differentiation 
                  std::tuple<T, std::function<T(G)>> coeff) //  = {complexf(1.), [](complexf arg){return complexf(1.);}}
-: vars(vars), deriv_keys(deriv_keys), pow(pow)
+: vars(vars), deriv_keys(deriv_keys), pow(pow), functions_on_factors(funcs_on_factors)
 {
     coeff_const_part = std::get<0>(coeff);
     coeff_eval_part = std::get<1>(coeff);
@@ -433,7 +469,10 @@ template <typename T, typename G>
 void Discrepancy<T, G>::setEvalLambda()
 {
     if (precalculated_multipliers.size() != parameters_keys.size())
+    {
+        std::cout << "Parameters number:" << precalculated_multipliers.size() << " vs " << this->parameters_keys.size() << '\n';
         throw std::runtime_error{"Mismatch of param multipliers & their keys."};
+    }
     this->eval_lambda = [pa = this->precalculated_additive, pm = this->precalculated_multipliers, 
                          pk = this->parameters_keys, up = this->unrewritable_parts, idxs = this->param_idxs]
                         // (array::Array<std::reference_wrapper<T>> parameters)
@@ -520,13 +559,16 @@ OperatorDiscrepancy<T, G>::OperatorDiscrepancy(const basisfunc::Harmonic<T, G>& 
 {
     this->constructParamIdxs(input_equation);
     
-    std::vector<std::vector<std::pair<char, int>>> parameters_keys = input_equation.getParametersKeys();
+    this->parameters_keys = input_equation.getParametersKeys(); // std::vector<std::vector<std::pair<char, int>>> 
     auto precalc = input_equation.getODParamMultipliers(basis_exp, harmonic_idx, series, 
-                                                        parameters_keys, domain);
+                                                        this->parameters_keys, domain);
     this->precalculated_additive     = precalc.first;
     this->precalculated_multipliers  = precalc.second;
 
+    std::cout << "set operator discr" << '\n';
+    // std::cout << "parameters_keys " << this->parameters_keys.size() << '\n';
     this->setEvalLambda();
+
     this->setGradLambdas();
 }
 
@@ -537,11 +579,13 @@ ConsistencyDiscrepancy<T, G>::ConsistencyDiscrepancy(const std::map<char, fourie
 {
     this->constructParamIdxs(input_equation);
 
-    std::vector<std::vector<std::pair<char, int>>> parameters_keys = input_equation.getParametersKeys();
-    auto precalc = input_equation.getCParamMultipliers(series, parameters_keys, loc.first, loc.second);
+    this->parameters_keys = input_equation.getParametersKeys(); // std::vector<std::vector<std::pair<char, int>>> 
+    auto precalc = input_equation.getCParamMultipliers(series, this->parameters_keys, loc.first, loc.second);
     this->precalculated_additive     = precalc.first;
     this->precalculated_multipliers  = precalc.second;
 
+    std::cout << "set consistency discr" << '\n';
+    // std::cout << "parameters_keys " << this->parameters_keys.size() << '\n';
     this->setEvalLambda();
     this->setGradLambdas();
 }
@@ -552,63 +596,79 @@ InitialCondDiscrepancy<T, G>::InitialCondDiscrepancy(const std::map<char, fourie
                                                      const Equation<T, G>& input_equation, char var, int ord, G loc, T val) // TODO: implement arbitrary operator form
 {
     int condition_param_count = series.at(var).getParamCount();
-
+    this->parameters_keys.reserve(condition_param_count);
     this->constructParamIdxs(input_equation);
 
     this->precalculated_additive = -val;
     this->precalculated_multipliers.reserve(condition_param_count);
-    this->parameters_keys.reserve(condition_param_count);
-
 
     for (int param_idx = 0; param_idx < condition_param_count; param_idx++) // series.at(condition_param_count)
     {
         const std::tuple<std::function<T(G)>, T, int> factor_comp = series.at(var).getFactor(param_idx, ord);
 
         if (std::get<2>(factor_comp) == 0)
-            this->precalculated_multipliers[param_idx] = std::get<0>(factor_comp)(loc) *
-                                                         static_cast<T>(std::exp(std::get<1>(factor_comp)*loc));
+            this->precalculated_multipliers.push_back(std::get<0>(factor_comp)(loc) *
+                                                      static_cast<T>(std::exp(std::get<1>(factor_comp)*loc)));
         else
-            this->precalculated_multipliers[param_idx] = std::get<0>(factor_comp)(loc) *
-                                                         static_cast<T>(std::pow(loc, std::get<2>(factor_comp)));
+            this->precalculated_multipliers.push_back(std::get<0>(factor_comp)(loc) *
+                                                      static_cast<T>(std::pow(loc, std::get<2>(factor_comp))));
 
-        this->parameters_keys[param_idx] = {std::make_pair(var, param_idx)};
+        this->parameters_keys.push_back(std::vector<std::pair<char, int>>{std::make_pair(var, param_idx)});
     }
 }
 
 template <typename T, typename G>
 Integrate<T, G>::Integrate(std::vector<Equation<T, G>> equations, prod::Domain1D<G> domain, 
                            std::vector<char> variables, std::vector<int> orders,
-                           std::vector<operators::BoundaryCond<G, T>> bconds, int n_freq)
-: variables(variables)
+                           std::vector<operators::BoundaryCond<G, T>> bconds) // , int n_freq
+: variables(variables), domain(domain)
 {
-    std::vector<G> fourier_basis_freqs(n_freq);
-    harmonic_basis.reserve(n_freq);
+
+    array::Array<G> freq = domain.getFreqs();
+    int n_freq = freq.size();
+    harmonic_basis.reserve(n_freq);   
     for (int idx = 0; idx < n_freq; idx++) // Introduce freqs from negative idxs
     {
-        fourier_basis_freqs.at(idx) = static_cast <G> (1.* idx) / domain.right();
-        harmonic_basis.push_back(basisfunc::Harmonic<T, G>(static_cast<G>(fourier_basis_freqs.at(idx))));
+        // fourier_basis_freqs.at(idx) = static_cast <G> (1.* idx) / domain.right(); // FIX: Use fftfreq, stored in domain
+        harmonic_basis.push_back(basisfunc::Harmonic<T, G>(freq.at(idx)));
     }
-    
     // SETTING FOURIER SERIES OF THE REQUIRED LENGTHS AND COMPOSITION
-    for (char var : variables)
+    for (int var_idx = 0; var_idx < variables.size(); var_idx++)
     {
-        series.emplace(var, fourier::CorrectedFourierSeries<T, G>(var, orders.at(var), domain, harmonic_basis));
+        series.emplace(variables.at(var_idx), fourier::CorrectedFourierSeries<T, G>(variables.at(var_idx), orders.at(var_idx),
+                                                                                    domain, harmonic_basis));
     }
 
-    for (char key : variables)
+    std::cout << "In integrator constructor: grid.size() at point 1 " << domain.grid.size() << '\n';
+
+    std::size_t cur_init_pos(0);
+    int total_params((domain.grid.size() + domain.grid.size() - 2) * variables.size() +
+                      std::reduce(orders.begin(), orders.end()) + orders.size());
+    // work on append logic: unexpected segfault         
+    for (int var_idx = 0; var_idx < variables.size(); var_idx++)// (char key : variables)
     {   
         int param_count = domain.grid.size() +    // Fourier components
-                          orders.at(key) + 1 +    // Polynomial components of the series
+                          orders.at(var_idx) + 1 +    // Polynomial components of the series
                           domain.grid.size() - 2; // Heaviside terms, used to model discontinuities in right part/coeffs
-        ParamInitializer<T, G> param_init(param_count, domain, bconds);
-        parameters.append(param_init.getParams());
 
-        PARAMREF(T) ref(parameters.begin(), parameters.end());
-        series.at(key).setCoeffRef(ref);
+        ParamInitializer<T, G> param_init(param_count, domain, bconds);
+        parameters.append(param_init.getParams());  // FIX ME!
+
+        std::size_t rel_end_pos = sizeof(param_init.getParams());
+
+        PARAMREF(T) ref(parameters.begin() + cur_init_pos, parameters.begin() + cur_init_pos + rel_end_pos + 1);
+        series.at(variables.at(var_idx)).setCoeffRef(ref);
+        cur_init_pos += rel_end_pos;
     }
+
+    std::cout << "In integrator constructor: grid.size() at point 2 " << domain.grid.size() << '\n';    
     
+    discrepancies.reserve(total_params);
+    discrepancies_jac.reserve(total_params);
     // SETTING DISCREPANCIES & THEIR CONTAINMENT ARRAYS
     // SETTING DISCREPANCIES JACOBIAN & THEIR CONTAINMENT ARRAYS
+
+    std::cout << "In integrator constructor: grid.size() at point 3 " << domain.grid.size() << '\n';    
     setDisrepancies(bconds, equations, harmonic_basis);
 }
 
@@ -625,6 +685,8 @@ template <typename T, typename G>
 void Integrate<T, G>::setDisrepancies(std::vector<operators::BoundaryCond<G, T>> bconds, 
                                       std::vector<Equation<T, G>> equations, std::vector<basisfunc::Harmonic<T, G>> basis)
 {
+    std::cout << "In setDisrepancies: grid.size() at point 4 " << domain.grid.size() << '\n';    
+    std::cout << "In setDisrepancies " << domain.grid.size() << '\n';
     for (int eq_idx = 0; eq_idx < equations.size(); eq_idx++)
     { // Parse cond number, coupled with op, consistency & BC discrepancies, usr basis func and other stuff...
         for (int harmonic_idx = 0; harmonic_idx < basis.size(); harmonic_idx++)
@@ -635,10 +697,14 @@ void Integrate<T, G>::setDisrepancies(std::vector<operators::BoundaryCond<G, T>>
             discrepancies_jac.push_back(discr_constructor.grad_lambdas);
         }
 
+        std::cout << "Operator discr set" << '\n';
+
         ConsistencyDiscrepancy<T, G> 
         consistency_discr(series, equations.at(eq_idx), std::make_pair(domain.left(), domain.right()));
         discrepancies.push_back(consistency_discr.eval_lambda);
         discrepancies_jac.push_back(consistency_discr.grad_lambdas);
+
+        std::cout << "General consistency discr set" << '\n';
 
         for (int discont_idx = 1; discont_idx < domain.grid.size() - 1; discont_idx++)
         {
@@ -653,13 +719,21 @@ void Integrate<T, G>::setDisrepancies(std::vector<operators::BoundaryCond<G, T>>
             discrepancies_jac.push_back(consistency_discr.grad_lambdas);                
         }
 
+
+        std::cout << "Action points consistency discr set" << '\n';
+
         for (operators::BoundaryCond<G, T> const& cond : bconds)
         {
             InitialCondDiscrepancy<T, G> cond_discr(series, equations.at(eq_idx), cond.var, 
                                                     cond.diff_axes.size(), cond.loc, cond.value);
+            std::cout << "Init cond discr constructed" << '\n';
+
             discrepancies.push_back(cond_discr.eval_lambda);
             discrepancies_jac.push_back(cond_discr.grad_lambdas);
         }
+
+        std::cout << "IC discr set" << '\n';
+
     }
 }
 

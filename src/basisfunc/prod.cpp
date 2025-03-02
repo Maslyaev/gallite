@@ -163,21 +163,41 @@ T quad_integrate(const std::function<T(G)>& func, const LegendrePoly<G>& poly, G
 }
 
 
-template <typename T>
-Domain1D<T>::Domain1D(){}
+template <typename G>
+Domain1D<G>::Domain1D(){}
 
-template <typename T>
-Domain1D<T>::Domain1D(T left, T right, 
-                      array::Array<T>& discontinuities,
+template <typename G>
+Domain1D<G>::Domain1D(G left, G right, 
+                      array::Array<G>& discontinuities,
                       int legendre_poly_order) //  = 5
 {
-    grid = array::Array<T>(discontinuities.size() + 2);
+    grid = array::Array<G>(discontinuities.size() + 2);
     grid.at(0) = left; 
     grid.at(grid.size() - 1) = right;
     for (int discont_idx = 0; discont_idx < discontinuities.size(); discont_idx++)
         grid.at(discont_idx + 1) = discontinuities.at(discont_idx);
 
-    interp_polynomial = LegendrePoly<T>(legendre_poly_order);
+    interp_polynomial = LegendrePoly<G>(legendre_poly_order);
+}
+
+template <typename G>
+Domain1D<G>::Domain1D(array::Array<G>& grid,
+                      int legendre_poly_order) //  = 5
+: grid(grid)
+{
+    interp_polynomial = LegendrePoly<G>(legendre_poly_order);
+}
+
+template <typename G>
+void Domain1D<G>::setFreqs(array::Array<G>& freqs)
+{
+    this->freqs = freqs;
+}
+
+template <typename G>
+array::Array<G>& Domain1D<G>::getFreqs()
+{
+    return this->freqs;
 }
     
 template <typename G>
@@ -228,9 +248,19 @@ array::Array<G> Domain1D<G>::discontinuities()
 //     return discont_loc;
 // }
 
-
 template <typename T, typename G>
 T integrate(const std::function<T(G)>& func, const Domain1D<G>& domain)
+{
+    T integral_value(0.);
+    T step(domain.grid.at(1) - domain.grid.at(0)); // We shall assume uniform steps
+    for (int subdomain_idx = 1; subdomain_idx < domain.grid.size(); subdomain_idx++)
+        integral_value += T(0.5) * (func(domain.grid.at(subdomain_idx)) + func(domain.grid.at(subdomain_idx-1))) * step;
+    
+    return integral_value;
+}
+
+template <typename T, typename G>
+T integrate_GQ(const std::function<T(G)>& func, const Domain1D<G>& domain)
 {
     T integral_value(0.);
     for (int subdomain_idx = 0; subdomain_idx < domain.grid.size() - 1; subdomain_idx++)

@@ -1,5 +1,6 @@
 #include <vector>
 #include <map>
+#include <iostream>
 
 #include <numeric>
 #include <functional>
@@ -129,7 +130,7 @@ array::Array<T> newton_opt(std::vector<std::function<T(array::Array<T>)>> func,
         discrepancies = recalcValues(discrepancies, position, func);
         jacobian = recalcJacobian(jacobian, position, deriv);
 
-        array::Array<T> param_increment = linalg::solve(jacobian, discrepancies);
+        array::Array<T> param_increment = linalg::solve(jacobian, -discrepancies);
         position += param_increment;
 
         if (std::all_of(param_increment.begin(), param_increment.end(), 

@@ -25,6 +25,9 @@
 using namespace gallite::array;
 using namespace gallite::fourier;
 
+#define PARAMREF(T) std::vector<std::reference_wrapper<T>>
+#define PARAMARR(T) Array<T>
+
 template <typename T, typename G>
 void runFourierTest()
 {
@@ -54,17 +57,54 @@ void runFourierTest()
 
     Array<T> reverted_fft = ifft<T>(test_fft);
     TEST_ASSERT(is_close(reverted_fft, test_sine, static_cast <T> (eps)));
-
-    Array<T> internal_nodes(static_cast<T> (0.1), static_cast<T> (9.9), 15); 
-    gallite::prod::Domain1D<G> domain(static_cast<T> (0.), static_cast<T> (10.), internal_nodes, 4);
-
-    CorrectedFourierSeries<T, G> series('u', 2, domain, domain.size());
-
+    // std::cout << "params number: " << series.getParamCount() <<  " domain size: " << domain.size() << '\n';
     
+}
+
+template<typename T, typename G>
+void runCFSTest()
+{
+    G eps = static_cast<G> (1E-4); // Low error threshold to account for float args      
+
+    int eq_order = 2;
+    Array<G> internal_nodes = linspace<G>(static_cast<G> (0), static_cast<G> (10), 30);
+    internal_nodes += (internal_nodes.at(1) - internal_nodes.at(0));
+    gallite::prod::Domain1D<G> domain(static_cast<G> (0.),
+                                      internal_nodes.at(internal_nodes.size()-1) + (internal_nodes.at(1) - internal_nodes.at(0)),
+                                      internal_nodes, 4);
+
+    Array<G> test_grid = domain.grid;
+    std::function<T(G)> sine([](G arg){return std::sin(static_cast<T>(arg));});
+    Array<G> freqs = fftfreq(test_grid.size(), test_grid.at(1) - test_grid.at(0));
+    Array<T> sine_array = apply<T, G>(test_grid, sine);
+    Array<T> fft_comps = fft(sine_array);
+
+    std::cout << "Components: " << fft_comps.at(0) << ' ' << fft_comps.at(1) << '\n';
+    CorrectedFourierSeries<T, G> series('u', eq_order, domain, freqs.vals);
+    std::cout << "Harmonic: " << series.harmonic_terms.size() << " poly: " << series.polynomial_terms.size();
+    std::cout << " Heaviside: " << series.heaviside_terms.size() << '\n';
+
+    Array<T> params = fft_comps/T(domain.size());
+    params.append(zeros<T>(eq_order + 1 + internal_nodes.size()));
+    PARAMREF(T) ref(params.begin(), params.end());
+    series.setCoeffRef(ref);
+    
+    std::cout << "Initial series at " << test_grid.at(10) << " : " << sine_array.at(10);
+    std::cout << " vs " << series(test_grid.at(10)) << '\n';
+
+    TEST_ASSERT(std::abs(sine_array.at(10) - series(test_grid.at(10))) < std::abs(eps));
+
+    params.at(series.A_n.size()) += static_cast <T> (1.);
+    std::cout << "After linear component addition: series at " << test_grid.at(10) << " : " << sine_array.at(10)
+                                                                                               + static_cast<T>(test_grid.at(10));
+    std::cout << " vs " << series(test_grid.at(10)) << '\n';
+    TEST_ASSERT(std::abs(sine_array.at(10) + static_cast<T>(test_grid.at(10)) - series(test_grid.at(10))) < std::abs(eps));
 }
 
 int main()
 {
+    runCFSTest<complexf, float>();
+
     runFourierTest<complexf, float>();
     runFourierTest<complexd, double>();
     runFourierTest<complexdd, long double>();

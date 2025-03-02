@@ -32,6 +32,8 @@ struct BoundaryCond{
     
     BoundaryCond(char var, GridType loc, ValType value, CondType type);
 
+    BoundaryCond(char var, std::vector<int> diff_axes, ValType value, CondType type);
+
     CondType type() const; 
 };
 

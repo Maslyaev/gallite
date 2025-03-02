@@ -101,6 +101,38 @@ void runOptimizeTest()
     }
 }
 
+template <typename T, typename G>
+void runVectOptTest()
+{
+    G eps = static_cast<G> (1E-6);
+
+    std::function<T(Array<T>)> f1([](Array<T> params){return params.at(0) + params.at(1) - static_cast<T>(1.);});
+    std::function<T(Array<T>)> f2([](Array<T> params){return params.at(1) - std::pow(params.at(0), 2) + static_cast<T>(5.);});
+
+    std::function<T(Array<T>)> f1_1([](Array<T> params){return static_cast<T>(1.);});
+    std::function<T(Array<T>)> f1_2([](Array<T> params){return static_cast<T>(1.);});
+    std::vector<std::function<T(Array<T>)>> grad1{f1_1, f1_2};
+
+    std::function<T(Array<T>)> f2_1([](Array<T> params){return static_cast<T>(-2.) * params.at(0);});
+    std::function<T(Array<T>)> f2_2([](Array<T> params){return static_cast<T>(1.);});
+    std::vector<std::function<T(Array<T>)>> grad2{f2_1, f2_2};
+
+    std::vector<std::function<T(Array<T>)>> funcs{f1, f2};
+
+    std::vector<std::vector<std::function<T(Array<T>)>>> jacobian{grad1, grad2};
+    Array<T> pos = zeros<T>(2);
+
+    std::vector<T> ref_vec1{static_cast<T>(2.), static_cast<T>(-1.)};
+    Array<T> ref_sol1(2); ref_sol1.from_vector(ref_vec1);
+
+    std::vector<T> ref_vec2{static_cast<T>(-3.), static_cast<T>(4.)};
+    Array<T> ref_sol2(2); ref_sol2.from_vector(ref_vec2);
+
+    pos = newton_opt<T, G>(funcs, jacobian, pos, eps, 10000);
+    std::cout << "Nonlinear eq solution:" << pos.at(0) << " | " << pos.at(1) << '\n';  
+    TEST_ASSERT(is_close(pos, ref_sol1) || is_close(pos, ref_sol2));
+}
+
 int main()
 {
     runOptimizeTest<float>();
@@ -109,6 +141,16 @@ int main()
 
     runOptimizeTest<complexf>();
     runOptimizeTest<complexd>();
-    runOptimizeTest<complexdd>();                
+    runOptimizeTest<complexdd>();
+
+    runVectOptTest<float, float>();
+    runVectOptTest<complexf, float>();
+
+    runVectOptTest<double, double>();
+    runVectOptTest<complexd, double>();
+
+    runVectOptTest<long double, long double>();
+    runVectOptTest<complexdd, long double>();
+
     return 0;
 }

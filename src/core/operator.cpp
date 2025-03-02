@@ -9,16 +9,16 @@
 
 #include "core/operator.hpp"
 
+#ifndef complexf
+#define complexf std::complex<float>
+#endif
+
 #ifndef complexd
 #define complexd std::complex<double>
 #endif
 
-#ifndef complexl
-#define complexl std::complex<long>
-#endif
-
-#ifndef complexll
-#define complexll std::complex<long double>
+#ifndef complexdd
+#define complexdd std::complex<long double>
 #endif
 
 namespace gallite::operators{
@@ -57,6 +57,24 @@ BoundaryCond<GridType, ValType>::BoundaryCond(char var, GridType loc, ValType va
 }
 
 template <typename GridType, typename ValType>
+BoundaryCond<GridType, ValType>::BoundaryCond(char var, std::vector<int> diff_axes, ValType value, CondType type)
+: var(var), loc(loc), value(value), diff_axes(diff_axes)
+{
+    switch (diff_axes.size())
+    {
+    case 0:
+        bctype = CondType::Dirichlet;
+        break;
+    case 1:
+        bctype = CondType::Neumann;
+        break;
+    default:
+        bctype = CondType::Operator;
+        break;
+    }  
+}
+
+template <typename GridType, typename ValType>
 CondType BoundaryCond<GridType, ValType>::type() const
 {
     return bctype;
@@ -66,22 +84,22 @@ CondType BoundaryCond<GridType, ValType>::type() const
 
 // Operator class 
 
-template class BoundaryCond<double, double>;
+template class BoundaryCond<float, float>;
 
-template class BoundaryCond<long, long>;
+template class BoundaryCond<double, double>;
 
 template class BoundaryCond<long double, long double>;
 
-template class BoundaryCond<complexd, double>;
+template class BoundaryCond<float, complexf>;
+
+template class BoundaryCond<complexf, complexf>;
+
+template class BoundaryCond<double, complexd>;
 
 template class BoundaryCond<complexd, complexd>;
 
-template class BoundaryCond<complexl, long>;
+template class BoundaryCond<long double, complexdd>;
 
-template class BoundaryCond<complexl, complexl>;
-
-template class BoundaryCond<complexll, long double>;
-
-template class BoundaryCond<complexll, complexll>;
+template class BoundaryCond<complexdd, complexdd>;
 
 }

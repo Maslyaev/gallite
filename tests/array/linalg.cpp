@@ -73,6 +73,11 @@ void runLinalgTest()
 
 int main()
 {
+    runLinalgTest<float>();    
     runLinalgTest<double>();
+    runLinalgTest<long double>();
+    runLinalgTest<complexf>();
+    runLinalgTest<complexd>();
+    runLinalgTest<complexdd>();                
     return 0;
 }

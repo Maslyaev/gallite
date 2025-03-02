@@ -71,11 +71,14 @@ void runProdTest()
     std::function<T(T)> val_poly_2 = std::function<T(T)>([](T arg){return std::pow(arg, 2);});
     TEST_ASSERT(std::abs(quad_integrate<T, T>(val_poly_2, poly, 0, 3) - T(27./3.)) < eps);
 
-    Array<T> disconts_1 = linspace<T>(static_cast<T> (-0.9), static_cast<T> (0.9), 10);
+    Array<T> disconts_1 = linspace<T>(static_cast<T> (-1.), static_cast<T> (1.), 512);
+    disconts_1 = disconts_1.get_slice({1, -1, 1});
     Domain1D<T> domain_1(static_cast<T>(-1.), static_cast<T>(1.), disconts_1, 5);
     TEST_ASSERT(std::abs(integrate(val_poly_3, domain_1)) < eps);
 
-    Array<T> disconts_2 = linspace<T>(static_cast<T> (0.1), static_cast<T> (2.9), 15);
+    Array<T> disconts_2 = linspace<T>(static_cast<T> (0), static_cast<T> (3), 512);
+    disconts_2 = disconts_2.get_slice({1, -1, 1});
+
     Domain1D<T> domain_2(static_cast<T>(0.), static_cast<T>(3.), disconts_2, 3);
     TEST_ASSERT(std::abs(integrate(val_poly_2, domain_2) - T(27./3.)) < eps);
 }

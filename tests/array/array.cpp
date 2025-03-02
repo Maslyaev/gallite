@@ -24,7 +24,6 @@ using namespace gallite::array;
 template <typename T>
 void runArrayTest()
 {
-    std::cout << "Running test of array structures" << '\n';
     Array<T> z_int_10 = zeros<T>(10);
     Array<T> z_vector_10 = zeros<T>({10});
     TEST_ASSERT(is_close(z_int_10, z_vector_10));
@@ -42,11 +41,19 @@ void runArrayTest()
     TEST_ASSERT(is_close(o_like_z * z_like_o, z_like_o))
 
     Array<T> exemp_t = linspace<T>(static_cast<T> (0.), static_cast<T> (10.), 101);
+    Array<T> sliced_t_1 = exemp_t.get_slice({1, exemp_t.size() - 1, 1});
+    Array<T> sliced_t_2 = exemp_t.get_slice({1, -1, 1});
+
+    // TEST_ASSERT((sliced_t_1.size() + 2) == exemp_t.size());
+    std::cout << "Slices: " << exemp_t.size() << ' ' << sliced_t_1.size() << ' ' << sliced_t_2.size() << '\n'; 
+    TEST_ASSERT((sliced_t_1.size() + 2) == exemp_t.size() && sliced_t_1.size() == sliced_t_2.size() && 
+                (std::abs(sliced_t_1.at(0) - exemp_t.at(1)) < std::abs(T(1E-7))))
+
     TEST_ASSERT(is_close(exemp_t.power(2), exemp_t*exemp_t));
 
     Array<T> exemp_sin = exemp_t.apply([](T arg){return std::sin(arg);});
     Array<T> exemp_cos = exemp_t.apply([](T arg){return std::cos(arg);});
-    Array<T> exemp_2t = exemp_t * static_cast<T> (2.); // ).apply([](T arg){return std::sin(arg);});
+    Array<T> exemp_2t = exemp_t * static_cast<T> (2.);
     TEST_ASSERT(is_close(exemp_t * static_cast<T> (2.), exemp_2t));
 
     Array<T> exemp_sin_2t = exemp_2t.apply([](T arg){return std::sin(arg);});

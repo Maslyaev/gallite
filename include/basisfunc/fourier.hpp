@@ -42,6 +42,7 @@ array::Array<T> performIFFT(array::Array<T> f, int n_freq, int s = 1);
 
 template <typename T, typename G>
 class CorrectedFourierSeries { // : basisfunc::BasisFunction
+    public:
     int order;
 
     std::vector<basisfunc::Harmonic<T, G>> harmonic_terms; // why there is an issue?
@@ -54,7 +55,10 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
     // array::Array<G*> discont_loc; // projected discontinuities location 
     PARAMREF(T) b_n;
 
-    public:
+    void setPolynomialComps(int order, prod::Domain1D<G> domain,
+                            std::vector<basisfunc::Monomial<T, G>> polynomial_comp = {},
+                            std::vector<basisfunc::Monomial<T, G>> heaviside_comp = {});
+
     std::tuple<int, int, int> comp_num;
     char var;
 
@@ -73,14 +77,16 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
                            );
 
     CorrectedFourierSeries(char var, int order, prod::Domain1D<G> domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
-                           std::vector<basisfunc::Harmonic<T, G>> harmonic_comp, //G domain_right = static_cast<G> (1.),
+                           array::Array<G> freq, //G domain_right = static_cast<G> (1.),
                            std::vector<basisfunc::Monomial<T, G>> polynomial_comp = {},
                            std::vector<basisfunc::Monomial<T, G>> heaviside_comp = {}
                            );
 
-    void setPolynomialComps(int order, prod::Domain1D<G> domain,
-                            std::vector<basisfunc::Monomial<T, G>> polynomial_comp = {},
-                            std::vector<basisfunc::Monomial<T, G>> heaviside_comp = {});
+    CorrectedFourierSeries(char var, int order, prod::Domain1D<G> domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
+                           std::vector<basisfunc::Harmonic<T, G>> harmonic_comp, //G domain_right = static_cast<G> (1.),
+                           std::vector<basisfunc::Monomial<T, G>> polynomial_comp = {},
+                           std::vector<basisfunc::Monomial<T, G>> heaviside_comp = {}
+                           );
 
     int getParamCount() const;
 

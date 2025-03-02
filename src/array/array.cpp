@@ -31,6 +31,12 @@
 namespace gallite::array
 {
 
+template <typename T>
+int sgn(T arg) 
+{
+    return (T(0) < arg) - (arg < T(0));
+}
+
 constexpr complexf I1(0., 1.);
 
 // Play with references vs. objects
@@ -467,8 +473,12 @@ T Array<T>::at(index2d index) const
 template <typename T>
 Array<T> Array<T>::get_slice(slice_1D indexes)
 {
-    int slice_size = static_cast <int> (std::ceil(static_cast <float> (std::get<1>(indexes) - std::get<0>(indexes)) / 
-                                                    static_cast <float> (std::get<2>(indexes))));
+    int end = std::get<1>(indexes);
+    if (sgn(end) == -1 || sgn(end) == 0)
+        end = this->size() + end;
+
+    int slice_size = static_cast <int> (std::ceil(static_cast <float> (end - std::get<0>(indexes)) / 
+                                                  static_cast <float> (std::get<2>(indexes))));
     Array<T> res(slice_size);
 
     std::vector<T> res_vals;
@@ -707,6 +717,14 @@ Array<T> operator/(T a, Array<T>& b)
 }
 
 // Explicit instantiation for classes
+
+template int sgn<int>(int arg);
+
+template int sgn<float>(float arg);
+
+template int sgn<double>(double arg);
+
+template int sgn<long double>(long double arg);
 
 // Array object and its member functions
 

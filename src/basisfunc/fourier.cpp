@@ -5,6 +5,7 @@
 #include <utility>
 #include <numeric>
 #include <type_traits>
+#include <iostream>
 
 #include "basisfunc/fourier.hpp"
 #include "array/array.hpp"
@@ -68,10 +69,12 @@ std::function<T(G)> constructEvalFunc(std::vector<std::function<T(G)>> intrinsic
 {
     return std::function<T(G)> ([intrinsic_coeffs, exponential, power](G arg)
                        {
+                        //    std::cout << " intrinsic_coeffs size in EvalFuncConstr " << intrinsic_coeffs.size() << '\n';                        
                            std::function<T(T, std::function<T(G)>)> 
                            accfunc = std::function<T(T, std::function<T(G)>)>([arg](T accval, std::function<T(G)> next_func)
                                                                               {return accval * next_func(arg);});
                            T coeff_val = std::accumulate(intrinsic_coeffs.begin(), intrinsic_coeffs.end(), T(1.), accfunc);
+                        //    std::cout << " coeff_val " << coeff_val << '\n';
                            return coeff_val * std::exp(exponential * static_cast<T>(arg)) *
                                   static_cast<T>(std::pow(arg, power));
                        });
@@ -125,7 +128,7 @@ array::Array<T> ifft(array::Array<T> padded_arr, int original_comp_count){ // = 
 }
 
 template <typename T>
-array::Array<T> performFFT(array::Array<T> f, int n_freq, int s){ //  = 1
+array::Array<T> performFFT(array::Array<T> f, int n_freq, int s){
     //simple fft implementation, TODO: improve by bitwise permutation addition, validate with some edge cases
     if(n_freq == 1)
     {
@@ -205,28 +208,29 @@ CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::
                                                      )
     : var(var), order(order)
     {
-        A_n.reserve(fourier_trunk_num);
+        // A_n.reserve(fourier_trunk_num);
         harmonic_terms.reserve(fourier_trunk_num);
         for (int idx = 0; idx < fourier_trunk_num; idx++)
         {
-            harmonic_terms.push_back(basisfunc::Harmonic<T, G>(G(1.* idx) / domain.right())); // TODO: implement templated domain
+            harmonic_terms.push_back(basisfunc::Harmonic<T, G>( G(idx) / domain.right() )); // TODO: implement templated domain
         }
 
         setPolynomialComps(order, domain, polynomial_comp, heaviside_comp);
 
-        comp_num = {A_n.size(), a_n.size(), b_n.size()};
+        // comp_num = {A_n.size(), a_n.size(), b_n.size()};
+        comp_num = {fourier_trunk_num, order + 1, domain.discontinuities().size()};
     }
 
 
 template <typename T, typename G>
 CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::Domain1D<G> domain,
-                           std::vector<G> freq,
-                           std::vector<basisfunc::Monomial<T, G>> polynomial_comp, // = {}
-                           std::vector<basisfunc::Monomial<T, G>> heaviside_comp   // = {}
-                           )
+                                                     std::vector<G> freq,
+                                                     std::vector<basisfunc::Monomial<T, G>> polynomial_comp, // = {}
+                                                     std::vector<basisfunc::Monomial<T, G>> heaviside_comp   // = {}
+                                                    )
     : var(var), order(order)
     {
-        A_n.reserve(freq.size());
+        // A_n.reserve(freq.size());
         harmonic_terms.reserve(freq.size());
         for (auto const& frequency : freq)
         {
@@ -235,8 +239,29 @@ CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::
 
         setPolynomialComps(order, domain, polynomial_comp, heaviside_comp);
 
-        comp_num = {A_n.size(), a_n.size(), b_n.size()};
+        comp_num = {freq.size(), order + 1, domain.discontinuities().size()};
     }
+
+template <typename T, typename G>
+CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::Domain1D<G> domain,
+                                                     array::Array<G> freq,
+                                                     std::vector<basisfunc::Monomial<T, G>> polynomial_comp, // = {}
+                                                     std::vector<basisfunc::Monomial<T, G>> heaviside_comp   // = {}
+                                                    )
+    : var(var), order(order)
+    {
+        // A_n.reserve(freq.size());
+        harmonic_terms.reserve(freq.size());
+        for (auto const& frequency : freq)
+        {
+            harmonic_terms.push_back(basisfunc::Harmonic<T, G>(frequency));
+        }
+
+        setPolynomialComps(order, domain, polynomial_comp, heaviside_comp);
+
+        comp_num = {freq.size(), order + 1, domain.discontinuities().size()};
+    }
+
 
 template <typename T, typename G>
 CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::Domain1D<G> domain,
@@ -246,7 +271,7 @@ CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::
                                                      )
     : var(var), order(order)
     {
-        A_n.reserve(harmonic_comp.size());
+        // A_n.reserve(harmonic_comp.size());
         harmonic_terms.reserve(harmonic_comp.size());
         for (auto const& harmonic : harmonic_comp)
         {
@@ -255,7 +280,7 @@ CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::
 
         setPolynomialComps(order, domain, polynomial_comp, heaviside_comp);
 
-        comp_num = {A_n.size(), a_n.size(), b_n.size()};
+        comp_num = {harmonic_comp.size(), order + 1, domain.discontinuities().size()};
     }
 
 template <typename T, typename G>
@@ -264,7 +289,7 @@ void CorrectedFourierSeries<T, G>::setPolynomialComps(int order, prod::Domain1D<
                                                       std::vector<basisfunc::Monomial<T, G>> heaviside_comp
                                                       )
 {
-    a_n.reserve(this->order + 1);
+    // a_n.reserve(this->order + 1);
     if (polynomial_comp.empty())
     {
         polynomial_terms.reserve(this->order + 1);
@@ -283,7 +308,7 @@ void CorrectedFourierSeries<T, G>::setPolynomialComps(int order, prod::Domain1D<
     }
     
     array::Array<G> discontiunities = domain.discontinuities();
-    b_n.reserve(discontiunities.size());
+    // b_n.reserve(discontiunities.size());
     heaviside_terms.reserve(discontiunities.size());
 
     if (heaviside_comp.empty())
@@ -352,9 +377,12 @@ array::Array<T> CorrectedFourierSeries<T, G>::operator()(array::Array<G> arg) co
 template <typename T, typename G>
 void CorrectedFourierSeries<T, G>::setCoeffRef(PARAMREF(T)& parameters)
 {
-    size_t const A_n_size = A_n.size();
-    size_t const a_n_size = a_n.size();
-    size_t const b_n_size = b_n.size();
+    if (parameters.size() != this->getParamCount())
+        throw std::runtime_error("Incorrect number of passed parameters.");
+        
+    size_t const A_n_size = std::get<0>(comp_num);
+    size_t const a_n_size = std::get<1>(comp_num);
+    size_t const b_n_size = std::get<2>(comp_num);
     
     // Validate correctness of parameter setting
     A_n = std::vector<std::reference_wrapper<T>>(parameters.begin(), parameters.begin() + A_n_size);
@@ -372,7 +400,11 @@ std::tuple<std::function<T(G)>, T, int> CorrectedFourierSeries<T, G>::getFactor(
     else if (index >= A_n.size() + a_n.size() && index < A_n.size() + a_n.size() + b_n.size())
         return getHeavisideFactor(index - A_n.size() - a_n.size(), diff_ord);
     else
+    {
+        std::cout << "Index is " << index << " out of " << A_n.size() + a_n.size() + b_n.size() << '\n'; 
         throw std::out_of_range("Incorrect parameter index: out of length of param vector");
+
+    }
 }
 
 template <typename T, typename G>

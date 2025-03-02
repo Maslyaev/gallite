@@ -48,6 +48,7 @@ T quad_integrate(const std::function<T(G)>& func, const LegendrePoly<G>& poly, G
 template <typename G>
 struct Domain1D{
     array::Array<G> grid;
+    array::Array<G> freqs;
     LegendrePoly<G> interp_polynomial;
 
     Domain1D();
@@ -55,7 +56,14 @@ struct Domain1D{
     Domain1D(G left, G right, 
              array::Array<G>& discontinuities,
              int legendre_poly_order = 5); 
+
+    Domain1D(array::Array<G>& grid, // Implement optional integration method?
+             int legendre_poly_order = 5);              
     
+    void setFreqs(array::Array<G>& freqs);
+
+    array::Array<G>& getFreqs();
+
     int size() const; 
 
     G left();
