@@ -55,7 +55,7 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
     // array::Array<G*> discont_loc; // projected discontinuities location 
     PARAMREF(T) b_n;
 
-    void setPolynomialComps(int order, prod::Domain1D<G> domain,
+    void setPolynomialComps(int order, prod::Domain1D<G> domain, bool include_heaviside,
                             std::vector<basisfunc::Monomial<T, G>> polynomial_comp = {},
                             std::vector<basisfunc::Monomial<T, G>> heaviside_comp = {});
 
@@ -65,25 +65,26 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
     CorrectedFourierSeries();
 
     CorrectedFourierSeries(char var, int order, prod::Domain1D<G> domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
-                           int fourier_trunk_num = 0, //G domain_right = static_cast<G> (1.),
+                           int fourier_trunk_num = 0, bool include_heaviside = true,
                            std::vector<basisfunc::Monomial<T, G>> polynomial_comp = {},
                            std::vector<basisfunc::Monomial<T, G>> heaviside_comp = {}
                            );
 
     CorrectedFourierSeries(char var, int order, prod::Domain1D<G> domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
-                           std::vector<G> freq, //G domain_right = static_cast<G> (1.),
+                           std::vector<G> freq, bool include_heaviside = true,
                            std::vector<basisfunc::Monomial<T, G>> polynomial_comp = {},
                            std::vector<basisfunc::Monomial<T, G>> heaviside_comp = {}
                            );
 
     CorrectedFourierSeries(char var, int order, prod::Domain1D<G> domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
-                           array::Array<G> freq, //G domain_right = static_cast<G> (1.),
+                           array::Array<G> freq, bool include_heaviside = true,
                            std::vector<basisfunc::Monomial<T, G>> polynomial_comp = {},
                            std::vector<basisfunc::Monomial<T, G>> heaviside_comp = {}
                            );
 
     CorrectedFourierSeries(char var, int order, prod::Domain1D<G> domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
                            std::vector<basisfunc::Harmonic<T, G>> harmonic_comp, //G domain_right = static_cast<G> (1.),
+                           bool include_heaviside = true,
                            std::vector<basisfunc::Monomial<T, G>> polynomial_comp = {},
                            std::vector<basisfunc::Monomial<T, G>> heaviside_comp = {}
                            );

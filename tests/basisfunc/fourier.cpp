@@ -57,8 +57,6 @@ void runFourierTest()
 
     Array<T> reverted_fft = ifft<T>(test_fft);
     TEST_ASSERT(is_close(reverted_fft, test_sine, static_cast <T> (eps)));
-    // std::cout << "params number: " << series.getParamCount() <<  " domain size: " << domain.size() << '\n';
-    
 }
 
 template<typename T, typename G>

@@ -4,6 +4,7 @@
 #include <tuple>
 #include <stdexcept>
 #include <math.h>
+#include <iostream>
 
 #include "array/array.hpp"
 #include "array/linalg.hpp"
@@ -79,7 +80,7 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<int>> lup(array::Array
     {
         P.at(idx) = idx;
     }
-    T err_tol = static_cast <T> (0.05);    
+    T err_tol = static_cast <T> (1E-7);    
 
     auto err_tol_val = std::abs(err_tol);
     for (int idx_k = 0; idx_k < n; idx_k++)
@@ -99,6 +100,7 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<int>> lup(array::Array
         
         if (std::abs(p) < err_tol_val)
         {
+            std::cout << "Singular matrix: p = " << p << "less than tolearble error.\n";
             throw linalg_exception{"Singular matrix detected"};
         }
 
@@ -121,6 +123,7 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<int>> lup(array::Array
 
     for (int idx_i = 0; idx_i < n; idx_i++)
     {
+        #pragma pragma omp parallel        
         for (int idx_j = 0; idx_j < n; idx_j++)
         {
             if (idx_i > idx_j)
@@ -161,6 +164,7 @@ array::Array<T> solve(array::Array<T> A, array::Array<T> b){
         else
         {
             T subst_sum = 0;
+            #pragma pragma omp for reduction(+ : subst_sum)
             for (int idx_j = 0; idx_j < idx_i; idx_j++)
             {
                 subst_sum += y.at(idx_j) * L.at({idx_i, idx_j});
@@ -179,6 +183,7 @@ array::Array<T> solve(array::Array<T> A, array::Array<T> b){
         else
         {
             T subst_sum = 0;
+            #pragma pragma omp for reduction(+ : subst_sum)            
             for (int idx_j = idx_i+1; idx_j < n; idx_j++)
             {
                 subst_sum += U.at({idx_i, idx_j}) * x.at(idx_j);

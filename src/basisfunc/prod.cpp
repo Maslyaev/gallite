@@ -223,7 +223,8 @@ array::Array<G> Domain1D<G>::discontinuities()
 {
     std::vector<G> dicont_loc_vector;
     dicont_loc_vector.reserve(grid.size() - 2);
-    for (int elem_idx = 1; elem_idx < grid.size() - 1; elem_idx++)
+    int gs = grid.size() - 1;
+    for (int elem_idx = 1; elem_idx < gs; elem_idx++)
     {
         dicont_loc_vector.push_back( grid.at(elem_idx));
     }
@@ -251,10 +252,15 @@ array::Array<G> Domain1D<G>::discontinuities()
 template <typename T, typename G>
 T integrate(const std::function<T(G)>& func, const Domain1D<G>& domain)
 {
-    T integral_value(0.);
     T step(domain.grid.at(1) - domain.grid.at(0)); // We shall assume uniform steps
-    for (int subdomain_idx = 1; subdomain_idx < domain.grid.size(); subdomain_idx++)
-        integral_value += T(0.5) * (func(domain.grid.at(subdomain_idx)) + func(domain.grid.at(subdomain_idx-1))) * step;
+    int subdomain_idx;
+    int gs = domain.grid.size();
+    array::Array<T> temp_val(gs-1);
+    #pragma omp parallel for shared(domain, func, step, temp_val, gs) private(subdomain_idx)
+    for (int subdomain_idx = 1; subdomain_idx < gs; subdomain_idx++)
+        temp_val.at(subdomain_idx-1) = (func(domain.grid.at(subdomain_idx)) + func(domain.grid.at(subdomain_idx-1))) * step;
+    
+    T integral_value = static_cast<T>(0.5) * temp_val.sum();
     
     return integral_value;
 }
@@ -262,11 +268,15 @@ T integrate(const std::function<T(G)>& func, const Domain1D<G>& domain)
 template <typename T, typename G>
 T integrate_GQ(const std::function<T(G)>& func, const Domain1D<G>& domain)
 {
-    T integral_value(0.);
-    for (int subdomain_idx = 0; subdomain_idx < domain.grid.size() - 1; subdomain_idx++)
-        integral_value += quad_integrate<T, G>(func, domain.interp_polynomial, 
-                                               domain.grid.at(subdomain_idx), 
-                                               domain.grid.at(subdomain_idx + 1));
+    int subdomain_idx;    
+    int gs = domain.grid.size() - 1;
+    array::Array<T> temp_val(gs-1);
+    #pragma omp parallel for shared(domain, func, temp_val, gs) private(subdomain_idx)
+    for (int subdomain_idx = 0; subdomain_idx < gs; subdomain_idx++)
+        temp_val.at(subdomain_idx) = quad_integrate<T, G>(func, domain.interp_polynomial,
+                                                          domain.grid.at(subdomain_idx),
+                                                          domain.grid.at(subdomain_idx + 1));
+    T integral_value = temp_val.sum();
     return integral_value;
 }
 

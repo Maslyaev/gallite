@@ -473,20 +473,37 @@ T Array<T>::at(index2d index) const
 template <typename T>
 Array<T> Array<T>::get_slice(slice_1D indexes)
 {
+    if (std::get<2>(indexes) == 0)
+        throw std::runtime_error("Slice with zero step is not permitted.");
+
     int end = std::get<1>(indexes);
     if (sgn(end) == -1 || sgn(end) == 0)
         end = this->size() + end;
+    int step = std::abs(std::get<2>(indexes));
+    int begin = std::get<0>(indexes);
 
-    int slice_size = static_cast <int> (std::ceil(static_cast <float> (end - std::get<0>(indexes)) / 
-                                                  static_cast <float> (std::get<2>(indexes))));
+    int slice_size = static_cast <int> (std::floor(static_cast <float> (end - begin) / 
+                                                  static_cast <float> (step)));
     Array<T> res(slice_size);
 
     std::vector<T> res_vals;
     res_vals.reserve(slice_size);
-    for (int idx = 0; idx < slice_size; idx++)
+
+    if (std::get<2>(indexes) > 0)
     {
-        res_vals.push_back(vals.at(std::get<0>(indexes) + idx * std::get<2>(indexes)));
+        for (int idx = 0; idx < slice_size; idx++)
+        {
+            res_vals.push_back(vals.at(begin + idx * step));
+        }
     }
+    else
+    {
+        for (int idx = 1; idx <= slice_size; idx++)
+        {
+            res_vals.push_back(vals.at(end - idx * step));
+        }        
+    }
+
     res_vals.shrink_to_fit();
     res.from_vector(res_vals);
     return res;

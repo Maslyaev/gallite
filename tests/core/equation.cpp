@@ -17,8 +17,7 @@
 using namespace gallite::equation;
 
 template <typename T, typename G>
-Equation<T, G> getMockEq(gallite::prod::Domain1D<G> domain, 
-                         std::map<char, gallite::fourier::CorrectedFourierSeries<T, G>> *solution_series)
+Equation<T, G> getMockEq(gallite::prod::Domain1D<G> domain) // std::map<char, gallite::fourier::CorrectedFourierSeries<T, G>> *solution_series
 {
     std::function<T(T)> identity_func([](T arg){return arg;});
     
@@ -32,7 +31,7 @@ Equation<T, G> getMockEq(gallite::prod::Domain1D<G> domain,
         terms.push_back(Term<T, G>(term_vars.at(term_idx), term_deriv_axes.at(term_idx), 
                                    pow.at(term_idx), funcs_on_factors.at(term_idx)));
 
-    return Equation<T, G>(terms, domain, solution_series);
+    return Equation<T, G>(terms, domain);
 }
 
 template<typename T, typename G>
@@ -94,7 +93,7 @@ void runEquationTest()
 
     domain.setFreqs(freqs);
     series.emplace('x', series_x);
-    Equation<T, G> eq = getMockEq<T, G>(domain, &series);
+    Equation<T, G> eq = getMockEq<T, G>(domain);
 
     std::cout << ((*eq.solution_series).at('x')).getParamCount() << '\n';
 
@@ -102,7 +101,7 @@ void runEquationTest()
     for (auto const& pair : parameters_keys.at(0))
         std::cout << pair.first << ' ' << pair.second << " | " << '\n';
     
-    std::cout << "exp" << series_x.harmonic_terms.at(0).exponent << '\n';
+    // std::cout << "exp" << series_x.harmonic_terms.at(0).exponent << '\n';
     std::pair<T, std::vector<T>> precalc_vals_operator = eq.getODParamMultipliers(series_x.harmonic_terms.at(0), 0, 
                                                                                   series, parameters_keys, domain);
     std::cout << "Precalc_vals operator: const " << std::get<0>(precalc_vals_operator);
@@ -123,32 +122,62 @@ void runIntegrateTest() // Testing Integrate class & its functionality, not the 
     gallite::array::Array<G> grid = gallite::array::linspace<G>(0, 10, 32);
     gallite::prod::Domain1D<G> domain(grid, 3);
 
-    gallite::array::Array<G> freqs = gallite::fourier::fftfreq<G>(grid.size(), grid.at(1) - grid.at(0));
+    int n_freq = 30;
+    gallite::array::Array<G> freqs_init = gallite::fourier::fftfreq<G>(grid.size(), grid.at(1) - grid.at(0));
+    // gallite::array::Array<G> freqs(0);
+    // freqs.append(freqs_init.get_slice(std::tuple(0, n_freq/2, 1)));
+    // freqs.append(freqs_init.get_slice(std::tuple(freqs_init.size() - n_freq/2, freqs_init.size(), -1)));
+
     std::map<char, gallite::fourier::CorrectedFourierSeries<T, G>> series;
-    gallite::fourier::CorrectedFourierSeries<T, G> series_x('x', 2, domain, freqs.vals);
+    // gallite::fourier::CorrectedFourierSeries<T, G> series_x('x', 2, domain, freqs.vals);
 
     std::vector<gallite::operators::BoundaryCond<G, T>> bconds = getMockBC<T, G>();
-    ParamInitializer<T, G> parameters(domain.size() + 3 + domain.size() - 2, domain, bconds);
-    gallite::array::Array<T> param_val = parameters.getParams();
+    // ParamInitializer<T, G> parameters(n_freq + 3 + domain.size() - 2, domain, bconds, n_freq);
+    // gallite::array::Array<T> param_val = parameters.getParams();
 
-    PARAMREF(T) ref(param_val.begin(), param_val.end());
-    series_x.setCoeffRef(ref);
+    // PARAMREF(T) ref(param_val.begin(), param_val.end());
+    // std::cout << "Freqs: " << freqs.size() << " domain: " << grid.size() << " params " << param_val.size() << '\n';
+    // std::cout << "param ref: " << ref.size() << '\n';
+    // series_x.setCoeffRef(ref);
 
-    domain.setFreqs(freqs);
-    series.emplace('x', series_x);
-    Equation<T, G> eq = getMockEq<T, G>(domain, &series);
+    domain.setFreqs(freqs_init);
+    // series.emplace('x', series_x);
+    Equation<T, G> eq = getMockEq<T, G>(domain);
     std::vector<Equation<T, G>> system{eq};
 
     std::cout << "Before running test: domain size is " << domain.grid.size() << '\n';
 
     std::vector<char> vars{'x'}; std::vector<int> orders{2};
-    Integrate<T, G> integrator(system, domain, vars, orders, bconds);
+    Integrate<T, G> integrator(system, domain, vars, orders, bconds, n_freq);
     gallite::array::Array<T> params = integrator.getParams();
-    std::cout << "integrator params before: " << params << '\n';
+    std::cout << "integrator params before: " << params.at(0) << ' ' << params.at(1) << '\n';
 
-    params = integrator.solve();
-    std::cout << "integrator params after: " << params << '\n';
+    std::vector<std::function<T(gallite::array::Array<T>)>> eval_funcs = integrator.discrepancies;
+    std::cout << "trying to call discr function:\n";
+    std::cout << eval_funcs.at(0)(params) << '\n';
 
+    std::vector<std::vector<std::function<T(gallite::array::Array<T>)>>> jac_eval_funcs = integrator.discrepancies_jac;
+    std::cout << "trying to call discr  function:\n";
+    std::cout << jac_eval_funcs.at(0).at(0)(params) << '\n';
+
+
+    integrator.solve(50); // 1E-4,  
+    series = integrator.getSeries();
+
+    // params = integrator.getParams();
+    // std::cout << "integrator params after: " << params.at(0) << ' ' << params.at(1) << '\n';
+
+
+    std::cout << "value at left: " << domain.left() << ' ' << series.at('x')(domain.left()) << '\n';
+    std::cout << (series.at('x')(domain.grid.at(1)) - series.at('x')(domain.grid.at(0)))/(domain.grid.at(1) - domain.grid.at(0)) << '\n';
+    std::cout << "value at right: " << domain.right() << ' ' << series.at('x')(domain.right()) << '\n';
+    std::cout << "Inside the domain: \n";
+    
+    for (auto const& point : domain.grid)
+        std::cout << point << ' ' << series.at('x')(point) << " | ";
+    std::cout << '\n';
+    // std::cout << "value at right: " << domain.grid.at(5) << ' ' << series.at('x')(domain.right()) << '\n';            
+    // Validate discr & grad discr calculation functions.
 }
 
 int main()
@@ -156,7 +185,7 @@ int main()
     // runTermTest<complexf, float>();
     // runParamInitTest<complexf, float>();
     // runEquationTest<complexf, float>();
-    runIntegrateTest<complexf, float>();
+    runIntegrateTest<complexd, double>();
 
     return 0;
 }

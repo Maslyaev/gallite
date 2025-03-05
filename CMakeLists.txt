@@ -86,6 +86,9 @@ set_target_properties(${PROJECT_NAME} PROPERTIES PUBLIC_HEADER "${public_headers
 # Get the pkg-config
 find_package(PkgConfig REQUIRED)
 
+# Get the OpenMP
+find_package(OpenMP REQUIRED)
+
 # include(CTest)
 # enable_testing()
 
@@ -99,7 +102,8 @@ find_package(PythonLibs 3.10 COMPONENTS Development REQUIRED) # NumPy
 include_directories(${Python3_INCLUDE_DIRS}
                     ${Python3_NumPy_INCLUDE_DIRS})
 
-target_link_libraries(${PROJECT_NAME} python3.10) # numpy 
+target_link_libraries(${PROJECT_NAME} python3.10 OpenMP::OpenMP_CXX) # numpy 
+# target_link_libraries(${PROJECT_NAME} PRIVATE OpenMP::OpenMP_CXX)
 
 option(BUILD_TESTS "Build tests" ON)
 option(BUILD_COVERAGE "Generate code coverage report" OFF)

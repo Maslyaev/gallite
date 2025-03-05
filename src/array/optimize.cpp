@@ -82,9 +82,12 @@ array::Array<T> recalcValues(array::Array<T> prev_vals, array::Array<T> params,
         throw std::out_of_range("Length of passed discrepancies vals and their evaluation functions \
                                  do not match.");
 
-    for (int comp_idx = 0; comp_idx < prev_vals.size(); comp_idx++)
-    {
-        prev_vals.at(comp_idx) = discrep_func[comp_idx](params);
+    int p_size = prev_vals.size();
+    int comp_idx;
+    #pragma omp parallel for shared(prev_vals, discrep_func, params, p_size) private(comp_idx)    
+    for (comp_idx = 0; comp_idx < p_size; comp_idx++)
+    {  
+        prev_vals.at(comp_idx) = discrep_func.at(comp_idx)(params);
     }
     return prev_vals;
 }
@@ -103,9 +106,14 @@ array::Array<T> recalcJacobian(array::Array<T> prev_vals, array::Array<T> params
                                                {return prev + next.size();}))
         throw std::out_of_range("Size of previously calculated jacobian and the passed eval functions mismathc.");
 
-    for (int var_idx = 0; var_idx < jacob_func.size(); var_idx++)
+    // std::cout << "In recalcJacobian.\n";
+
+    int discr_idx;
+    int j_size = jacob_func.size();
+    for (int var_idx = 0; var_idx < j_size; var_idx++)
     {
-        for (int discr_idx = 0; discr_idx < jacob_func.size(); discr_idx++)
+        #pragma omp parallel for shared(prev_vals, var_idx, jacob_func, params, j_size) private(discr_idx)
+        for (discr_idx = 0; discr_idx < j_size; discr_idx++)
         {
             prev_vals.at({discr_idx, var_idx}) = jacob_func.at(discr_idx).at(var_idx)(params);
         }
@@ -115,9 +123,9 @@ array::Array<T> recalcJacobian(array::Array<T> prev_vals, array::Array<T> params
 
 template <typename T, typename G>
 array::Array<T> newton_opt(std::vector<std::function<T(array::Array<T>)>> func,
-                           std::vector<std::vector<std::function<T(array::Array<T>)>>> deriv, // Deriv shall be introduced as the vectorial
-                           array::Array<T> position, // InitPosGenerator<T> initial_pos int order, int root_ord,
-                           G eps, int epochs_max)  // 10^(-5) , int arg_dim = 1
+                           std::vector<std::vector<std::function<T(array::Array<T>)>>> deriv, // Deriv shall be introduced as the vector
+                           array::Array<T> position,
+                           G eps, int epochs_max)
 {
     if (deriv.size() != deriv.at(0).size())
         throw std::runtime_error("Jacobian for implemented method has to be a square matrix.");
@@ -125,16 +133,21 @@ array::Array<T> newton_opt(std::vector<std::function<T(array::Array<T>)>> func,
     array::Array<T> discrepancies(func.size());
     array::Array<T> jacobian({deriv.size(), deriv.size()});
 
+    std::cout << " Running solution.\n"; 
+
+    discrepancies = recalcValues(discrepancies, position, func);
+
     for (int epoch_idx = 0; epoch_idx < epochs_max; epoch_idx++)
     {
-        discrepancies = recalcValues(discrepancies, position, func);
+        std::cout << " Epoch " << epoch_idx << '\n';
         jacobian = recalcJacobian(jacobian, position, deriv);
 
         array::Array<T> param_increment = linalg::solve(jacobian, -discrepancies);
         position += param_increment;
 
-        if (std::all_of(param_increment.begin(), param_increment.end(), 
-            [eps](T p){return std::abs(p) < std::abs(eps);}))
+        discrepancies = recalcValues(discrepancies, position, func);
+        if (std::all_of(discrepancies.begin(), discrepancies.end(), 
+                        [eps](T p){return std::abs(p) < std::abs(eps);}))
         {
             break;
         }

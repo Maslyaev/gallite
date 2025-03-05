@@ -69,14 +69,13 @@ std::function<T(G)> constructEvalFunc(std::vector<std::function<T(G)>> intrinsic
 {
     return std::function<T(G)> ([intrinsic_coeffs, exponential, power](G arg)
                        {
-                        //    std::cout << " intrinsic_coeffs size in EvalFuncConstr " << intrinsic_coeffs.size() << '\n';                        
-                           std::function<T(T, std::function<T(G)>)> 
-                           accfunc = std::function<T(T, std::function<T(G)>)>([arg](T accval, std::function<T(G)> next_func)
-                                                                              {return accval * next_func(arg);});
-                           T coeff_val = std::accumulate(intrinsic_coeffs.begin(), intrinsic_coeffs.end(), T(1.), accfunc);
-                        //    std::cout << " coeff_val " << coeff_val << '\n';
-                           return coeff_val * std::exp(exponential * static_cast<T>(arg)) *
-                                  static_cast<T>(std::pow(arg, power));
+                            std::function<T(T, std::function<T(G)>)> 
+                            accfunc = std::function<T(T, std::function<T(G)>)>([arg](T accval, std::function<T(G)> next_func)
+                                                                               {return accval * next_func(arg);});
+
+                            T coeff_val = std::accumulate(intrinsic_coeffs.begin(), intrinsic_coeffs.end(), T(1.), accfunc);
+                            return coeff_val * std::exp(exponential * static_cast<T>(arg)) *
+                                   static_cast<T>(std::pow(arg, power));
                        });
 }
 
@@ -202,7 +201,7 @@ CorrectedFourierSeries<T, G>::CorrectedFourierSeries(){}
 
 template <typename T, typename G>
 CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::Domain1D<G> domain,
-                                                     int fourier_trunk_num, //  = 0
+                                                     int fourier_trunk_num, bool include_heaviside,
                                                      std::vector<basisfunc::Monomial<T, G>> polynomial_comp,
                                                      std::vector<basisfunc::Monomial<T, G>> heaviside_comp
                                                      )
@@ -215,16 +214,18 @@ CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::
             harmonic_terms.push_back(basisfunc::Harmonic<T, G>( G(idx) / domain.right() )); // TODO: implement templated domain
         }
 
-        setPolynomialComps(order, domain, polynomial_comp, heaviside_comp);
+        setPolynomialComps(order, domain, include_heaviside, polynomial_comp, heaviside_comp);
 
-        // comp_num = {A_n.size(), a_n.size(), b_n.size()};
+        int heaviside_terms_num = 0;
+        if (include_heaviside)
+            heaviside_terms_num = domain.discontinuities().size();
         comp_num = {fourier_trunk_num, order + 1, domain.discontinuities().size()};
     }
 
 
 template <typename T, typename G>
 CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::Domain1D<G> domain,
-                                                     std::vector<G> freq,
+                                                     std::vector<G> freq, bool include_heaviside,
                                                      std::vector<basisfunc::Monomial<T, G>> polynomial_comp, // = {}
                                                      std::vector<basisfunc::Monomial<T, G>> heaviside_comp   // = {}
                                                     )
@@ -237,14 +238,18 @@ CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::
             harmonic_terms.push_back(basisfunc::Harmonic<T, G>(frequency));
         }
 
-        setPolynomialComps(order, domain, polynomial_comp, heaviside_comp);
+        setPolynomialComps(order, domain, include_heaviside, polynomial_comp, heaviside_comp);
+
+        int heaviside_terms_num = 0;
+        if (include_heaviside)
+            heaviside_terms_num = domain.discontinuities().size();
 
         comp_num = {freq.size(), order + 1, domain.discontinuities().size()};
     }
 
 template <typename T, typename G>
 CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::Domain1D<G> domain,
-                                                     array::Array<G> freq,
+                                                     array::Array<G> freq, bool include_heaviside,
                                                      std::vector<basisfunc::Monomial<T, G>> polynomial_comp, // = {}
                                                      std::vector<basisfunc::Monomial<T, G>> heaviside_comp   // = {}
                                                     )
@@ -257,15 +262,19 @@ CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::
             harmonic_terms.push_back(basisfunc::Harmonic<T, G>(frequency));
         }
 
-        setPolynomialComps(order, domain, polynomial_comp, heaviside_comp);
+        setPolynomialComps(order, domain, include_heaviside, polynomial_comp, heaviside_comp);
 
-        comp_num = {freq.size(), order + 1, domain.discontinuities().size()};
+        int heaviside_terms_num = 0;
+        if (include_heaviside)
+            heaviside_terms_num = domain.discontinuities().size();
+        comp_num = {freq.size(), order + 1, heaviside_terms_num};
     }
 
 
 template <typename T, typename G>
 CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::Domain1D<G> domain,
-                                                     std::vector<basisfunc::Harmonic<T, G>> harmonic_comp,
+                                                     std::vector<basisfunc::Harmonic<T, G>> harmonic_comp, 
+                                                     bool include_heaviside,
                                                      std::vector<basisfunc::Monomial<T, G>> polynomial_comp,
                                                      std::vector<basisfunc::Monomial<T, G>> heaviside_comp
                                                      )
@@ -273,18 +282,19 @@ CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::
     {
         // A_n.reserve(harmonic_comp.size());
         harmonic_terms.reserve(harmonic_comp.size());
-        for (auto const& harmonic : harmonic_comp)
-        {
-            harmonic_terms.push_back(harmonic);
-        }
+        for (auto const& elem : harmonic_comp)
+            harmonic_terms.push_back(elem);
 
-        setPolynomialComps(order, domain, polynomial_comp, heaviside_comp);
+        setPolynomialComps(order, domain, include_heaviside, polynomial_comp, heaviside_comp);
 
-        comp_num = {harmonic_comp.size(), order + 1, domain.discontinuities().size()};
+        int heaviside_terms_num = 0;
+        if (include_heaviside)
+            heaviside_terms_num = domain.discontinuities().size();
+        comp_num = {harmonic_comp.size(), order + 1, heaviside_terms_num};
     }
 
 template <typename T, typename G>
-void CorrectedFourierSeries<T, G>::setPolynomialComps(int order, prod::Domain1D<G> domain,
+void CorrectedFourierSeries<T, G>::setPolynomialComps(int order, prod::Domain1D<G> domain, bool include_heaviside,
                                                       std::vector<basisfunc::Monomial<T, G>> polynomial_comp,
                                                       std::vector<basisfunc::Monomial<T, G>> heaviside_comp
                                                       )
@@ -309,27 +319,31 @@ void CorrectedFourierSeries<T, G>::setPolynomialComps(int order, prod::Domain1D<
     
     array::Array<G> discontiunities = domain.discontinuities();
     // b_n.reserve(discontiunities.size());
-    heaviside_terms.reserve(discontiunities.size());
-
-    if (heaviside_comp.empty())
+    if (include_heaviside)
     {
-        for (int idx = 0; idx < discontiunities.size(); idx++)
+        heaviside_terms.reserve(domain.discontinuities().size());
+
+        if (heaviside_comp.empty())
         {
-            std::function<G(G)> on_arg = std::function<G(G)>([loc = discontiunities.at(idx)](G arg){return arg - loc;});
-            std::function<T(G)> 
-            heaviside_callable = std::function<T(G)>([order, loc = discontiunities.at(idx)](G arg)
-                                                     {return static_cast <T> (factorial_straight(order)) *
-                                                     static_cast <T>(basisfunc::heaviside<G>(arg - loc));});
+            for (int idx = 0; idx < domain.discontinuities().size(); idx++)
+            {
+                std::function<G(G)> on_arg = std::function<G(G)>([loc = domain.discontinuities().at(idx)]
+                                                                 (G arg){return arg - loc;});
+                std::function<T(G)> 
+                heaviside_callable = std::function<T(G)>([order, loc = domain.discontinuities().at(idx)](G arg)
+                                                        {return static_cast <T> (factorial_straight(order)) *
+                                                        static_cast <T>(basisfunc::heaviside<G>(arg - loc));});
 
-            heaviside_terms.push_back(basisfunc::Monomial<T, G>(idx + 1, heaviside_callable, on_arg));
+                heaviside_terms.push_back(basisfunc::Monomial<T, G>(this->order, heaviside_callable, on_arg));
+            }
+            heaviside_terms.shrink_to_fit();
         }
-        heaviside_terms.shrink_to_fit();
-    }
-    else
-    {
-        if (discontiunities.size() != discontiunities.size())
-            throw std::invalid_argument("Mismatching series length and a number of passed harmonics");
-        heaviside_terms = heaviside_comp;
+        else
+        {
+            if (domain.discontinuities().size() != heaviside_comp.size())
+                throw std::invalid_argument("Mismatching series length and a number of passed harmonics");
+            heaviside_terms = heaviside_comp;
+        }
     }
 }
 
@@ -378,7 +392,10 @@ template <typename T, typename G>
 void CorrectedFourierSeries<T, G>::setCoeffRef(PARAMREF(T)& parameters)
 {
     if (parameters.size() != this->getParamCount())
+    {
+        std::cout << parameters.size() << " vs " << this->getParamCount() << " expected.\n";
         throw std::runtime_error("Incorrect number of passed parameters.");
+    }
         
     size_t const A_n_size = std::get<0>(comp_num);
     size_t const a_n_size = std::get<1>(comp_num);
@@ -401,9 +418,8 @@ std::tuple<std::function<T(G)>, T, int> CorrectedFourierSeries<T, G>::getFactor(
         return getHeavisideFactor(index - A_n.size() - a_n.size(), diff_ord);
     else
     {
-        std::cout << "Index is " << index << " out of " << A_n.size() + a_n.size() + b_n.size() << '\n'; 
+        std::cout << "Index is " << index << " out of " << A_n.size() + a_n.size() + b_n.size() << '\n';
         throw std::out_of_range("Incorrect parameter index: out of length of param vector");
-
     }
 }
 
@@ -451,7 +467,7 @@ std::tuple<std::function<T(G)>, T, int> CorrectedFourierSeries<T, G>::getHeavisi
         {
             T deriv_power_factors = static_cast <T> (1.);
             for (int pow_idx = 0; pow_idx < diff_ord; pow_idx++)
-                deriv_power_factors *= (heaviside_terms[index].power - pow_idx);
+                deriv_power_factors *= (heaviside_terms[index].power - pow_idx); // Huh?
             return std::make_tuple([deriv_power_factors, coeff = heaviside_terms[index].intrinsic_coeff](G arg)
                                     {return deriv_power_factors * coeff(arg);},
                                     0, heaviside_terms[index].power - diff_ord);
@@ -473,35 +489,6 @@ T eval_term(std::vector<CorrectedFourierSeries<T, G>> terms,
     return val;
 }
 
-// template <typename T, typename G>
-// T term_deriv(std::vector<CorrectedFourierSeries<T, G>> terms, 
-//             //  std::tuple<PARAMREF(T), PARAMREF(T), PARAMREF(T)> params,
-//             PARAMREF(T) params,
-//              T arg, char var, int param_idx)
-// {
-//     // TODO: Optimize calls of exponential due to higher cost of exp(a)*exp(b), than exp(a+b)
-//     T val;
-//     if (terms.size() == 2)    // T val = static_cast <T> (1.);
-//     {
-//         T deriv_val = static_cast <T> (0.);
-//         for (int term_idx = 0; term_idx < terms.size(); term_idx++) // CorrectedFourierSeries<T>& term : terms
-//         {
-//             if (terms[term_idx].var != var)
-//                 continue; 
-//             terms.at(term_idx).setCoeffRef(params);
-//             T term_deriv = terms.at(term_idx).pderiv(arg, param_idx);
-//             for (int outer_idx = 0; outer_idx < terms.size(); outer_idx++)
-//             {
-//                 if (outer_idx == term_idx)
-//                     continue;
-                
-//                 term_deriv *= terms.at(term_idx)(arg);
-//             }
-//             deriv_val += term_deriv;
-//         }
-//         return deriv_val;
-//     }
-// }
 
 // Explicit instantiation
 

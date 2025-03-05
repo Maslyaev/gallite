@@ -41,8 +41,9 @@ namespace gallite::equation{
 #define PARAMARR(T) array::Array<T>
 #endif
 
+#ifndef PARAMREF
 #define PARAMREF(T) std::vector<std::reference_wrapper<T>>
-
+#endif
 
 template <typename RangeType>
 std::vector<RangeType> cartprod_by_elem(std::vector<RangeType> const &r1, RangeType const &r2);
@@ -83,7 +84,8 @@ class ParamInitializer
 
     public:
 
-    ParamInitializer(int param_count, const prod::Domain1D<G>& domain, const std::vector<operators::BoundaryCond<G, T>>& operators);
+    ParamInitializer(int param_count, const prod::Domain1D<G>& domain, 
+                     const std::vector<operators::BoundaryCond<G, T>>& operators, int n_freq = 0);
 
     PARAMARR(T)& getParams();
 
@@ -134,8 +136,9 @@ class Equation
     const_iterator begin() const {return terms.data();}
     const_iterator end() const {return terms.data() + terms.size();}
 
-    Equation(std::vector<Term<T, G>> terms, prod::Domain1D<G> domain, 
-             std::map<char, fourier::CorrectedFourierSeries<T, G>> *solution_series);
+    Equation(std::vector<Term<T, G>> terms, prod::Domain1D<G> domain);
+
+    void setSeries(std::map<char, fourier::CorrectedFourierSeries<T, G>> *solution_series);
 
     int getParamCount();
 
@@ -241,21 +244,25 @@ class Integrate
 
     std::vector<basisfunc::Harmonic<T, G>> harmonic_basis;
 
+
+    public:
+
     array::Array<T> disr_vals;
     std::vector<std::function<T(PARAMARR(T))>> discrepancies;
 
     array::Array<T> jacobian_vals;
     std::vector<std::vector<std::function<T(PARAMARR(T))>>> discrepancies_jac;
 
-    public:
 
     Integrate(std::vector<Equation<T, G>> equations, prod::Domain1D<G> domain, std::vector<char> variables, std::vector<int> orders,
-              std::vector<operators::BoundaryCond<G, T>> bconds); // , int n_freq = 0
+              std::vector<operators::BoundaryCond<G, T>> bconds, int n_freq = 0, bool include_heaviside = true); // , int n_freq = 0
 
     std::map<char, fourier::CorrectedFourierSeries<T, G>> solve(int epochs);
 
     void setDisrepancies(std::vector<operators::BoundaryCond<G, T>> bconds, 
-                         std::vector<Equation<T, G>> equations, std::vector<basisfunc::Harmonic<T, G>> basis);
+                         std::vector<Equation<T, G>> equations, 
+                         std::vector<basisfunc::Harmonic<T, G>> basis,
+                         bool include_heaviside = true);
 
     void newton_raphson_solve(double eps, int epochs_max = 1E5); // , int include_fourier = 1, int include_poly = 1, int include_discont = 1)
 
