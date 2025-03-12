@@ -7,6 +7,7 @@
 #include <math.h>
 
 #include "array/array.hpp"
+#include "core/discrepancies.hpp"
 
 namespace gallite::optimize{
 
@@ -28,26 +29,42 @@ struct LegendrePolyInitPos : InitPosGenerator<T>{
 
 
 template <typename T, typename G>
-T newton_opt(std::function<T(T)> func,
-             std::function<T(T)> deriv,
+T newton_opt(const std::function<T(T)>& func,
+             const std::function<T(T)>& deriv,
              T position, 
              G eps = static_cast <G> (1E-6), int epochs_max = 1E5);
 
 
-template <typename T>
-array::Array<T> recalcValues(array::Array<T> prev_vals, array::Array<T> params,
-                             std::vector<std::function<T(array::Array<T>)>> discrep_func);
+template <typename T, typename discrepancy_eval>
+array::Array<T> recalcValues(array::Array<T> prev_vals, const array::Array<T> params,
+                             const std::vector<discrepancy_eval>& discrep_func);
 
 
-template <typename T>
-array::Array<T> recalcJacobian(array::Array<T> prev_vals, array::Array<T> params,
-                               std::vector<std::vector<std::function<T(array::Array<T>)>>> jacob_func);
+template <typename T, typename discrepancy_jacob>
+array::Array<T> recalcJacobian(array::Array<T> prev_vals, const array::Array<T> params,
+                               const std::vector<std::vector<discrepancy_jacob>>& jacob_func);
 
 
-template <typename T, typename G>
-array::Array<T> newton_opt(std::vector<std::function<T(array::Array<T>)>> func,
-                           std::vector<std::vector<std::function<T(array::Array<T>)>>> deriv,
+template <typename T, typename G, typename discrepancy_eval, typename discrepancy_jacob>
+array::Array<T> newton_opt(const std::vector<discrepancy_eval>& func,
+                           const std::vector<std::vector<discrepancy_jacob>>& deriv,
                            array::Array<T> position,
                            G eps = static_cast <G> (1E-6), int epochs_max = 1E4);
+
+// template <typename T>
+// array::Array<T> recalcValues(array::Array<T> prev_vals, const array::Array<T> params,
+//                              const std::vector<discrepancies::EvalFunc<T>>& discrep_func);
+
+
+// template <typename T>
+// array::Array<T> recalcJacobian(array::Array<T> prev_vals, const array::Array<T> params,
+//                                const std::vector<std::vector<discrepancies::EvalJacob<T>>>& jacob_func);
+
+
+// template <typename T, typename G>
+// array::Array<T> newton_opt(const std::vector<discrepancies::EvalFunc<T>>& func,
+//                            const std::vector<std::vector<discrepancies::EvalJacob<T>>>& deriv,
+//                            array::Array<T> position,
+//                            G eps = static_cast <G> (1E-6), int epochs_max = 1E4);                           
 
 } // namespace gallite::optimize

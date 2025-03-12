@@ -21,6 +21,8 @@ namespace gallite::fourier{
 
 int factorial_straight(int n);
 
+unsigned int bitReverse(unsigned int x, int log2n);
+
 template <typename T, typename G>
 std::function<T(G)> constructEvalFunc(std::vector<std::function<T(G)>> intrinsic_coeffs,
                                       T exponential, int power);
@@ -34,8 +36,11 @@ array::Array<T> fft(array::Array<T> f);
 template <typename T>
 array::Array<T> ifft(array::Array<T> padded_arr, int original_comp_count = 0);
 
+template<class T>
+void performFFT_bitwise(const array::Array<T>& a, array::Array<T>& b, int log2n);
+
 template <typename T>
-array::Array<T> performFFT(array::Array<T> f, int n_freq, int s = 1);
+array::Array<T> performFFT_req(array::Array<T> f, int n_freq, int s = 1);
 
 template <typename T>
 array::Array<T> performIFFT(array::Array<T> f, int n_freq, int s = 1);

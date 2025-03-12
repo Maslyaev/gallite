@@ -17,6 +17,7 @@ set(BASIS_HDR
 set(CORE_HDR
     "core/operator.hpp"
     "core/equation.hpp"
+    "core/discrepancies.hpp"
     )
 
 set(ROOT_HDR

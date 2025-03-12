@@ -51,6 +51,55 @@ T getPI()
     return static_cast<T> (PI);
 }
 
+// bitReverse approach taken from www.sanfoundry.com/
+unsigned int bitReverse(unsigned int x, int log2n)
+{
+    int n = 0;
+    // int mask = 0x1;
+    for (int i = 0; i < log2n; i++)
+    {
+        n <<= 1;
+        n |= (x & 1);
+        x >>= 1;
+    }
+    return n;
+}
+
+template<class T>
+void performFFT_bitwise(const array::Array<T>& a, array::Array<T>& b, int log2n)
+{
+    // typedef typename iterator_traits<iter_t>::value_type T;
+    const T J(0, 1);
+    int n = 1 << log2n;
+    for (unsigned int i = 0; i < n; ++i)
+    {
+        b.at(bitReverse(i, log2n)) = a.at(i);
+    }
+
+    for (int s = 1; s <= log2n; ++s)
+    {
+        int m = 1 << s;
+        int m2 = m >> 1;
+
+        T w(1, 0);
+        T wm = exp(-J * (getPI<T>() / T(m2)));
+        for (int j = 0; j < m2; ++j)
+        {
+            #pragma omp parallel for
+            for (int k = j; k < n; k += m)
+            {
+                T t = w * b.at(k + m2);
+                T u = b.at(k);
+
+                b.at(k) = u + t;
+                b.at(k + m2) = u - t;
+            }
+
+            w *= wm;
+        }
+    }
+}
+
 // static DEFFUNC SCOMPLEXIDENTITY = [](std::complex<double> arg){return arg;};
 
 int factorial_straight(int n){ // Remove into some file for better code usability?
@@ -87,14 +136,15 @@ std::function<T(G)> constructEvalFunc(std::vector<std::function<T(G)>> intrinsic
 template <typename T>
 array::Array<T> fftfreq(int n, T d)
 {
+    // std::cout << "FFTFREQS: n = " << n << " d: "<< d << '\n';
     array::Array<T> components(n);
     d = d * static_cast <T> (n);
     if (n % 2 == 0)
     {
-        for (int i = 0; i < n/2 - 1; i++)
+        for (int i = 0; i <= n/2 - 1; i++)
             components.at(i) = static_cast<T> (i) / d;
 
-        for (int i = static_cast <int> (- n/2 - 1); i <= -1; i++)
+        for (int i = static_cast <int> (- n/2 ); i <= -1; i++)
             components.at(components.size() + i) = static_cast<T> (i) / d;
     }
     else
@@ -105,6 +155,9 @@ array::Array<T> fftfreq(int n, T d)
         for (int i = static_cast <int> (- (n - 1) / 2); i <= -1; i++)
             components.at(components.size() + i) = static_cast<T> (i) / d;
     }
+    // for (int i = 0; i < components.size();i++)
+    //     std::cout << i << ' ' << components.at(i) << " | "; std::cout << '\n';
+    
     return components;
 }
 
@@ -115,7 +168,9 @@ array::Array<T> fft(array::Array<T> f){
     int padded_size = std::pow(2, std::ceil(std::log2(f.size())));
     array::Array<T> padded_arr = f;
     padded_arr.append(array::zeros<T>(padded_size - f.size())); // std::vector<int>{padded_size - f.size()}
-    return performFFT(padded_arr, padded_arr.size());
+    array::Array<T> res = padded_arr;
+    performFFT_bitwise(padded_arr, res, std::log2(res.size()));
+    return res;
 }
 
 template <typename T>
@@ -127,7 +182,7 @@ array::Array<T> ifft(array::Array<T> padded_arr, int original_comp_count){ // = 
 }
 
 template <typename T>
-array::Array<T> performFFT(array::Array<T> f, int n_freq, int s){
+array::Array<T> performFFT_req(array::Array<T> f, int n_freq, int s){
     //simple fft implementation, TODO: improve by bitwise permutation addition, validate with some edge cases
     if(n_freq == 1)
     {
@@ -140,11 +195,20 @@ array::Array<T> performFFT(array::Array<T> f, int n_freq, int s){
         int n_freq_half = static_cast <int> (n_freq/2.);
         array::Array<T> res(n_freq);
 
-        array::Array<T> fftres = performFFT(f, n_freq_half, 2*s);
-        res.set_slice(std::make_tuple(0, n_freq_half, 1), fftres);
-        
-        fftres = performFFT(f.get_slice(std::make_tuple(s, f.size(), 1)), n_freq_half, 2*s);
-        res.set_slice(std::make_tuple(n_freq_half, n_freq, 1), fftres);
+        #pragma omp parallel sections
+        {
+            #pragma omp section
+            {
+                array::Array<T> fftresl = performFFT_req(f, n_freq_half, 2*s);
+                res.set_slice(std::make_tuple(0, n_freq_half, 1), fftresl);
+            }
+
+            #pragma omp section
+            {
+                array::Array<T> fftresr = performFFT_req(f.get_slice(std::make_tuple(s, f.size(), 1)), n_freq_half, 2*s);
+                res.set_slice(std::make_tuple(n_freq_half, n_freq, 1), fftresr);
+            }
+        }
 
         for (int k = 0; k < n_freq_half; k++)
         {
@@ -219,7 +283,8 @@ CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::
         int heaviside_terms_num = 0;
         if (include_heaviside)
             heaviside_terms_num = domain.discontinuities().size();
-        comp_num = {fourier_trunk_num, order + 1, domain.discontinuities().size()};
+
+        comp_num = {fourier_trunk_num, order + 1, heaviside_terms_num};
     }
 
 
@@ -244,7 +309,7 @@ CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::
         if (include_heaviside)
             heaviside_terms_num = domain.discontinuities().size();
 
-        comp_num = {freq.size(), order + 1, domain.discontinuities().size()};
+        comp_num = {freq.size(), order + 1, heaviside_terms_num};
     }
 
 template <typename T, typename G>
@@ -584,11 +649,20 @@ template array::Array<complexdd> ifft<complexdd>(array::Array<complexdd> padded_
 
 // Main Fast Fourier Transform
 
-template array::Array<complexf> performFFT<complexf>(array::Array<complexf> f, int n_freq, int s = 1);
+template array::Array<complexf> performFFT_req<complexf>(array::Array<complexf> f, int n_freq, int s = 1);
 
-template array::Array<complexd> performFFT<complexd>(array::Array<complexd> f, int n_freq, int s = 1);
+template array::Array<complexd> performFFT_req<complexd>(array::Array<complexd> f, int n_freq, int s = 1);
 
-template array::Array<complexdd> performFFT<complexdd>(array::Array<complexdd> f, int n_freq, int s = 1);
+template array::Array<complexdd> performFFT_req<complexdd>(array::Array<complexdd> f, int n_freq, int s = 1);
+
+// bitwise variation of Fast Fourier Transform
+
+template void performFFT_bitwise<complexf>(const array::Array<complexf>& a, array::Array<complexf>& b, int log2n);
+
+template void performFFT_bitwise<complexd>(const array::Array<complexd>& a, array::Array<complexd>& b, int log2n);
+
+template void performFFT_bitwise<complexdd>(const array::Array<complexdd>& a, array::Array<complexdd>& b, int log2n);
+
 
 // Object explicit declarations
 

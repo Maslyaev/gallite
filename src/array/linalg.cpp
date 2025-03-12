@@ -71,6 +71,7 @@ G norm(array::Array<T> A, int ord){
 
 template <typename T>
 std::tuple<array::Array<T>, array::Array<T>, array::Array<int>> lup(array::Array<T> A){
+    // Consider parallelizable versions of the LUP decomposition
     // int n = A.shape[0];
     int n = A.shape[0];
     std::vector<int> new_shape = {0};
@@ -80,7 +81,7 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<int>> lup(array::Array
     {
         P.at(idx) = idx;
     }
-    T err_tol = static_cast <T> (1E-7);    
+    T err_tol = static_cast <T> (1E-12);    
 
     auto err_tol_val = std::abs(err_tol);
     for (int idx_k = 0; idx_k < n; idx_k++)
@@ -91,8 +92,10 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<int>> lup(array::Array
         
         for (int idx_i = idx_k; idx_i < n; idx_i++)
         {
+            // std::cout << std::abs(A.at({idx_i, idx_k})) << " vs " << std::abs(p) << "in idx " << idx_k << '\n';
             if (std::abs(A.at({idx_i, idx_k})) > std::abs(p))
             {
+                // std::cout << "Greater!" << '\n';
                 p = std::abs(A.at({idx_i, idx_k}));
                 permute_k = idx_i;
             }
@@ -100,7 +103,7 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<int>> lup(array::Array
         
         if (std::abs(p) < err_tol_val)
         {
-            std::cout << "Singular matrix: p = " << p << "less than tolearble error.\n";
+            std::cout << "Singular matrix: p = " << p << " at " << idx_k << " less than tolearble error.\n";
             throw linalg_exception{"Singular matrix detected"};
         }
 
