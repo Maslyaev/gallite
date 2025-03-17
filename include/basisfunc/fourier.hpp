@@ -46,6 +46,9 @@ template <typename T>
 array::Array<T> performIFFT(array::Array<T> f, int n_freq, int s = 1);
 
 template <typename T, typename G>
+array::Array<T> fourierCoeffToIntegration(array::Array<T> fourier_coeffs, prod::Domain1D<G> domain);
+
+template <typename T, typename G>
 class CorrectedFourierSeries { // : basisfunc::BasisFunction
     public:
     int order;

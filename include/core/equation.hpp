@@ -37,6 +37,10 @@
 
 namespace gallite::equation{
 
+template <typename T>
+T getPI();
+
+
 #ifndef PARAMARR
 #define PARAMARR(T) array::Array<T>
 #endif
@@ -93,13 +97,13 @@ class ParamInitializer
 };
 
 template <typename T, typename G> 
-std::function<T(G)> getElementaryCallable(Term<T, G>& term);
+std::function<T(G)> getElementaryCallable(const Term<T, G>& term);
 
 template <typename T, typename G>
 class EquationIndepPart
 {
     array::Array<T> fourier_repr = PARAMARR(T)(0);
-    array::Array<G> fftfreq; 
+    array::Array<G> fftfreq = array::Array<G>(0); 
 
     std::vector<std::function<T(G)>> elementary_callables;
 
@@ -113,7 +117,7 @@ class EquationIndepPart
 
     T operator()(G arg) const;
 
-    T getFourier(int comp_idx, G freq) const;
+    T getFourier(int comp_idx, G freq, const prod::Domain1D<G>& domain) const;
 };
 
 template <typename T, typename G>

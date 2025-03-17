@@ -77,4 +77,7 @@ struct Domain1D{
 template <typename T, typename G>
 T integrate(const std::function<T(G)>& func, const Domain1D<G>& domain);
 
+template <typename T, typename G>
+T integrate_GQ(const std::function<T(G)>& func, const Domain1D<G>& domain);
+
 } // namespace gallite::basisfun

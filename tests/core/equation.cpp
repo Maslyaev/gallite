@@ -44,7 +44,6 @@ equation::Equation<T, G> getMockEq2() // std::map<char, gallite::fourier::Correc
 {
     std::function<T(T)> identity_func([](T arg){return arg;});
 
-
     std::vector<std::vector<char>> term_vars {{'x', 'x'}, {'x'}, {'x'}};
     std::vector<std::vector<int>> term_deriv_axes {{0, 1}, {2}, {0}};
     std::vector<std::vector<int>> pow {{1, 1}, {1}, {1}};
@@ -53,19 +52,41 @@ equation::Equation<T, G> getMockEq2() // std::map<char, gallite::fourier::Correc
                                                                    {identity_func}};
     std::vector<std::pair<T, std::function<T(G)>>>
         coeffs{std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})), 
-               std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})), 
-               std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);}))}; // std::sin(
-
-    // std::cout << "Sizes: " << term_vars.size() << ' ' <<  term_deriv_axes.size() << ' ' << coeffs.size() << '\n';
+               std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})),
+               std::make_pair(T(2.), std::function<T(G)>([](G arg){return T(1.);}))}; // sin
 
     std::vector<equation::Term<T, G>> terms;
     for (int term_idx = 0; term_idx < term_vars.size(); term_idx++)
     {
-        // std::cout << term_idx << ' ' << coeffs.at(term_idx).first << '\n';
         terms.push_back(equation::Term<T, G>(term_vars.at(term_idx), term_deriv_axes.at(term_idx), 
                                    pow.at(term_idx), funcs_on_factors.at(term_idx), coeffs.at(term_idx)));
     }
 
+    return equation::Equation<T, G>(terms);
+}
+
+template <typename T, typename G>
+equation::Equation<T, G> getMockEq3() // std::map<char, gallite::fourier::CorrectedFourierSeries<T, G>> *solution_series
+{
+    std::function<T(T)> identity_func([](T arg){return arg;});
+
+    std::vector<std::vector<char>> term_vars {{'x', 'x'}, {'x'}, {'x'}};
+    std::vector<std::vector<int>> term_deriv_axes {{0, 1}, {2}, {0}};
+    std::vector<std::vector<int>> pow {{1, 1}, {1}, {0}};
+    std::vector<std::vector<std::function<T(T)>>> funcs_on_factors{{identity_func, identity_func}, 
+                                                                   {identity_func},
+                                                                   {identity_func}};
+    std::vector<std::pair<T, std::function<T(G)>>>
+        coeffs{std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})), 
+               std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})),
+               std::make_pair(T(-1), std::function<T(G)>([](G arg){return T(1.);}))}; // sin
+
+    std::vector<equation::Term<T, G>> terms;
+    for (int term_idx = 0; term_idx < term_vars.size(); term_idx++)
+    {
+        terms.push_back(equation::Term<T, G>(term_vars.at(term_idx), term_deriv_axes.at(term_idx), 
+                                   pow.at(term_idx), funcs_on_factors.at(term_idx), coeffs.at(term_idx)));
+    }
 
     return equation::Equation<T, G>(terms);
 }
@@ -153,12 +174,15 @@ void runParamInitTest()
 // }
 
 template <typename T, typename G>
-void runIntegrateTest() // Testing Integrate class & its functionality, not the integration tests
+void runIntegrateSimpleODETest() // Testing Integrate class & its functionality, not the integration tests
 {
-    gallite::array::Array<G> grid = gallite::array::linspace<G>(-gallite::basisfunc::getPI<G>(), gallite::basisfunc::getPI<G>(), 128);
-    gallite::prod::Domain1D<G> domain(grid, 3);
+    int freq_count = 128;
+    gallite::array::Array<G> grid = gallite::array::linspace<G>(-gallite::basisfunc::getPI<G>(),
+                                                                gallite::basisfunc::getPI<G>(),
+                                                                freq_count);
+    gallite::prod::Domain1D<G> domain(grid, 2);
 
-    int n_freq = 126;
+    int n_freq = freq_count;
     G step = grid.at(1) - grid.at(0);
     std::cout << "Grid with step " << step << " between " << grid.at(1) << " and " << grid.at(0) << '\n';  
     gallite::array::Array<G> freqs_init = gallite::fourier::fftfreq<G>(grid.size(), step);
@@ -182,14 +206,72 @@ void runIntegrateTest() // Testing Integrate class & its functionality, not the 
     integrator.solve(15);
     series = integrator.getSeries();
 
+    T leftval(1.);
+    T rightval(-0.010);
+    T eps(0.005);
+
     std::cout << "value at left: " << domain.left() << ' ' << series.at('x')(domain.left()) << '\n';
     std::cout << (series.at('x')(domain.grid.at(1)) - series.at('x')(domain.grid.at(0)))/(domain.grid.at(1) - domain.grid.at(0)) << '\n';
     std::cout << "value at right: " << domain.right() << ' ' << series.at('x')(domain.right()) << '\n';
     std::cout << "Inside the domain: \n";
     
     for (auto const& point : domain.grid)
-        std::cout << point << ' ' << series.at('x')(point) << " | ";
+        std::cout << series.at('x')(point).real() << " | ";
     std::cout << '\n';
+    TEST_ASSERT(std::abs(series.at('x')(domain.left()) - leftval) < std::abs(eps));
+    TEST_ASSERT(std::abs(series.at('x')(domain.right()) - rightval) < std::abs(eps));
+    // std::cout << "value at right: " << domain.grid.at(5) << ' ' << series.at('x')(domain.right()) << '\n';            
+    // Validate discr & grad discr calculation functions.
+}
+
+
+template <typename T, typename G>
+void runIntegrateNonHomODETest() // Testing Integrate class & its functionality, not the integration tests
+{
+    int freq_count = 128;
+    gallite::array::Array<G> grid = gallite::array::linspace<G>(-gallite::basisfunc::getPI<G>(),
+                                                                gallite::basisfunc::getPI<G>(),
+                                                                freq_count);
+    gallite::prod::Domain1D<G> domain(grid, 2);
+
+    int n_freq = freq_count;
+    G step = grid.at(1) - grid.at(0);
+    std::cout << "Grid with step " << step << " between " << grid.at(1) << " and " << grid.at(0) << '\n';  
+    gallite::array::Array<G> freqs_init = gallite::fourier::fftfreq<G>(grid.size(), step);
+
+    std::map<char, gallite::fourier::CorrectedFourierSeries<T, G>> series;
+
+    std::vector<gallite::operators::BoundaryCond<G, T>> bconds = getMockBC<T, G>(static_cast<G>(-gallite::basisfunc::getPI<G>()));
+
+    domain.setFreqs(freqs_init);
+    std::cout << "Frequencies: \n";
+    for (int freq_idx = 0; freq_idx < domain.freqs.size(); freq_idx++)
+        std::cout << freq_idx << ' ' << domain.freqs.at(freq_idx) << " | "; std::cout << '\n';
+    equation::Equation<T, G> eq = getMockEq3<T, G>();
+    std::vector<equation::Equation<T, G>> system{eq};
+
+    std::cout << "Before running test: domain size is " << domain.grid.size() << '\n';
+
+    std::vector<char> vars{'x'}; std::vector<int> orders{2};
+    Integrate<T, G> integrator(system, domain, vars, orders, bconds, n_freq, false);
+
+    integrator.solve(15);
+    series = integrator.getSeries();
+
+    T leftval(1.);
+    T rightval(-0.010);
+    T eps(0.005);
+
+    std::cout << "value at left: " << domain.left() << ' ' << series.at('x')(domain.left()) << '\n';
+    std::cout << (series.at('x')(domain.grid.at(1)) - series.at('x')(domain.grid.at(0)))/(domain.grid.at(1) - domain.grid.at(0)) << '\n';
+    std::cout << "value at right: " << domain.right() << ' ' << series.at('x')(domain.right()) << '\n';
+    std::cout << "Inside the domain: \n";
+    
+    for (auto const& point : domain.grid)
+        std::cout << series.at('x')(point).real() << " | ";
+    std::cout << '\n';
+    // TEST_ASSERT(std::abs(series.at('x')(domain.left()) - leftval) < std::abs(eps));
+    // TEST_ASSERT(std::abs(series.at('x')(domain.right()) - rightval) < std::abs(eps));
     // std::cout << "value at right: " << domain.grid.at(5) << ' ' << series.at('x')(domain.right()) << '\n';            
     // Validate discr & grad discr calculation functions.
 }
@@ -199,7 +281,11 @@ int main()
     // runTermTest<complexf, float>();
     // runParamInitTest<complexf, float>();
     // runEquationTest<complexf, float>();
-    runIntegrateTest<complexd, double>();
+    // runIntegrateSimpleODETest<complexf, float>();
+    // runIntegrateSimpleODETest<complexd, double>();
+    // runIntegrateSimpleODETest<complexdd, long double>();
+
+    runIntegrateNonHomODETest<complexdd, long double>();
 
     return 0;
 }

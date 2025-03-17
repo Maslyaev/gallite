@@ -6,16 +6,12 @@
 #include "gallite.hpp"
 #include "tester.hpp"
 
-using namespace gallite::interface;
+using namespace gallite;
 
 
 template <typename T>
 void execute()
 {
-    Dummy zul("Dazdingo");
-    zul.push_back('!');
-    zul.print();
-    TEST_ASSERT(true);
     // std::cout << "Running test of array structures" << '\n';
     // Array<T> z_int_10 = zeros<T>(10);
     // Array<T> z_vector_10 = zeros<T>({10});

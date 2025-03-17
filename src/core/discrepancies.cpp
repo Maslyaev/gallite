@@ -228,8 +228,8 @@ OperatorDiscrepancy<T, G>::OperatorDiscrepancy(const basisfunc::Harmonic<T, G>& 
                                                const equation::Equation<T, G>& input_equation, const prod::Domain1D<G>& domain)
 {
     this->constructParamIdxs(input_equation);
-    
     this->parameters_keys = input_equation.getParametersKeys(); // std::vector<std::vector<std::pair<char, int>>> 
+    // std::cout << "boop!\n";    
     auto precalc = input_equation.getODParamMultipliers(basis_exp, harmonic_idx, series, 
                                                         this->parameters_keys, domain);
     this->precalculated_additive     = precalc.first;

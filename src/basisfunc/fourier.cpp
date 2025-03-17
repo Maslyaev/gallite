@@ -118,6 +118,7 @@ std::function<T(G)> constructEvalFunc(std::vector<std::function<T(G)>> intrinsic
 {
     return std::function<T(G)> ([intrinsic_coeffs, exponential, power](G arg)
                        {
+                            // std::cout << "intrinsic_coeffs.size() " << intrinsic_coeffs.size() << '\n';
                             std::function<T(T, std::function<T(G)>)> 
                             accfunc = std::function<T(T, std::function<T(G)>)>([arg](T accval, std::function<T(G)> next_func)
                                                                                {return accval * next_func(arg);});
@@ -257,6 +258,13 @@ array::Array<T> performIFFT(array::Array<T> f, int n_freq, int s){ //  = 1
         return res;
     }
 }
+
+template <typename T, typename G>
+array::Array<T> fourierCoeffToIntegration(array::Array<T> fourier_coeffs, prod::Domain1D<G> domain)
+{
+    return fourier_coeffs * static_cast<T> ((domain.right() - domain.left())/G(domain.size()));
+}
+
 
 // template class CorrectedFourierSeries<std::complex<double>, double>;
 
@@ -663,6 +671,31 @@ template void performFFT_bitwise<complexd>(const array::Array<complexd>& a, arra
 
 template void performFFT_bitwise<complexdd>(const array::Array<complexdd>& a, array::Array<complexdd>& b, int log2n);
 
+// fourierCoeffToIntegration
+
+// template <typename T, typename G>
+// array::Array<T> fourierCoeffToIntegration(array::Array<T> fourier_coeffs, prod::Domain1D<G> domain)
+// {
+//     return fourier_coeffs * static_cast<T> ((domain.right() - domain.left())/domain.size());
+// }
+
+template array::Array<complexf> fourierCoeffToIntegration<complexf, float>(array::Array<complexf> fourier_coeffs,
+                                                                           prod::Domain1D<float> domain);
+
+template array::Array<complexf> fourierCoeffToIntegration<complexf, complexf>(array::Array<complexf> fourier_coeffs,
+                                                                              prod::Domain1D<complexf> domain);
+
+template array::Array<complexd> fourierCoeffToIntegration<complexd, double>(array::Array<complexd> fourier_coeffs,
+                                                                            prod::Domain1D<double> domain);
+
+template array::Array<complexd> fourierCoeffToIntegration<complexd, complexd>(array::Array<complexd> fourier_coeffs,
+                                                                              prod::Domain1D<complexd> domain);
+
+template array::Array<complexdd> fourierCoeffToIntegration<complexdd, long double>(array::Array<complexdd> fourier_coeffs,
+                                                                                   prod::Domain1D<long double> domain);
+
+template array::Array<complexdd> fourierCoeffToIntegration<complexdd, complexdd>(array::Array<complexdd> fourier_coeffs,
+                                                                                 prod::Domain1D<complexdd> domain);
 
 // Object explicit declarations
 

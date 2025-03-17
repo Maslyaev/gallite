@@ -96,6 +96,8 @@ Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>> equations, prod
     // SETTING DISCREPANCIES & THEIR CONTAINMENT ARRAYS
     // SETTING DISCREPANCIES JACOBIAN & THEIR CONTAINMENT ARRAYS
 
+    std::cout << "setting discrepancies:\n";
+
     setDisrepancies(bconds, equations, harmonic_basis, include_heaviside);
 }
 
@@ -103,7 +105,7 @@ template <typename T, typename G>
 std::map<char, fourier::CorrectedFourierSeries<T, G>> Integrate<T, G>::solve(int epochs)
 {
     // In the further reworks after tests: merge logic with constructor's one and split into multiple methods.
-    newton_raphson_solve(double(1E-9), epochs); // Run multiple solutions with different initializer params, 
+    newton_raphson_solve(double(1E-12), epochs); // Run multiple solutions with different initializer params, 
                                     // if the max number of factors in terms not "1"
     return series;
 }

@@ -45,6 +45,14 @@
 
 namespace gallite::equation{
 
+constexpr long double PI = 3.14159265358979323846;
+
+template <typename T>
+T getPI()
+{
+    return static_cast<T> (PI);
+}
+
 #ifndef DEFFUNC
 #define PARAMREF(T) std::vector<std::reference_wrapper<T>>
 #endif
@@ -109,7 +117,10 @@ ParamInitializer<T, G>::ParamInitializer(int param_count, const prod::Domain1D<G
     {
         if (dirichlet_bc.size() == 1)
         {    
-            array::Array<T> fparams = fourier::fft<T>(array::full_like<T, G>(domain.grid, dirichlet_bc.at(0).value))/T(dsize);
+            array::Array<T> 
+                fparams = fourier::fourierCoeffToIntegration(fourier::fft<T>(array::full_like<T, G>(domain.grid, 
+                                                                                                    dirichlet_bc.at(0).value)),
+                                                             domain);
             
             parameters.append(fparams.get_slice(std::make_tuple(0, int(n_freq/2), 1)));
 
@@ -125,7 +136,7 @@ ParamInitializer<T, G>::ParamInitializer(int param_count, const prod::Domain1D<G
             {
                 *it = (T(1.) - *it) * dirichlet_bc.at(0).value + *it * dirichlet_bc.at(1).value;
             }
-            array::Array<T> fparams = fourier::fft(interp_vals)/T(dsize);
+            array::Array<T> fparams = fourier::fourierCoeffToIntegration(fourier::fft(interp_vals), domain);
             
             parameters.append(fparams.get_slice(std::make_tuple(0, int(n_freq/2), 1)));
             
@@ -143,7 +154,10 @@ ParamInitializer<T, G>::ParamInitializer(int param_count, const prod::Domain1D<G
     {
         if (dirichlet_bc.size() == 1)
         {
-            array::Array<T> fparams = fourier::fft<T>(array::full_like<T, G>(domain.grid, dirichlet_bc.at(0).value))/T(dsize);
+            array::Array<T>
+                fparams = fourier::fourierCoeffToIntegration(fourier::fft<T>(array::full_like<T, G>(domain.grid, 
+                                                                                                    dirichlet_bc.at(0).value)),
+                                                                             domain);
             
             parameters.append(fparams.get_slice(std::make_tuple(0, int(n_freq/2), 1)));
 
@@ -188,14 +202,20 @@ Equation<T, G>::Equation(std::vector<Term<T, G>> terms)
 
     for (Term<T, G> const& term : terms)
     {
+        std::cout << "For term " << int(term.no_derivs) << ' ' << params_occurence.size() << '\n';
+        if (term.no_derivs)
+        {
+            indep_func_terms.push_back(term);
+            continue;
+        }
+
         std::pair<std::vector<char>, std::vector<int>> term_vec = term.getFactorKeys();
 
         std::sort(term_vec.first.begin(), term_vec.first.end(),
                     [](unsigned char c1, unsigned char c2){ return std::tolower(c1) < std::tolower(c2);});            
         if (std::find(params_occurence.begin(), params_occurence.end(), term_vec.first) == params_occurence.end())
             params_occurence.push_back(term_vec.first);
-        if (term.no_derivs)
-            indep_func_terms.push_back(term);
+
     }
     params_occurence.shrink_to_fit();
     indep_func_terms.shrink_to_fit();
@@ -208,7 +228,10 @@ void Equation<T, G>::setSeries(std::map<char, fourier::CorrectedFourierSeries<T,
                                int n_freq, const prod::Domain1D<G>& domain)
 {
     this->solution_series = solution_series;
-    indep_part = EquationIndepPart<T, G>(indep_func_terms, domain, n_freq);    
+    std::cout << "setting EquationIndepPart" << '\n';
+    indep_part = EquationIndepPart<T, G>(indep_func_terms, domain, n_freq);
+    
+    std::cout << "indep part set" << '\n';
 }
 
 template <typename T, typename G>
@@ -233,11 +256,10 @@ std::vector<std::vector<std::pair<char, int>>> Equation<T, G>::getParametersKeys
         std::vector<std::vector<std::pair<char, int>>> param_keys;
         for (char var : vec)
         {
-            std::vector<std::pair<char, int>> var_param_keys;
+            std::vector<std::pair<char, int>> var_param_keys;         
             for (int idx_coef = 0; idx_coef < (*solution_series).at(var).getParamCount(); idx_coef++)
             {
                 std::pair<char, int> pair = std::make_pair(var, idx_coef);
-
                 var_param_keys.push_back(pair);
             }
             param_keys.push_back(var_param_keys);
@@ -258,9 +280,11 @@ std::pair<T, std::vector<T>>
 {
     std::vector<T> multipliers(keys.size(), static_cast <T> (0.));
 
-    T additive_val = indep_part.getFourier(exp_idx, basis_exp.freq);
+    T additive_val = indep_part.getFourier(exp_idx, basis_exp.freq, domain);
+
+    // std::cout << "AddVal for basis exp " << exp_idx << ' ' << additive_val << '\n';
     
-    for (Term<T, G> const& term : terms)
+    for (Term<T, G> const& term : terms) // Rework logic, reduce number of operators by shifting from sum of integrals to an integral of sum
     {
         if (term.no_derivs)
             continue;
@@ -284,7 +308,10 @@ std::pair<T, std::vector<T>>
         for (auto const& term_repr_for_parsing : mentioned_terms)
         {
             std::vector<std::function<T(G)>> intrinsic_coeffs; //  = {}
-            intrinsic_coeffs.reserve(term_repr_for_parsing.size());
+            intrinsic_coeffs.reserve(term_repr_for_parsing.size() + 1);
+            intrinsic_coeffs.push_back(std::function<T(G)>([ccp = term.coeff_const_part,
+                                                            cep = term.coeff_eval_part](G arg)
+                                                           {return ccp * cep(arg);}));
             T exponential = basis_exp.exponent;
             int power = 0;
 
@@ -296,12 +323,11 @@ std::pair<T, std::vector<T>>
                 intrinsic_coeffs.push_back(std::get<0>(factor_eval_parts));
                 exponential += std::get<1>(factor_eval_parts);
                 power += std::get<2>(factor_eval_parts);
-        
             }
-            std::function<T(G)> eval_fun = fourier::constructEvalFunc<T, G>(intrinsic_coeffs, exponential, power);   
+            std::function<T(G)> eval_fun = fourier::constructEvalFunc<T, G>(intrinsic_coeffs, exponential, power);
 
             int multiplier_idx = std::find(keys.begin(), keys.end(), term_repr_for_parsing) - keys.begin();          
-            multipliers[multiplier_idx] += prod::integrate<T, G>(eval_fun, domain);               
+            multipliers[multiplier_idx] += prod::integrate_GQ<T, G>(eval_fun, domain);
         }
     }
     return std::make_pair(additive_val, multipliers);
@@ -316,7 +342,7 @@ std::pair<T, std::vector<T>>
 {
     // This method differs from the getODParamMultipliers only by the lack on Fourier domain integration
     std::vector<T> multipliers(keys.size(), static_cast <T> (0.));
-    T additive_val = indep_part.getCallable()(right);
+    T additive_val = indep_part.getCallable()(right) - indep_part.getCallable()(left);
 
     for (Term<T, G> const& term : terms)
     {
@@ -367,7 +393,7 @@ std::pair<T, std::vector<T>>
 }
 
 template <typename T, typename G> 
-std::function<T(G)> getElementaryCallable(Term<T, G>& term)
+std::function<T(G)> getElementaryCallable(const Term<T, G>& term)
 {
     return std::function<T(G)>([const_part = term.coeff_const_part, func_part = term.coeff_eval_part](G arg)
                                {return const_part * T(func_part(arg));});
@@ -383,23 +409,38 @@ EquationIndepPart<T, G>::EquationIndepPart(std::vector<Term<T, G>> terms, const 
         n_freq = domain.size();
 
     elementary_callables.reserve(terms.size());
-    std::transform(terms.begin(), terms.end(), elementary_callables.begin(), getElementaryCallable<T, G>); 
-                //    std::function<std::function<T(G)>(Term<T, G>)>([](Term<T, G>& term)
-                //                                                   {;})); // [=]
+    std::cout << "EquationIndepPart consists of " << terms.size() << "-terms\n";
+    for (auto const& term : terms)
+        elementary_callables.push_back(getElementaryCallable<T, G>(term));
 
     int dsize = domain.grid.size();
     array::Array<G> values = domain.grid;
 
     array::Array<T> tempvals;
-    tempvals = array::apply(values, this->getCallable()); // create array as arg for fourier_repr
-    tempvals = fourier::fft(tempvals);
+    tempvals = array::apply(values, this->getCallable());
+
+    std::cout << "values of non-homogenity: ";
+    for (auto const& val : tempvals)
+        std::cout << val; std::cout << '\n';
+
+    array::Array<G> fftfreq_full = domain.freqs;
+    tempvals = fourier::fourierCoeffToIntegration(fourier::fft(tempvals), domain);
+
+    std::cout << "FFT of non-homogenity: ";
+    for (auto const& val : tempvals)
+        std::cout << val; std::cout << '\n';
+
+    std::cout << "Nonhonogeneous part initial sizes: " <<  tempvals.size() << ' ' << fftfreq_full.size() << '\n';    
 
     fourier_repr.append(tempvals.get_slice(std::make_tuple(0, int(n_freq/2), 1)));
+    fftfreq.append(fftfreq_full.get_slice(std::make_tuple(0, int(n_freq/2), 1)));    
     fourier_repr.append(tempvals.get_slice(std::make_tuple(dsize - int(n_freq/2), dsize, -1)));
+    fftfreq.append(fftfreq_full.get_slice(std::make_tuple(dsize - int(n_freq/2), dsize, -1)));
+    std::cout << "Nonhonogeneous part: " <<  fftfreq.size() << ' ' << fourier_repr.size() << '\n';
 }
 
 template <typename T, typename G>
-std::function<T(G)> EquationIndepPart<T, G>::getCallable() const
+std::function<T(G)> EquationIndepPart<T, G>::getCallable() const // FIX! 
 {
     if (this->elementary_callables.size() > 0)
         return std::function<T(G)>([this](G arg)
@@ -420,11 +461,20 @@ T EquationIndepPart<T, G>::operator()(G arg) const
 }
 
 template <typename T, typename G>
-T EquationIndepPart<T, G>::getFourier(int comp_idx, G freq) const
+T EquationIndepPart<T, G>::getFourier(int comp_idx, G freq, const prod::Domain1D<G>& domain) const
 {
-    // if (this->fftfreq.at(comp_idx) != freq)
-// 
-        // throw std::runtime_error(" Frequecies of decomposition does not match Fourier basis freq");
+    if (this->fftfreq.at(comp_idx) != freq)
+    {
+        std::cout << this->fftfreq.at(comp_idx) << " vs " << freq << '\n';
+        throw std::runtime_error(" Frequecies of decomposition does not match Fourier basis freq");
+    }
+    
+    // std::function<T(G)> eval_func = std::function<T(G)>([freq = freq, func = this->getCallable()](G arg)
+    //                                                     {return std::exp(T(0., 1.) * T(2.) * T(freq) * getPI<T>() * arg) *
+    //                                                      func(arg);}); 
+    // T res = prod::integrate_GQ(eval_func, domain);
+    // std::cout << "Comparison between integration and FFT: " << res << ' ' <<  fourier_repr.at(comp_idx) << '\n';  
+
     return fourier_repr.at(comp_idx);
 }
 
@@ -438,6 +488,7 @@ Term<T, G>::Term(std::vector<char> vars, std::vector<int> deriv_keys, std::vecto
     coeff_eval_part = coeff.second;
 
     no_derivs = std::all_of(pow.begin(), pow.end(), std::bind(std::equal_to<>(), std::placeholders::_1, 0));
+    std::cout << "no_derivs: " << no_derivs << '\n';
 }
 
 template <typename T, typename G>
@@ -459,8 +510,6 @@ std::pair<std::vector<char>, std::vector<int>> Term<T, G>::getFactorKeys() const
 }
 
 
-
-
 // Explicit instantiation
 
 template std::vector<std::vector<std::pair<char, int>>>
@@ -471,6 +520,20 @@ template std::vector<std::vector<std::pair<char, int>>>
     cartesian_product<std::vector<std::pair<char, int>>>(std::vector<std::vector<std::pair<char, int>>> const &args);
 
 // TODO: Implement other templates of cartesian product, if needed
+
+// getPI
+
+template float getPI();
+
+template double getPI();
+
+template long double getPI();
+
+template complexf getPI();
+
+template complexd getPI();
+
+template complexdd getPI();
 
 // Terms
 
@@ -531,19 +594,19 @@ template class Equation<complexdd, complexdd>;
 
 // getElementaryCallable
 
-template std::function<complexf(float)> getElementaryCallable<complexf, float>(Term<complexf, float>& term);
+template std::function<complexf(float)> getElementaryCallable<complexf, float>(const Term<complexf, float>& term);
 
-template std::function<complexf(complexf)> getElementaryCallable<complexf, complexf>(Term<complexf, complexf>& term);
+template std::function<complexf(complexf)> getElementaryCallable<complexf, complexf>(const Term<complexf, complexf>& term);
 
-template std::function<complexd(double)> getElementaryCallable<complexd, double>(Term<complexd, double>& term);
+template std::function<complexd(double)> getElementaryCallable<complexd, double>(const Term<complexd, double>& term);
 
-template std::function<complexd(complexd)> getElementaryCallable<complexd, complexd>(Term<complexd, complexd>& term);
+template std::function<complexd(complexd)> getElementaryCallable<complexd, complexd>(const Term<complexd, complexd>& term);
 
 template std::function<complexdd(long double)> 
-    getElementaryCallable<complexdd, long double>(Term<complexdd, long double>& term);
+    getElementaryCallable<complexdd, long double>(const Term<complexdd, long double>& term);
 
 template std::function<complexdd(complexdd)> 
-    getElementaryCallable<complexdd, complexdd>(Term<complexdd, complexdd>& term);
+    getElementaryCallable<complexdd, complexdd>(const Term<complexdd, complexdd>& term);
 
 
 // Integrate

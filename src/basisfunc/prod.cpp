@@ -257,8 +257,8 @@ T integrate(const std::function<T(G)>& func, const Domain1D<G>& domain)
     int gs = domain.grid.size();
     array::Array<T> temp_val(gs-1);
     #pragma omp parallel for shared(domain, func, step, temp_val, gs) private(subdomain_idx)
-    for (int subdomain_idx = 1; subdomain_idx < gs; subdomain_idx++)
-        temp_val.at(subdomain_idx-1) = (func(domain.grid.at(subdomain_idx)) + func(domain.grid.at(subdomain_idx-1))) * step;
+    for (int subdomain_idx = 0; subdomain_idx < gs - 1; subdomain_idx++)
+        temp_val.at(subdomain_idx) = (func(domain.grid.at(subdomain_idx+1)) + func(domain.grid.at(subdomain_idx))) * step;
     
     T integral_value = static_cast<T>(0.5) * temp_val.sum();
     
@@ -269,10 +269,10 @@ template <typename T, typename G>
 T integrate_GQ(const std::function<T(G)>& func, const Domain1D<G>& domain)
 {
     int subdomain_idx;    
-    int gs = domain.grid.size() - 1;
+    int gs = domain.grid.size();
     array::Array<T> temp_val(gs-1);
     #pragma omp parallel for shared(domain, func, temp_val, gs) private(subdomain_idx)
-    for (int subdomain_idx = 0; subdomain_idx < gs; subdomain_idx++)
+    for (int subdomain_idx = 0; subdomain_idx < gs - 1; subdomain_idx++)
         temp_val.at(subdomain_idx) = quad_integrate<T, G>(func, domain.interp_polynomial,
                                                           domain.grid.at(subdomain_idx),
                                                           domain.grid.at(subdomain_idx + 1));
@@ -368,5 +368,24 @@ template complexdd integrate(const std::function<complexdd(long double)>& func, 
 
 template complexdd integrate(const std::function<complexdd(complexdd)>& func, const Domain1D<complexdd>& domain);
 
+// Integrate with gaussian quadratures:
+
+template float integrate_GQ(const std::function<float(float)>& func, const Domain1D<float>& domain);
+
+template complexf integrate_GQ(const std::function<complexf(float)>& func, const Domain1D<float>& domain);
+
+template complexf integrate_GQ(const std::function<complexf(complexf)>& func, const Domain1D<complexf>& domain);
+
+template double integrate_GQ(const std::function<double(double)>& func, const Domain1D<double>& domain);
+
+template complexd integrate_GQ(const std::function<complexd(double)>& func, const Domain1D<double>& domain);
+
+template complexd integrate_GQ(const std::function<complexd(complexd)>& func, const Domain1D<complexd>& domain);
+
+template long double integrate_GQ(const std::function<long double(long double)>& func, const Domain1D<long double>& domain);
+
+template complexdd integrate_GQ(const std::function<complexdd(long double)>& func, const Domain1D<long double>& domain);
+
+template complexdd integrate_GQ(const std::function<complexdd(complexdd)>& func, const Domain1D<complexdd>& domain);
 
 } // namespace gallite::basisfun
