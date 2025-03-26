@@ -38,6 +38,32 @@ T getPI()
     return static_cast<T> (PI);
 }
 
+template <typename T>
+bool closeToInt(T value, T eps)
+{
+    if constexpr (std::is_same<T, complexf>::value || std::is_same<T, complexd>::value ||
+                  std::is_same<T, complexdd>::value)
+    {
+        return complexCloseToInt<T>(value, eps);
+    }
+    else if constexpr (std::is_same<T, float>::value || std::is_same<T, double>::value ||
+                       std::is_same<T, long double>::value)
+    {
+        return floatCloseToInt<T>(value, eps);
+    }
+}
+
+template <typename T>
+bool floatCloseToInt(T value, T eps)
+{
+    return std::abs(value - std::round(value)) < eps;
+}
+
+template <typename T>
+bool complexCloseToInt(T value, T eps)
+{
+    return (floatCloseToInt(value.real(), std::abs(eps)) && floatCloseToInt(value.imag(), std::abs(eps)));
+}
 
 int factorial_stirling(int n)
 {
@@ -85,10 +111,10 @@ LegendrePoly<G>::LegendrePoly(int order)
     // G c = alpha.at(0);
     for(int cur_ord = 0; cur_ord < poly_terms_num; cur_ord++)
     {
-        alpha.at(cur_ord) = (std::pow(-1, cur_ord) * combnum(order, cur_ord) * combnum(2*order - 2*cur_ord, order));
+        alpha.at(cur_ord) = G(std::pow(-1, cur_ord) * combnum(order, cur_ord) * combnum(2*order - 2*cur_ord, order));
         if (cur_ord < deriv_terms_num)
-            beta.at(cur_ord) = (std::pow(-1, cur_ord) * combnum(order-1, cur_ord) *
-                                combnum(2*(order-1) - 2*cur_ord, order-1));
+            beta.at(cur_ord) = G(std::pow(-1, cur_ord) * combnum(order-1, cur_ord) *
+                                 combnum(2*(order-1) - 2*cur_ord, order-1));
     }
 
     callable = std::function<G(G)>([this](G x)
@@ -138,6 +164,11 @@ array::Array<G> LegendrePoly<G>::getRoots() const
         _roots.at(root_idx - 1) = optimize::newton_opt<G, double>(callable, deriv_callable, position);
     }
     
+    std::cout << "Legendre poly of ord " << order << ": roots ";    
+    for (auto const& root : _roots)
+        std::cout << root << ", ";
+    std::cout << '\n';    
+
     return _roots;
 }
 
@@ -148,7 +179,15 @@ array::Array<G> LegendrePoly<G>::getQuadratureCoeff() const
     array::Array<G> quad_squared = quad_coeff_temp.power(2);
     quad_coeff_temp = quad_coeff_temp.apply(deriv_callable).power(2); // Ugly code to avoid operator errors with r- and lvalues; TODO: refactor
     quad_coeff_temp = (static_cast<G> (1.) - quad_squared) * quad_coeff_temp;
-    return static_cast<G> (2.)/quad_coeff_temp;
+
+
+    array::Array<G> res = static_cast<G> (2.)/quad_coeff_temp;
+    std::cout << "Legendre poly of ord " << order << ": weights ";    
+    for (auto const& weight : res)
+        std::cout << weight << ", ";
+    std::cout << '\n';    
+
+    return res;
 }
 
 
@@ -209,13 +248,15 @@ int Domain1D<G>::size() const
 template <typename G>
 G Domain1D<G>::left()
 {
-    return grid.at(0);
+    G leftval = grid.at(0);
+    return leftval;
 }
 
 template <typename G>
 G Domain1D<G>::right()
 {
-    return grid.at(grid.size()-1);
+    G rightval = grid.at(grid.size()-1);
+    return rightval;
 }
 
 template <typename G>
@@ -281,6 +322,28 @@ T integrate_GQ(const std::function<T(G)>& func, const Domain1D<G>& domain)
 }
 
 // Explicit instantiation
+
+// closeToInt
+
+template bool closeToInt<float>(float value, float eps);
+template bool floatCloseToInt<float>(float value, float eps);
+
+template bool closeToInt<double>(double value, double eps);
+template bool floatCloseToInt<double>(double value, double eps);
+
+template bool closeToInt<long double>(long double value, long double eps);
+template bool floatCloseToInt<long double>(long double value, long double eps);
+
+template bool closeToInt<complexf>(complexf value, complexf eps);
+template bool complexCloseToInt<complexf>(complexf value, complexf eps);
+
+template bool closeToInt<complexd>(complexd value, complexd eps);
+template bool complexCloseToInt<complexd>(complexd value, complexd eps);
+
+template bool closeToInt<complexdd>(complexdd value, complexdd eps);
+template bool complexCloseToInt<complexdd>(complexdd value, complexdd eps);
+
+// LegendrePoly
 
 template class LegendrePoly<float>;
 

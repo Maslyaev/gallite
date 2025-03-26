@@ -68,10 +68,11 @@ std::complex<T> cvheaviside(std::complex<T> arg)
 
 
 template <typename T, typename G>
-Harmonic<T, G> operator*(Harmonic<T, G> left, Harmonic<T, G> right){
+Harmonic<T, G> operator*(Harmonic<T, G> left, Harmonic<T, G> right)
+{
     std::function<T(G)> new_coeff = [cleft = left.intrinsic_coeff, cright = right.intrinsic_coeff](G arg)
                                     {return cleft(arg) * cright(arg);};
-    return Harmonic<T, G>{left.freq + right.freq, new_coeff};
+    return Harmonic<T, G>(left.freq + right.freq, new_coeff); // Fixed: change from curly brackets init
 }
 
 template <typename T, typename G>
@@ -121,7 +122,7 @@ Harmonic<T, G>::Harmonic(G freq, std::function<T(G)> intrinsic_coeff)
     // if (std::is_floating_point<T>::value)
     //     exponent = T(2.) * getPI<T>() * freq; // TODO: rework logic of real-valued coefficients
     // else
-        exponent = I1 * T(2.) * T(freq) * getPI<T>();
+        exponent = I1 * T(freq); // * T(2.) * getPI<T>() * 
 }
 
 template <typename T, typename G>

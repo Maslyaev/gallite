@@ -9,6 +9,18 @@
 
 namespace gallite::prod{
 
+// template <typename T>
+// T getPI();
+
+template <typename T>
+bool closeToInt(T value, T eps);
+
+template <typename T>
+bool floatCloseToInt(T value, T eps);
+
+template <typename T>
+bool complexCloseToInt(T value, T eps);
+
 int factorial_stirling(int n);
 
 int factorial_straight(int n);

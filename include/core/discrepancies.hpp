@@ -89,7 +89,7 @@ class Discrepancy{
 
     Discrepancy();
 
-    void constructParamIdxs(const equation::Equation<T, G>& input_equation);
+    void constructParamIdxs(std::map<char, fourier::CorrectedFourierSeries<T, G>> solution_series);
 
     T eval(PARAMARR(T) parameters);
 
@@ -134,7 +134,7 @@ class InitialCondDiscrepancy : public Discrepancy<T, G>{
     InitialCondDiscrepancy();
 
     InitialCondDiscrepancy(const std::map<char, fourier::CorrectedFourierSeries<T, G>>& series,
-                           const equation::Equation<T, G>& input_equation, char var, int ord, G loc, T val
+                           char var, int ord, G loc, T val
                            );
 };
 

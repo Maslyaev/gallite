@@ -85,7 +85,11 @@ int Array<T>::get_flat_idx(std::tuple<int> idx) const
 {
     int flat_idx = std::get<0>(idx);
     if (flat_idx >= this->size())
+    {
+        std::cout << flat_idx << " of " << this->size() << '\n';        
         throw std::runtime_error("Accessing element out of allocated range.");
+    }
+
     return flat_idx;
 }
 
@@ -94,10 +98,18 @@ template <typename T>
 int Array<T>::get_flat_idx(index2d idx) const
 {
     if (std::get<0>(idx) >= this->shape[0])
-        throw std::runtime_error("Accessing element out of allocated range.");        
+    {
+        std::cout << std::get<0>(idx) << " of " << this->shape[0] << '\n';
+        throw std::runtime_error("Accessing element out of allocated range.");    
+    }
+    
     
     if (std::get<1>(idx) >= this->shape[1])
-        throw std::runtime_error("Accessing element out of allocated range.");        
+    {
+        std::cout << std::get<1>(idx) << " of " << this->shape[1] << '\n';        
+        throw std::runtime_error("Accessing element out of allocated range.");  
+    }
+      
     int flat_idx = std::get<1>(idx) + std::get<0>(idx) * this->shape[0];
     // std::cout << "flat idx " << flat_idx << '\n';    
     return flat_idx;
@@ -180,11 +192,25 @@ void Array<T>::swap(int first, int second, int axis)
 //     return true;
 // }
 
+#pragma GCC push_options
+#pragma GCC optimize ("O0")
 template <typename T>
-T Array<T>::sum() const {
-    return std::reduce(vals.begin(), vals.end());
-}
+T Array<T>::sum() const
+{
+    T sum, corr;
+    for (int idx = 0; idx < vals.size(); idx++)
+    {
+        T y = vals.at(idx) - corr;
+        T t = sum + y;
+        T z = t - sum;
+        corr = z - y;
+        // std::cout << "corr values " << corr << '\n';
+        sum = t;
+    }
 
+    return sum;
+}
+#pragma GCC pop_options    
 
 template <typename T>
 Array<T> Array<T>::apply(const std::function<T(T)>& func)
@@ -199,28 +225,6 @@ Array<T> Array<T>::apply(const std::function<T(T)>& func)
         result.vals[idx] = func(vals[idx]);
     }
 
-    return result;
-}
-
-
-template <typename T>
-T Array<T>::vvprod(Array<T>& arg){
-    // Scalar vector product, takes two vectors as args, and returns scalar.
-    if (arg.shape.size() > 1)
-    {
-        throw std::invalid_argument{"Only 1D-array can be passed as arg to vector-vector mult."};
-    }
-    
-    if (arg.shape[0] != shape[0])
-    {
-        throw std::invalid_argument{"Mismatching shapes of arrays are unsupported in vector-vector product."};
-    }
-
-    T result { 0 };
-    for (int idx = 0; idx < shape[0]; idx++)
-    {
-        result += vals[idx] * arg.vals[idx];
-    }
     return result;
 }
 
@@ -243,10 +247,10 @@ Array<T> Array<T>::operator-()
 template <typename T>
 Array<T> Array<T>::operator*(Array<T>& arg)
 {
-    if (arg.shape.size() > 1)
-    {
-        throw std::invalid_argument{"Only 1D-array can be passed as arg to vector-vector mult."};
-    }
+    // if (arg.shape.size() > 1)
+    // {
+    //     throw std::invalid_argument{"Only 1D-array can be passed as arg to vector-vector mult."};
+    // }
     
     if (arg.shape[0] != shape[0])
     {
@@ -256,7 +260,7 @@ Array<T> Array<T>::operator*(Array<T>& arg)
     Array<T> result{shape};
     result.from_vector(vals);
 
-    for (int idx = 0; idx < shape[0]; idx++)
+    for (int idx = 0; idx < _size; idx++)
     {
         result.vals[idx] *= arg.vals[idx];
     }
@@ -280,10 +284,10 @@ Array<T> Array<T>::operator*(T arg)
 
 template <typename T>
 Array<T> Array<T>::operator/(Array<T>& arg){
-    if (arg.shape.size() > 1)
-    {
-        throw std::invalid_argument{"Only 1D-array can be passed as arg to vector-vector mult."};
-    }
+    // if (arg.shape.size() > 1)
+    // {
+    //     throw std::invalid_argument{"Only 1D-array can be passed as arg to vector-vector mult."};
+    // }
     
     if (arg.shape[0] != shape[0])
     {
@@ -293,7 +297,7 @@ Array<T> Array<T>::operator/(Array<T>& arg){
     Array<T> result{shape};
     result.from_vector(vals);
 
-    for (int idx = 0; idx < shape[0]; idx++)
+    for (int idx = 0; idx < _size; idx++)
     {
         result.vals[idx] /= arg.vals[idx]; // result.vals[idx]
     }
@@ -330,10 +334,10 @@ Array<T> Array<T>::power(int exp)
 
 template <typename T>
 Array<T> Array<T>::operator+(Array<T>& arg){
-    if (arg.shape.size() > 1)
-    {
-        throw std::invalid_argument{"Only 1D-array can be passed as arg to vector-vector mult."};
-    }
+    // if (arg.shape.size() > 1)
+    // {
+    //     throw std::invalid_argument{"Only 1D-array can be passed as arg to vector-vector mult."};
+    // }
     
     if (arg.shape[0] != shape[0])
     {
@@ -343,7 +347,7 @@ Array<T> Array<T>::operator+(Array<T>& arg){
     Array<T> result{shape};
     result.from_vector(vals);
 
-    for (int idx = 0; idx < shape[0]; idx++)
+    for (int idx = 0; idx < _size; idx++)
     {
         result.vals[idx] += arg.vals[idx];
     }
@@ -354,22 +358,22 @@ Array<T> Array<T>::operator+(Array<T>& arg){
 
 template <typename T>
 Array<T> Array<T>::operator-(Array<T>& arg){
-    if (arg.shape.size() > 1)
-    {
-        throw std::invalid_argument{"Only 1D-array can be passed as arg to vector-vector mult."};
-    }
+    // if (arg.shape.size() != shape.size())
+    // {
+    //     throw std::invalid_argument{"Only same dim array can be passed to arithmetic operato."};
+    // }
     
     if (arg.shape[0] != shape[0])
     {
         throw std::invalid_argument{"Mismatching shapes of arrays are unsupported in summation operator."};
     }
 
-    Array<T> result{shape};
-    result.from_vector(vals);
+    Array<T> result = zeros<T>(this->shape);
+    // result.from_vector(vals);
 
-    for (int idx = 0; idx < shape[0]; idx++)
+    for (int idx = 0; idx < _size; idx++)
     {
-        result.vals[idx] -= arg.vals[idx];
+        result.vals[idx] = vals[idx] - arg.vals[idx];
     }
 
     return result;
@@ -378,17 +382,17 @@ Array<T> Array<T>::operator-(Array<T>& arg){
 
 template <typename T>
 Array<T>& Array<T>::operator+=(Array<T>& arg){
-    if (arg.shape.size() > 1)
-    {
-        throw std::invalid_argument{"Only 1D-array can be passed as arg to vector-vector mult."};
-    }
+    // if (arg.shape.size() > 1)
+    // {
+    //     throw std::invalid_argument{"Only 1D-array can be passed as arg to vector-vector mult."};
+    // }
     
     if (arg.shape[0] != shape[0])
     {
         throw std::invalid_argument{"Mismatching shapes of arrays are unsupported in summation operator."};
     }
 
-    for (int idx = 0; idx < shape[0]; idx++)
+    for (int idx = 0; idx < _size; idx++)
     {
         this->vals[idx] += arg.vals[idx];
     }
@@ -549,35 +553,90 @@ void Array<T>::push_back(T elem){
     vals.push_back(elem);
 }
 
-
 template <typename T>
-Array<T> Array<T>::mmprod(Array<T> arg){
-    // To improve the performance over the naive approach e.g. Winogradow
-    if (arg.shape.size() != 2)
+T Array<T>::vvprod(Array<T>& arg){
+    // Scalar vector product, takes two vectors as args, and returns scalar.
+    if (arg.shape.size() > 1)
     {
-        throw std::invalid_argument{"Only 2D-array can be passed as arg to matrix-matrix mult."};
+        throw std::invalid_argument{"Only 1D-array can be passed as arg to vector-vector mult."};
     }
     
-    if (arg.shape[0] != shape[1])
+    if (arg.shape[0] != shape[0])
     {
-        throw std::invalid_argument{"Mismatching shapes of matrixes in multiplication."};
+        throw std::invalid_argument{"Mismatching shapes of arrays are unsupported in vector-vector product."};
     }
-    
-    // Validate optimal way to take array elements
-    std::vector<int> res_shape = {shape[0], arg.shape[1]};
-    Array<T> result = zeros<T>(res_shape);
 
-
-    for(int i = 0; i < shape[0]; i++){
-        for(int j = 0; j < arg.shape[1]; j++){
-            T sum {static_cast <T> (0)};
-            for(int k = 0; i < shape[1]; k++){
-                sum += this->at(std::make_tuple(i, k)) * arg.at(std::make_tuple(k, j));
-            }
-            result.at(std::make_tuple(i, j)) = sum;
-        }
+    T result { 0 };
+    for (int idx = 0; idx < shape[0]; idx++)
+    {
+        result += vals[idx] * arg.vals[idx];
     }
     return result;
+}
+
+
+template <typename T>
+Array<T> Array<T>::mmprod(Array<T> arg, bool transposed){
+    // To improve the performance over the naive approach e.g. Winogradow
+    // std::cout << "Started mmprod!\n";
+    if (transposed)
+    {
+        if (arg.shape.size() != 2)
+        {
+            throw std::invalid_argument{"Only 2D-array can be passed as arg to matrix-matrix mult."};
+        }
+        
+        if (arg.shape[0] != shape[0])
+        {
+            throw std::invalid_argument{"Mismatching shapes of matrixes in multiplication."};
+        }
+        
+        // Validate optimal way to take array elements
+        std::vector<int> res_shape = {shape[0], arg.shape[1]};
+        Array<T> result = zeros<T>(res_shape);
+
+        for(int i = 0; i < shape[1]; i++){
+            #pragma omp parallel for
+            for(int j = 0; j < arg.shape[1]; j++){
+                T sum {static_cast <T> (0)};
+                for(int k = 0; k < shape[0]; k++){
+                    sum += this->at(std::make_tuple(k, i)) * arg.at(std::make_tuple(k, j));
+                }
+                result.at(std::make_tuple(i, j)) = sum;
+            }
+        }
+        // std::cout << "Finished mmprod!\n";        
+        return result;
+    }
+    else
+    {
+        if (arg.shape.size() != 2)
+        {
+            throw std::invalid_argument{"Only 2D-array can be passed as arg to matrix-matrix mult."};
+        }
+        
+        if (arg.shape[0] != shape[1])
+        {
+            throw std::invalid_argument{"Mismatching shapes of matrixes in multiplication."};
+        }
+        
+        // Validate optimal way to take array elements
+        std::vector<int> res_shape = {shape[1], arg.shape[1]};
+        Array<T> result = zeros<T>(res_shape);
+
+        for(int i = 0; i < shape[0]; i++){
+            #pragma omp parallel for
+            for(int j = 0; j < arg.shape[1]; j++){
+                T sum {static_cast <T> (0)};
+                for(int k = 0; k < shape[1]; k++){
+                    sum += this->at(std::make_tuple(i, k)) * arg.at(std::make_tuple(k, j));
+                }
+                result.at(std::make_tuple(i, j)) = sum;
+            }
+        }
+        // std::cout << "Finished mmprod\n";        
+        return result;
+    }
 }
 
 template <typename T, typename U>
@@ -652,6 +711,16 @@ Array<T> zeros(std::vector<int> shape){
 }
 
 template <typename T> 
+Array<T> eye(int shape, T value)
+{
+    Array<T> res = default_constructor({shape, shape}, static_cast <T> (0.));
+    for (int idx = 0; idx < shape; idx++)
+        res.at(std::make_tuple(idx, idx)) = value;
+
+    return res;
+}
+
+template <typename T> 
 Array<T> zeros_like(const Array<T>& like){
     return default_constructor(like.shape, static_cast <T> (0.));
 }
@@ -672,10 +741,14 @@ Array<T> ones_like(const Array<T>& like){
 }
 
 template <typename T> 
-Array<T> linspace(T begin, T end, int number)
+Array<T> linspace(T begin, T end, int number, bool endpoint)
 {
     Array<T> res(number);
-    T incr = (end - begin) / static_cast<T> (number - 1);
+    T incr;
+    if (endpoint)
+        incr = (end - begin) / static_cast<T> (number - 1);
+    else
+        incr = (end - begin) / static_cast<T> (number);
     T curval = begin;
     for (int elem_idx = 0; elem_idx < number; elem_idx++)
     {
@@ -731,6 +804,49 @@ Array<T> operator/(T a, Array<T>& b)
     Array<T> frac = full_like<T, T>(b, a);
     frac = frac / b;
     return frac;
+}
+
+template <typename T> 
+Array<T> mvprod(Array<T>& matrix, Array<T>& vector, bool transpose_m)
+{
+    // std::cout << "Started mvprod!\n";
+    Array<T> result;
+    if (transpose_m)
+    {
+        result = zeros<T>(matrix.shape[1]);        
+        if (matrix.shape[0] != vector.size())
+            throw std::invalid_argument{"Mismatching shape of matrix and vector in multiplication."};
+
+        #pragma omp parallel for
+        for(int i = 0; i < matrix.shape[1]; i++)
+        {
+            T sum {static_cast <T> (0)};
+            for(int k = 0; k < matrix.shape[0]; k++)
+            {
+                sum += matrix.at(std::make_tuple(k, i)) * vector.at(k);
+            }    
+            result.at(i) = sum;
+        }
+    }
+    else
+    {
+        result = zeros<T>(matrix.shape[0]);        
+        if (matrix.shape[0] != vector.size())
+            throw std::invalid_argument{"Mismatching shape of matrix and vector in multiplication."};
+
+        #pragma omp parallel for
+        for(int i = 0; i < matrix.shape[0]; i++)
+        {
+            T sum {static_cast <T> (0)};
+            for(int k = 0; k < matrix.shape[1]; k++)
+            {
+                sum += matrix.at(std::make_tuple(i, k)) * vector.at(k);
+            }
+            result.at(i) = sum;
+        }
+    }
+    // std::cout << "Finished mvprod!\n";
+    return result;
 }
 
 // Explicit instantiation for classes
@@ -928,6 +1044,20 @@ template Array<complexd> zeros<complexd>(std::vector<int> shape);
 
 template Array<complexdd> zeros<complexdd>(std::vector<int> shape);
 
+// eye
+
+template Array<float> eye(int shape, float value);
+
+template Array<double> eye(int shape, double value);
+
+template Array<long double> eye(int shape, long double value);
+
+template Array<complexf> eye(int shape, complexf value);
+
+template Array<complexd> eye(int shape, complexd value);
+
+template Array<complexdd> eye(int shape, complexdd value);
+
 // zeros_like
 
 template Array<float> zeros_like<float>(const Array<float>& like);
@@ -986,17 +1116,17 @@ template Array<complexdd> ones_like<complexdd>(const Array<complexdd>& like);
 
 // linspace
 
-template Array<float> linspace<float>(float begin, float end, int number);
+template Array<float> linspace<float>(float begin, float end, int number, bool endpoint);
 
-template Array<double> linspace<double>(double begin, double end, int number);
+template Array<double> linspace<double>(double begin, double end, int number, bool endpoint);
 
-template Array<long double> linspace<long double>(long double begin, long double end, int number);
+template Array<long double> linspace<long double>(long double begin, long double end, int number, bool endpoint);
 
-template Array<complexf> linspace<complexf>(complexf begin, complexf end, int number);
+template Array<complexf> linspace<complexf>(complexf begin, complexf end, int number, bool endpoint);
 
-template Array<complexd> linspace<complexd>(complexd begin, complexd end, int number);
+template Array<complexd> linspace<complexd>(complexd begin, complexd end, int number, bool endpoint);
 
-template Array<complexdd> linspace<complexdd>(complexdd begin, complexdd end, int number);
+template Array<complexdd> linspace<complexdd>(complexdd begin, complexdd end, int number, bool endpoint);
 
 // operator+ between template parameter and an array
 
@@ -1084,5 +1214,18 @@ template bool is_close<complexd>(const Array<complexd>& a, const Array<complexd>
 
 template bool is_close<complexdd>(const Array<complexdd>& a, const Array<complexdd>& b, complexdd eps); // complexdd eps = static_cast <complexdd> (1E-7)
 
+// mvprod
+
+template Array<float> mvprod<float>(Array<float>& matrix, Array<float>& vector, bool transpose_m);
+
+template Array<double> mvprod<double>(Array<double>& matrix, Array<double>& vector, bool transpose_m);
+
+template Array<long double> mvprod<long double>(Array<long double>& matrix, Array<long double>& vector, bool transpose_m);
+
+template Array<complexf> mvprod<complexf>(Array<complexf>& matrix, Array<complexf>& vector, bool transpose_m);
+
+template Array<complexd> mvprod<complexd>(Array<complexd>& matrix, Array<complexd>& vector, bool transpose_m);
+
+template Array<complexdd> mvprod<complexdd>(Array<complexdd>& matrix, Array<complexdd>& vector, bool transpose_m);
 
 } // namespace gallite::array

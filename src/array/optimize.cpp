@@ -45,7 +45,7 @@ T InitPosGenerator<T>::operator()(int root_ord, int order)
 template <typename T>
 T LegendrePolyInitPos<T>::operator()(int root_ord, int order)
 {
-    return static_cast <T> (std::cos(getPI<T>() * static_cast<T> ((4.*root_ord - 1.) / (4.*order + 2.))));
+    return std::cos(getPI<T>() * (T(4.) * T(root_ord) - T(1.)) / (T(4.)*T(order) + T(2.)));
 }
 
 
@@ -91,6 +91,7 @@ array::Array<T> recalcValues(array::Array<T> prev_vals, const array::Array<T> pa
         // std::cout << "value of  " << discrep_func.at(comp_idx)(params) << '\n';
         prev_vals.at(comp_idx) = discrep_func.at(comp_idx)(params);
     }
+
     return prev_vals;
 }
 
@@ -112,7 +113,8 @@ array::Array<T> recalcJacobian(array::Array<T> prev_vals, const array::Array<T> 
 
     int discr_idx;
     int j_size = jacob_func.size();
-    // std::cout << "Jacobian^T:";
+
+    // std::cout << "np.array([";
     for (int var_idx = 0; var_idx < j_size; var_idx++)
     {
         
@@ -124,50 +126,127 @@ array::Array<T> recalcJacobian(array::Array<T> prev_vals, const array::Array<T> 
             // std::cout << "J at " << discr_idx << ' ' << var_idx << jval << '\n';
             prev_vals.at({discr_idx, var_idx}) = jval;
         }
-        // for (int col_idx = 0; col_idx < j_size; col_idx++)
-        //     std::cout << prev_vals.at({col_idx, var_idx}) << ' ';
-        // std::cout << '\n';  
+
+        // std::cout << "[";
+        // for (int col_idx = 0; col_idx < j_size-1; col_idx++)
+        //     std::cout << "complex" << prev_vals.at({col_idx, var_idx}) << ", ";
+        // std::cout << "complex" << prev_vals.at({j_size-1, var_idx}) << "]";
+        // if (var_idx != j_size-1)
+        //     std::cout << ',';
+
     }
+
+    // std::cout << "])\n";
     // std::cout << "--------------------------------------\n";
-    // TODO: fix parameters for the initial cond discrepancy
     return prev_vals;
 }
 
 template <typename T, typename G, typename discrepancy_type, typename jacob_type>
 array::Array<T> newton_opt(const std::vector<discrepancy_type>& func,
-                           const std::vector<std::vector<jacob_type>>& deriv, // Deriv shall be introduced as the vector
+                           const std::vector<std::vector<jacob_type>>& deriv,
                            array::Array<T> position,
-                           G eps, int epochs_max)
+                           G eps, int epochs_max, bool levenberg_marq_on, bool armijo_on)
 {
     if (deriv.size() != deriv.at(0).size())
+    {
+        std::cout << deriv.size() << " vs " << deriv.at(0).size() << '\n';
         throw std::runtime_error("Jacobian for implemented method has to be a square matrix.");
+    }
+    if (deriv.size() != func.size())
+        throw std::runtime_error("Mismatching number of discrepancy eval functions & its partial derivatives.");
 
-    array::Array<T> discrepancies(func.size());
-    array::Array<T> jacobian({deriv.size(), deriv.size()});
+
+    int f_size = int(func.size()); // TODO: rework array logic for ints
+    array::Array<T> discrepancies(f_size);
+    array::Array<T> jacobian({f_size, f_size});
 
     std::cout << " Running solution.\n"; 
 
-    discrepancies = recalcValues<T, discrepancy_type>(discrepancies, position, func);
+    discrepancies = - recalcValues<T, discrepancy_type>(discrepancies, position, func);
 
     for (int epoch_idx = 0; epoch_idx < epochs_max; epoch_idx++)
     {
-
         jacobian = recalcJacobian<T, jacob_type>(jacobian, position, deriv);
 
-        array::Array<T> param_increment = linalg::solve(jacobian, -discrepancies);
+        array::Array<T> param_increment;
+        if (levenberg_marq_on)
+        {
+            T lambda_val(1E-2);
+            array::Array<T> lbd = array::eye<T>(f_size, lambda_val);
+
+            array::Array<T> jTj = jacobian.mmprod(jacobian, true) - lbd;
+
+            param_increment = linalg::solve(jTj, array::mvprod(jacobian, discrepancies, true));            
+        }
+        else
+        {
+            param_increment = linalg::solve(jacobian, discrepancies);
+        }
+
+        if (armijo_on)
+        {
+            // T alpha(0.3); // Implement Armijo rule
+            T alpha = armijoBacktrackingLS<T, discrepancy_type>(func, discrepancies, jacobian,
+                                                                position, param_increment, T(1.), T(0.5), T(1E-7), 20);
+            param_increment = alpha * param_increment;
+        }
+
         position += param_increment;
 
-        discrepancies = recalcValues<T, discrepancy_type>(discrepancies, position, func);
+        discrepancies = - recalcValues<T, discrepancy_type>(discrepancies, position, func);
         std::function<T(T)> abs = std::function<T(T)>([](T arg){return T(std::abs(arg));});
 
         std::cout << " Epoch " << epoch_idx << ' ' << discrepancies.apply(abs).sum() << '\n';
-        if (std::all_of(discrepancies.begin(), discrepancies.end(), 
+        if (std::all_of(discrepancies.begin(), discrepancies.end(),
                         [eps](T p){return std::abs(p) < std::abs(eps);}))
         {
             break;
         }
     }
     return position;
+}
+
+template <typename T, typename discrepancy_type>
+T armijoBacktrackingLS(const std::vector<discrepancy_type>& func,
+                       array::Array<T> func_vals, array::Array<T> jacobian,
+                       array::Array<T> init_params, array::Array<T> increment,
+                       T alpha, T rho, T c, unsigned int iter_max)
+{
+    array::Array<T> params_new = (alpha * increment) + init_params;
+    array::Array<T> func_vals_incremented = func_vals;
+    func_vals_incremented = recalcValues<T, discrepancy_type>(func_vals_incremented, params_new, func);
+
+    array::Array<T> linear_shift = array::mvprod(jacobian, increment, true);
+
+    // std::cout << "Func values:\n";
+    // for (auto const& val : func_vals)
+    //     std::cout << val << ' '; std::cout << '\n';
+
+    for (unsigned int iter_idx = 0; iter_idx < 1; iter_idx++)
+    {
+        // std::cout << iter_idx << ' ' << alpha << ' ' << c <<'\n';
+
+        array::Array<T> temp_shift = (c * alpha) * linear_shift;
+
+        bool conv = true;
+        for (int discr_idx = 0; discr_idx < func.size(); discr_idx++)
+        {
+            // std::cout << "temp shift is " << temp_shift.at(discr_idx) << " : " << func_vals.at(discr_idx) << " : " ;
+            // std::cout << std::abs(func_vals_incremented.at(discr_idx)) << " vs " << std::abs(func_vals.at(discr_idx) + temp_shift.at(discr_idx)) << '\n';
+            if (std::abs(func_vals_incremented.at(discr_idx)) >= std::abs(func_vals.at(discr_idx) + temp_shift.at(discr_idx)))
+                conv = false;
+        }
+        // std::cout << '\n';
+        if (conv)
+            break;
+        
+        alpha = rho * alpha;
+
+        array::Array<T> params_new = (alpha * increment) + init_params;
+        array::Array<T> func_vals_incremented = recalcValues<T, discrepancy_type>(func_vals_incremented, params_new, func);
+    }
+    std::cout << "In armijo search: selected alpha = " << alpha << '\n'; 
+    return alpha;
 }
 
 // Explicit instantiation for classes
@@ -421,70 +500,70 @@ template array::Array<float>
         const std::vector<std::function<float(array::Array<float>)>>& func,
         const std::vector<std::vector<std::function<float(array::Array<float>)>>>& deriv,
         array::Array<float> position,
-        float eps, int epochs_max);
+        float eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);
 
 template array::Array<float> 
     newton_opt<float, float, discrepancies::EvalFunc<float>, discrepancies::EvalJacob<float>>(
         const std::vector<discrepancies::EvalFunc<float>>& func,
         const std::vector<std::vector<discrepancies::EvalJacob<float>>>& deriv,
         array::Array<float> position,
-        float eps, int epochs_max);        
+        float eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);        
 
 template array::Array<double> 
     newton_opt<double, double, std::function<double(array::Array<double>)>, std::function<double(array::Array<double>)>>(
         const std::vector<std::function<double(array::Array<double>)>>& func,
         const std::vector<std::vector<std::function<double(array::Array<double>)>>>& deriv,
         array::Array<double> position,
-        double eps, int epochs_max);
+        double eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);
 
 template array::Array<double> 
     newton_opt<double, double, discrepancies::EvalFunc<double>, discrepancies::EvalJacob<double>>(
         const std::vector<discrepancies::EvalFunc<double>>& func,
         const std::vector<std::vector<discrepancies::EvalJacob<double>>>& deriv,
         array::Array<double> position,
-        double eps, int epochs_max);  
+        double eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);  
 
 template array::Array<long double> 
     newton_opt<long double, long double, std::function<long double(array::Array<long double>)>, std::function<long double(array::Array<long double>)>>(
         const std::vector<std::function<long double(array::Array<long double>)>>& func,
         const std::vector<std::vector<std::function<long double(array::Array<long double>)>>>& deriv,
         array::Array<long double> position,
-        long double eps, int epochs_max);
+        long double eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);
 
 template array::Array<long double> 
     newton_opt<long double, long double, discrepancies::EvalFunc<long double>, discrepancies::EvalJacob<long double>>(
         const std::vector<discrepancies::EvalFunc<long double>>& func,
         const std::vector<std::vector<discrepancies::EvalJacob<long double>>>& deriv,
         array::Array<long double> position,
-        long double eps, int epochs_max);  
+        long double eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);  
 
 template array::Array<complexf> 
     newton_opt<complexf, float, std::function<complexf(array::Array<complexf>)>, std::function<complexf(array::Array<complexf>)>>(
         const std::vector<std::function<complexf(array::Array<complexf>)>>& func,
         const std::vector<std::vector<std::function<complexf(array::Array<complexf>)>>>& deriv,
         array::Array<complexf> position,
-        float eps, int epochs_max);
+        float eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);
 
 template array::Array<complexf> 
     newton_opt<complexf, float, discrepancies::EvalFunc<complexf>, discrepancies::EvalJacob<complexf>>(
         const std::vector<discrepancies::EvalFunc<complexf>>& func,
         const std::vector<std::vector<discrepancies::EvalJacob<complexf>>>& deriv,
         array::Array<complexf> position,
-        float eps, int epochs_max);    
+        float eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);    
 
 template array::Array<complexf> 
     newton_opt<complexf, double, std::function<complexf(array::Array<complexf>)>, std::function<complexf(array::Array<complexf>)>>(
         const std::vector<std::function<complexf(array::Array<complexf>)>>& func,
         const std::vector<std::vector<std::function<complexf(array::Array<complexf>)>>>& deriv,
         array::Array<complexf> position,
-        double eps, int epochs_max);
+        double eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);
 
 template array::Array<complexf> 
     newton_opt<complexf, double, discrepancies::EvalFunc<complexf>, discrepancies::EvalJacob<complexf>>(
         const std::vector<discrepancies::EvalFunc<complexf>>& func,
         const std::vector<std::vector<discrepancies::EvalJacob<complexf>>>& deriv,
         array::Array<complexf> position,
-        double eps, int epochs_max);    
+        double eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);    
 
 
 template array::Array<complexd> 
@@ -492,41 +571,129 @@ template array::Array<complexd>
         const std::vector<std::function<complexd(array::Array<complexd>)>>& func,
         const std::vector<std::vector<std::function<complexd(array::Array<complexd>)>>>& deriv,
         array::Array<complexd> position,
-        double eps, int epochs_max);
+        double eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);
 
 template array::Array<complexd> 
     newton_opt<complexd, double, discrepancies::EvalFunc<complexd>, discrepancies::EvalJacob<complexd>>(
         const std::vector<discrepancies::EvalFunc<complexd>>& func,
         const std::vector<std::vector<discrepancies::EvalJacob<complexd>>>& deriv,
         array::Array<complexd> position,
-        double eps, int epochs_max);    
+        double eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);    
 
 template array::Array<complexdd> 
     newton_opt<complexdd, long double, std::function<complexdd(array::Array<complexdd>)>, std::function<complexdd(array::Array<complexdd>)>>(
         const std::vector<std::function<complexdd(array::Array<complexdd>)>>& func,
         const std::vector<std::vector<std::function<complexdd(array::Array<complexdd>)>>>& deriv,
         array::Array<complexdd> position,
-        long double eps, int epochs_max);
+        long double eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);
 
 template array::Array<complexdd> 
     newton_opt<complexdd, long double, discrepancies::EvalFunc<complexdd>, discrepancies::EvalJacob<complexdd>>(
         const std::vector<discrepancies::EvalFunc<complexdd>>& func,
         const std::vector<std::vector<discrepancies::EvalJacob<complexdd>>>& deriv,
         array::Array<complexdd> position,
-        long double eps, int epochs_max);    
+        long double eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);    
 
 template array::Array<complexdd> 
     newton_opt<complexdd, double, std::function<complexdd(array::Array<complexdd>)>, std::function<complexdd(array::Array<complexdd>)>>(
         const std::vector<std::function<complexdd(array::Array<complexdd>)>>& func,
         const std::vector<std::vector<std::function<complexdd(array::Array<complexdd>)>>>& deriv,
         array::Array<complexdd> position,
-        double eps, int epochs_max);
+        double eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);
 
 template array::Array<complexdd> 
     newton_opt<complexdd, double, discrepancies::EvalFunc<complexdd>, discrepancies::EvalJacob<complexdd>>(
         const std::vector<discrepancies::EvalFunc<complexdd>>& func,
         const std::vector<std::vector<discrepancies::EvalJacob<complexdd>>>& deriv,
         array::Array<complexdd> position,
-        double eps, int epochs_max);    
+        double eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);    
+
+
+// Armijo backtracking line search
+
+template float
+    armijoBacktrackingLS<float, std::function<float(array::Array<float>)>>(
+        const std::vector<std::function<float(array::Array<float>)>>& func,
+        array::Array<float> func_vals, array::Array<float> jacobian,
+        array::Array<float> init_params, array::Array<float> increment,
+        float alpha, float rho, float c, unsigned int iter_max);    
+
+template float
+    armijoBacktrackingLS<float, discrepancies::EvalFunc<float>>(
+        const std::vector<discrepancies::EvalFunc<float>>& func,
+        array::Array<float> func_vals, array::Array<float> jacobian,
+        array::Array<float> init_params, array::Array<float> increment,
+        float alpha, float rho, float c, unsigned int iter_max);  
+
+template double
+    armijoBacktrackingLS<double, std::function<double(array::Array<double>)>>(
+        const std::vector<std::function<double(array::Array<double>)>>& func,
+        array::Array<double> func_vals, array::Array<double> jacobian,
+        array::Array<double> init_params, array::Array<double> increment,
+        double alpha, double rho, double c, unsigned int iter_max);    
+
+template double 
+    armijoBacktrackingLS<double, discrepancies::EvalFunc<double>>(
+        const std::vector<discrepancies::EvalFunc<double>>& func,
+        array::Array<double> func_vals, array::Array<double> jacobian,
+        array::Array<double> init_params, array::Array<double> increment,
+        double alpha, double rho, double c, unsigned int iter_max);  
+
+template long double
+    armijoBacktrackingLS<long double, std::function<long double(array::Array<long double>)>>(
+        const std::vector<std::function<long double(array::Array<long double>)>>& func,
+        array::Array<long double> func_vals, array::Array<long double> jacobian,
+        array::Array<long double> init_params, array::Array<long double> increment,
+        long double alpha, long double rho, long double c, unsigned int iter_max);    
+
+template long double
+    armijoBacktrackingLS<long double, discrepancies::EvalFunc<long double>>(
+        const std::vector<discrepancies::EvalFunc<long double>>& func,
+        array::Array<long double> func_vals, array::Array<long double> jacobian,
+        array::Array<long double> init_params, array::Array<long double> increment,
+        long double alpha, long double rho, long double c, unsigned int iter_max);    
+
+template complexf
+    armijoBacktrackingLS<complexf, std::function<complexf(array::Array<complexf>)>>(
+        const std::vector<std::function<complexf(array::Array<complexf>)>>& func,
+        array::Array<complexf> func_vals, array::Array<complexf> jacobian,
+        array::Array<complexf> init_params, array::Array<complexf> increment,
+        complexf alpha, complexf rho, complexf c, unsigned int iter_max);    
+
+template complexf
+    armijoBacktrackingLS<complexf, discrepancies::EvalFunc<complexf>>(
+        const std::vector<discrepancies::EvalFunc<complexf>>& func,
+        array::Array<complexf> func_vals, array::Array<complexf> jacobian,
+        array::Array<complexf> init_params, array::Array<complexf> increment,
+        complexf alpha, complexf rho, complexf c, unsigned int iter_max);    
+
+template complexd
+    armijoBacktrackingLS<complexd, std::function<complexd(array::Array<complexd>)>>(
+        const std::vector<std::function<complexd(array::Array<complexd>)>>& func,
+        array::Array<complexd> func_vals, array::Array<complexd> jacobian,
+        array::Array<complexd> init_params, array::Array<complexd> increment,
+        complexd alpha, complexd rho, complexd c, unsigned int iter_max);    
+
+template complexd
+    armijoBacktrackingLS<complexd, discrepancies::EvalFunc<complexd>>(
+        const std::vector<discrepancies::EvalFunc<complexd>>& func,
+        array::Array<complexd> func_vals, array::Array<complexd> jacobian,
+        array::Array<complexd> init_params, array::Array<complexd> increment,
+        complexd alpha, complexd rho, complexd c, unsigned int iter_max);    
+
+template complexdd
+    armijoBacktrackingLS<complexdd, std::function<complexdd(array::Array<complexdd>)>>(
+        const std::vector<std::function<complexdd(array::Array<complexdd>)>>& func,
+        array::Array<complexdd> func_vals, array::Array<complexdd> jacobian,
+        array::Array<complexdd> init_params, array::Array<complexdd> increment,
+        complexdd alpha, complexdd rho, complexdd c, unsigned int iter_max);    
+
+template complexdd
+    armijoBacktrackingLS<complexdd, discrepancies::EvalFunc<complexdd>>(
+        const std::vector<discrepancies::EvalFunc<complexdd>>& func,
+        array::Array<complexdd> func_vals, array::Array<complexdd> jacobian,
+        array::Array<complexdd> init_params, array::Array<complexdd> increment,
+        complexdd alpha, complexdd rho, complexdd c, unsigned int iter_max);    
+
 
 } // namespace gallite::optimize

@@ -107,7 +107,7 @@ class Array{
 
     T vvprod(Array<T>& arg);
 
-    Array<T> mmprod(Array<T> arg);
+    Array<T> mmprod(Array<T> arg, bool transposed = false);
 };
 
 template <typename T, typename U>
@@ -144,10 +144,13 @@ template <typename T>
 Array<T> ones(std::vector<int> shape);
 
 template <typename T> 
+Array<T> eye(int shape, T value = static_cast<T> (1.));
+
+template <typename T> 
 Array<T> ones_like(const Array<T>& like);
 
 template <typename T> 
-Array<T> linspace(T begin, T end, int number);
+Array<T> linspace(T begin, T end, int number, bool endpoint = false);
 
 template <typename T> 
 Array<T> operator+ (T a, Array<T>& b);
@@ -169,5 +172,8 @@ Array<T> operator/(T a, Array<T>& b);
 
 template <typename T>
 bool is_close(const Array<T>& a, const Array<T>& b, T eps = static_cast<T>(1E-7)); // , T eps = static_cast <T> (1E-7)
+
+template <typename T> 
+Array<T> mvprod(Array<T>& matrix, Array<T>& vector, bool transpose_m = false);
 
 } // namespace gallite::array

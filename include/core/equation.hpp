@@ -40,7 +40,6 @@ namespace gallite::equation{
 template <typename T>
 T getPI();
 
-
 #ifndef PARAMARR
 #define PARAMARR(T) array::Array<T>
 #endif
@@ -88,7 +87,7 @@ class ParamInitializer
 
     public:
 
-    ParamInitializer(int param_count, const prod::Domain1D<G>& domain, 
+    ParamInitializer(int param_count, char var_name, const prod::Domain1D<G>& domain, 
                      const std::vector<operators::BoundaryCond<G, T>>& operators, int n_freq = 0);
 
     PARAMARR(T)& getParams();

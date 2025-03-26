@@ -49,7 +49,14 @@ template <typename T, typename G, typename discrepancy_eval, typename discrepanc
 array::Array<T> newton_opt(const std::vector<discrepancy_eval>& func,
                            const std::vector<std::vector<discrepancy_jacob>>& deriv,
                            array::Array<T> position,
-                           G eps = static_cast <G> (1E-6), int epochs_max = 1E4);
+                           G eps = static_cast <G> (1E-6), int epochs_max = 1E4,
+                           bool levenberg_marq_on = false, bool armijo_on = false);
+
+template <typename T, typename discrepancy_type>
+T armijoBacktrackingLS(const std::vector<discrepancy_type>& func,
+                       array::Array<T> func_vals, array::Array<T> jacobian,
+                       array::Array<T> init_params, array::Array<T> increment,
+                       T alpha, T rho, T c, unsigned int iter_max = 1E2);
 
 // template <typename T>
 // array::Array<T> recalcValues(array::Array<T> prev_vals, const array::Array<T> params,

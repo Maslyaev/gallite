@@ -59,7 +59,21 @@ T EvalFunc<T>::operator()(PARAMARR(T) parameters) const
             params_vals *= parameters.at((*param_idxs).at(param_pair)); // ).at(
 
         value += (*precalculated_multipliers).at(precalc_idx) * params_vals;
+        // std::cout << "| " << precalc_idx << " : " << (*precalculated_multipliers).at(precalc_idx) << " with " << params_vals << "|";
     }
+    // std::cout << '\n'
+
+    // if (true)//std::abs(value) < std::abs(T(1E-20)))
+    // {
+    //     T max(0.);
+    //     std::cout << "Obtained " << std::abs(value) << " values from: \n"; 
+    //     for (int precalc_idx = 0; precalc_idx < (*precalculated_multipliers).size(); precalc_idx++)
+    //     {
+    //         std::cout << (*precalculated_multipliers).at(precalc_idx) << ' ';
+    //         if 
+    //     }
+    //     std::cout << '\n';
+    // }
     return value;        
 }
 
@@ -128,11 +142,11 @@ Discrepancy<T, G>::Discrepancy(){}
 
 
 template <typename T, typename G>
-void Discrepancy<T, G>::constructParamIdxs(const equation::Equation<T, G>& input_equation)
+void Discrepancy<T, G>::constructParamIdxs(std::map<char, fourier::CorrectedFourierSeries<T, G>> solution_series)
 {
     this->param_idxs = std::map<std::pair<char, int>, int>();
     int global_idx = 0;
-    for (auto const& [key, series] : *(input_equation.solution_series))
+    for (auto const& [key, series] : solution_series)
     {
         // int param_num = series.getParamCount();
         int param_num = series.getParamCount();
@@ -227,13 +241,26 @@ OperatorDiscrepancy<T, G>::OperatorDiscrepancy(const basisfunc::Harmonic<T, G>& 
                                                const std::map<char, fourier::CorrectedFourierSeries<T, G>>& series,
                                                const equation::Equation<T, G>& input_equation, const prod::Domain1D<G>& domain)
 {
-    this->constructParamIdxs(input_equation);
+    this->constructParamIdxs(series);
     this->parameters_keys = input_equation.getParametersKeys(); // std::vector<std::vector<std::pair<char, int>>> 
     // std::cout << "boop!\n";    
     auto precalc = input_equation.getODParamMultipliers(basis_exp, harmonic_idx, series, 
                                                         this->parameters_keys, domain);
     this->precalculated_additive     = precalc.first;
     this->precalculated_multipliers  = precalc.second;
+
+    // T max(0.);
+    // std::cout << "In OperatorDiscr with b.f. " << harmonic_idx << " : " << this->precalculated_additive << '\n';
+    // for (auto const& mult : this->precalculated_multipliers)
+    // {
+    //     if (std::abs(mult) > std::abs(max))
+    //         max = mult;
+    //     std::cout << mult << ' '; 
+    // }
+
+    // std::cout << "with max = " << max << '\n';
+
+        
     this->unrewritable_parts = std::vector<std::function<T(std::map<char, PARAMARR(T)>)>>();
 }
 
@@ -244,7 +271,7 @@ template <typename T, typename G>
 ConsistencyDiscrepancy<T, G>::ConsistencyDiscrepancy(const std::map<char, fourier::CorrectedFourierSeries<T, G>>& series,
                                                      const equation::Equation<T, G>& input_equation, std::pair<G, G> loc)
 {
-    this->constructParamIdxs(input_equation);
+    this->constructParamIdxs(series);
 
     this->parameters_keys = input_equation.getParametersKeys(); // std::vector<std::vector<std::pair<char, int>>> 
     auto precalc = input_equation.getCParamMultipliers(series, this->parameters_keys, loc.first, loc.second);
@@ -258,11 +285,11 @@ InitialCondDiscrepancy<T, G>::InitialCondDiscrepancy(){}
 
 template <typename T, typename G>
 InitialCondDiscrepancy<T, G>::InitialCondDiscrepancy(const std::map<char, fourier::CorrectedFourierSeries<T, G>>& series,
-                                                     const equation::Equation<T, G>& input_equation, char var, int ord, G loc, T val) // TODO: implement arbitrary operator form
+                                                     char var, int ord, G loc, T val) // TODO: implement arbitrary operator form
 {
     int condition_param_count = series.at(var).getParamCount();
     this->parameters_keys.reserve(condition_param_count);
-    this->constructParamIdxs(input_equation);
+    this->constructParamIdxs(series);
 
     this->unrewritable_parts = std::vector<std::function<T(std::map<char, PARAMARR(T)>)>>();
     this->precalculated_additive = -val;

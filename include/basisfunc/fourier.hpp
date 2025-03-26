@@ -27,6 +27,9 @@ template <typename T, typename G>
 std::function<T(G)> constructEvalFunc(std::vector<std::function<T(G)>> intrinsic_coeffs,
                                       T exponential, int power);
 
+template <typename T, typename G>
+std::function<T(G)> constructEvalFunc(std::vector<std::tuple<std::vector<std::function<T(G)>>, T, int>> term_eval_components);
+
 template <typename T>
 array::Array<T> fftfreq(int n, T d);
 
@@ -38,6 +41,9 @@ array::Array<T> ifft(array::Array<T> padded_arr, int original_comp_count = 0);
 
 template<class T>
 void performFFT_bitwise(const array::Array<T>& a, array::Array<T>& b, int log2n);
+
+template<class T>
+void performIFFT_bitwise(const array::Array<T>& a, array::Array<T>& b, int log2n);
 
 template <typename T>
 array::Array<T> performFFT_req(array::Array<T> f, int n_freq, int s = 1);

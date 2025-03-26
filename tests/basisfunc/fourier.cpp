@@ -3,10 +3,12 @@
 #include <math.h>
 #include <complex>
 #include <typeinfo>
+#include <iomanip>
 
 #include "array/array.hpp"
 #include "basisfunc/prod.hpp"
 #include "basisfunc/fourier.hpp"
+#include "basisfunc/basis.hpp"
 
 #include "../tester.hpp"
 
@@ -49,7 +51,6 @@ void runFourierTest()
     std::cout << ".at(5)" << std::abs(test_fft.at(5) - std::complex<G> (-2.321193, -2.750496)) << '\n';
     std::cout << ".at(10)" << std::abs(test_fft.at(10) - std::complex<G> (-0.309366, -1.247028)) << '\n';
 
-    // TEST_ASSERT(true)
     TEST_ASSERT(std::abs(test_fft.at(0) - std::complex<G> (23.072129)) < std::abs(static_cast <T> (eps))           &&
                 std::abs(test_fft.at(5) - std::complex<G> (-2.321193, -2.750496)) < std::abs(static_cast <T> (eps)) &&
                 std::abs(test_fft.at(10) - std::complex<G> (-0.309366, -1.247028)) < std::abs(static_cast <T> (eps))
@@ -65,15 +66,23 @@ void runCFSTest()
     G eps = static_cast<G> (1E-4); // Low error threshold to account for float args      
 
     int eq_order = 2;
-    Array<G> internal_nodes = linspace<G>(static_cast<G> (0), static_cast<G> (10), 30);
-    internal_nodes += (internal_nodes.at(1) - internal_nodes.at(0));
-    gallite::prod::Domain1D<G> domain(static_cast<G> (0.),
-                                      internal_nodes.at(internal_nodes.size()-1) + (internal_nodes.at(1) - internal_nodes.at(0)),
+    Array<G> internal_nodes = linspace<G>(-gallite::basisfunc::getPI<G>(), 
+                                          gallite::basisfunc::getPI<G>(), 64);
+
+    internal_nodes = internal_nodes.get_slice({1, -1, 1});
+
+    gallite::prod::Domain1D<G> domain(-gallite::basisfunc::getPI<G>(),
+                                      gallite::basisfunc::getPI<G>(),
                                       internal_nodes, 4);
 
     Array<G> test_grid = domain.grid;
     std::function<T(G)> sine([](G arg){return std::sin(static_cast<T>(arg));});
     Array<G> freqs = fftfreq(test_grid.size(), test_grid.at(1) - test_grid.at(0));
+    
+    std::cout << std::fixed << std::setprecision(10);
+    for (auto const freq: freqs)
+        std::cout << freq << ' '; std::cout << '\n';
+
     Array<T> sine_array = apply<T, G>(test_grid, sine);
     Array<T> fft_comps = fft(sine_array);
 

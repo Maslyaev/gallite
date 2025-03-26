@@ -4,8 +4,11 @@
 #include <complex>
 #include <typeinfo>
 
+#include <iomanip>
+
 #include "array/array.hpp"
 #include "basisfunc/prod.hpp"
+#include "basisfunc/basis.hpp"
 
 #include "../tester.hpp"
 
@@ -22,6 +25,7 @@
 #endif
 
 using namespace gallite::array;
+using namespace gallite::basisfunc;
 using namespace gallite::prod;
 
 template <typename T>
@@ -74,13 +78,52 @@ void runProdTest()
     Array<T> disconts_1 = linspace<T>(static_cast<T> (-1.), static_cast<T> (1.), 512);
     disconts_1 = disconts_1.get_slice({1, -1, 1});
     Domain1D<T> domain_1(static_cast<T>(-1.), static_cast<T>(1.), disconts_1, 5);
-    TEST_ASSERT(std::abs(integrate(val_poly_3, domain_1)) < eps);
+    TEST_ASSERT(std::abs(integrate_GQ(val_poly_3, domain_1)) < eps);
 
     Array<T> disconts_2 = linspace<T>(static_cast<T> (0), static_cast<T> (3), 512);
     disconts_2 = disconts_2.get_slice({1, -1, 1});
 
     Domain1D<T> domain_2(static_cast<T>(0.), static_cast<T>(3.), disconts_2, 3);
-    TEST_ASSERT(std::abs(integrate(val_poly_2, domain_2) - T(27./3.)) < eps);
+    TEST_ASSERT(std::abs(integrate_GQ(val_poly_2, domain_2) - T(27./3.)) < eps);
+}
+
+template <typename T, typename G>
+void testBasisIntegration()
+{
+    std::function<T(G)> func = std::function<T(G)>([](G arg){return T(-1.);});
+    T freq_1(0.), freq_2(1/(2.*getPI<double>())), freq_3(1./(2.*getPI<double>())); // (0.156668);
+
+    std::function<T(G)> eval_func_1 = std::function<T(G)>([freq = freq_1, func](G arg)
+                                                          {return std::exp(T(0., 1.) * T(2.) * freq * T(arg) * getPI<T>()) *
+                                                           std::conj(func(arg));});
+
+    std::function<T(G)> eval_func_2 = std::function<T(G)>([freq = freq_2, func](G arg)
+                                                          {return std::exp(T(0., 1.) * T(2.) * freq * T(arg) * getPI<T>()) *
+                                                           std::conj(func(arg));});
+
+    std::function<T(G)> eval_func_3 = std::function<T(G)>([freq = freq_3, func](G arg)
+                                                          {return std::exp(T(0., 1.) * T(2.) * freq * T(arg) * getPI<T>()) *
+                                                           std::conj(func(arg));});
+
+    Array<G> disconts_1 = linspace<G>(static_cast<G> (-getPI<G>()), static_cast<G> (getPI<G>()), 128);
+    disconts_1 = disconts_1.get_slice({1, -1, 1});
+    Domain1D<G> domain(static_cast<G>(-getPI<G>()), static_cast<G>(getPI<G>()), disconts_1, 3);
+
+    std::cout << std::fixed << std::setprecision(10);
+
+    std::cout << "Integr with const basis function " << freq_1 << ' ' << integrate_GQ(eval_func_1, domain) << '\n';
+    std::cout << '\n';
+    for (auto grid : domain.grid)
+        std::cout << grid << " : " << eval_func_2(grid) << " | "; std::cout << '\n';
+
+    std::cout << "Integr with arbitrary basis function " << freq_2 << integrate_GQ(eval_func_2, domain) << '\n';
+    std::cout << '\n';
+    for (auto grid : domain.grid)
+        std::cout << grid << " : " << eval_func_3(grid) << " | "; std::cout << '\n';
+        
+    std::cout << "Integr with realistic function " << freq_3 << integrate_GQ(eval_func_3, domain) << '\n';
+    std::cout << "testval " << std::exp(-getPI<T>()) << '\n';
+
 }
 
 int main()
@@ -92,6 +135,8 @@ int main()
     runProdTest<complexf>();
     runProdTest<complexd>();
     runProdTest<complexdd>();
+
+    testBasisIntegration<complexdd, long double>();
 
     return 0;
 }

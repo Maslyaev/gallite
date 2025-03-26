@@ -57,7 +57,7 @@ void runOptimizeTest()
     std::vector<T> init_pos_sq = {static_cast <T> (-5.) + (-b - std::sqrt(std::pow(b, 2) - static_cast <T> (4.)*a*c))/
                                   (static_cast <T> (2.)*a),
                                   static_cast <T> (5.) + (- b + std::sqrt(std::pow(b, 2) - static_cast <T> (4.)*a*c))/
-                                  (static_cast <T> (2.)*a)};
+                                  (static_cast <T> (2.)*a)}; // TODO: refine conversions
 
     std::vector<T> roots;
     roots.reserve(2);
