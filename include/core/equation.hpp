@@ -72,6 +72,8 @@ struct Term
          coeff = std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})));
 
     std::pair<std::vector<char>, std::vector<int>> getFactorKeys() const;
+
+    T operator()(G arg, std::map<char, fourier::CorrectedFourierSeries<T, G>> *series);
 };
 
 template <typename T, typename G>
@@ -116,7 +118,30 @@ class EquationIndepPart
 
     T operator()(G arg) const;
 
-    T getFourier(int comp_idx, G freq, const prod::Domain1D<G>& domain) const;
+    T getFourier(int comp_idx, const prod::Domain1D<G>& domain) const;
+};
+
+template <typename T, typename G>
+class UnreducedPart
+{
+    int n_freq;
+    std::vector<Term<T, G>> terms;
+    std::map<char, fourier::CorrectedFourierSeries<T, G>> *series;
+    std::function<T(G)> eval_func;
+
+    public:
+
+    UnreducedPart();
+
+    UnreducedPart(std::vector<Term<T, G>> terms, const prod::Domain1D<G>& domain, int n_freq);
+
+    void setSeries(std::map<char, fourier::CorrectedFourierSeries<T, G>> *series);
+
+    void update();
+
+    T compute(G arg) const; // Introduced for consistency-based discrepancies
+
+    T getFourier(int comp_idx, const prod::Domain1D<G>& domain);    
 };
 
 template <typename T, typename G>
@@ -124,7 +149,7 @@ class Equation
 {
     std::vector<Term<T, G>> indep_func_terms;
 
-    public:    
+    public:
     std::vector<Term<T, G>> terms;
     
     EquationIndepPart<T, G> indep_part;

@@ -18,6 +18,8 @@ set(CORE_HDR
     "core/operator.hpp"
     "core/equation.hpp"
     "core/discrepancies.hpp"
+    "core/pythontools.hpp"
+    "core/onfunc.hpp"
     )
 
 set(ROOT_HDR

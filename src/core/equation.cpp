@@ -109,19 +109,12 @@ ParamInitializer<T, G>::ParamInitializer(int param_count, char var_name, const p
             dirichlet_bc.push_back(bc);
         else if ((bc.bctype == operators::CondType::Neumann) && (bc.var == var_name))
             neumann_bc.push_back(bc);
-        // else
-        //     throw std::runtime_error("Operator & Periodic BC not yet implemented, use Neumann or Dirichlet ones instead.");
     }
 
     if (neumann_bc.size() == 0)
     {
         if (dirichlet_bc.size() == 1)
         {    
-            // array::Array<T> 
-            //     fparams = fourier::fourierCoeffToIntegration(fourier::fft<T>(array::full_like<T, G>(domain.grid, 
-            //                                                                                         dirichlet_bc.at(0).value)),
-            //                                                  domain);
-
             array::Array<T> 
                 fparams = fourier::fft<T>(array::full_like<T, G>(domain.grid, dirichlet_bc.at(0).value))/T(dsize);
                          
@@ -139,7 +132,7 @@ ParamInitializer<T, G>::ParamInitializer(int param_count, char var_name, const p
             {
                 *it = (T(1.) - *it) * dirichlet_bc.at(0).value + *it * dirichlet_bc.at(1).value;
             }
-            // array::Array<T> fparams = fourier::fourierCoeffToIntegration(fourier::fft(interp_vals), domain)
+
             array::Array<T> fparams = fourier::fft(interp_vals) / T(dsize);
             
             parameters.append(fparams.get_slice(std::make_tuple(0, int(n_freq/2), 1)));
@@ -287,7 +280,7 @@ std::pair<T, std::vector<T>>
 {
     std::vector<T> multipliers(keys.size(), static_cast <T> (0.));
 
-    T additive_val = indep_part.getFourier(exp_idx, basis_exp.freq, domain); // TODO: investigate cause of "-"
+    T additive_val = indep_part.getFourier(exp_idx, domain); // TODO: investigate cause of "-"
     std::map<std::vector<std::pair<char, int>>, std::vector<std::tuple<std::vector<std::function<T(G)>>, T, int>>>
         multipl_calc_terms;
 
@@ -297,9 +290,6 @@ std::pair<T, std::vector<T>>
             continue;
 
         std::pair<std::vector<char>, std::vector<int>> term_info = term.getFactorKeys();
-        // std::cout << "Info about term: ";
-        // for (int factor_idx = 0; factor_idx < term_info.first.size(); factor_idx++)
-        //     std::cout << term_info.first.at(factor_idx) << " - " << term_info.second.at(factor_idx) << ' '; std::cout << '\n';
 
         std::vector<std::vector<std::pair<char, int>>> mentioned_terms;
         mentioned_terms.reserve(term_info.first.size());
@@ -358,9 +348,6 @@ std::pair<T, std::vector<T>>
         }
     }
 
-    // ADD PRAGMA OMP?
-    // #pragma omp parallel for
-    // for (auto const& [parsing_repr, eval_terms] : multipl_calc_terms)
     #pragma omp parallel for
     for(int i = 0; i < multipl_calc_terms.size(); i++)
     {
@@ -368,33 +355,9 @@ std::pair<T, std::vector<T>>
         std::advance(calc_term, i);         
         int multiplier_idx = std::find(keys.begin(), keys.end(), (*calc_term).first) - keys.begin();
 
-        // T sum(0.), eps(1E-25);
-        // for (auto const& term : (*calc_term).second)
-        //     sum += std::get<1>(term); 
-
-        // if (prod::closeToInt<T>(sum, eps) && (std::abs(sum) > std::abs(eps))) // TODO: precision-dependent eps
-        //     multipliers[multiplier_idx] += T(0.);
-        // else
-        // {
-            std::function<T(G)> eval_fun = fourier::constructEvalFunc<T, G>((*calc_term).second);
-            multipliers[multiplier_idx] += prod::integrate_GQ<T, G>(eval_fun, domain);
-        // }
-
+        std::function<T(G)> eval_fun = fourier::constructEvalFunc<T, G>((*calc_term).second);
+        multipliers[multiplier_idx] += prod::integrate_GQ<T, G>(eval_fun, domain);
     }
-
-    // auto max_multipl = std::abs(multipliers.at(0));
-    // for (auto const& multipl : multipliers)
-    // {
-    //     if (max_multipl < std::abs(multipl))
-    //         max_multipl = std::abs(multipl);
-    // }
-
-    // std::cout << "Multipliers: max = " << max_multipl << " size: " << multipliers.size() << '\n';
-    // for (auto const& mult : multipliers)
-    //     std::cout << mult << ' '; std::cout << '\n';
-    
-    // for (auto const& [key, srs] : series)
-    //     std::cout << key << ": "<< srs.getParamCount() << ' '; std::cout << '\n';
 
     return std::make_pair(additive_val, multipliers);
 }
@@ -406,7 +369,7 @@ std::pair<T, std::vector<T>>
                                          const std::vector<std::vector<std::pair<char, int>>>& keys,
                                          G left, G right) const
 {
-    // This method differs from the getODParamMultipliers only by the lack on Fourier domain integration
+    // This method differs from the getODParamMultipliers only by absence of Fourier domain integration
     std::vector<T> multipliers(keys.size(), static_cast <T> (0.));
     T additive_val = indep_part.getCallable()(right) - indep_part.getCallable()(left);
     std::map<std::vector<std::pair<char, int>>, std::vector<std::tuple<std::vector<std::function<T(G)>>, T, int>>>
@@ -424,7 +387,7 @@ std::pair<T, std::vector<T>>
         mentioned_terms.reserve(term_info.first.size());
         for (char key : term_info.first)
         {
-            int params_num = series.at(key).getParamCount(); // std::get<0>(series.at(key).comp_num);
+            int params_num = series.at(key).getParamCount();
             std::vector<std::pair<char, int>> term_params_keys_matched;
             term_params_keys_matched.reserve(params_num);
             for (int param_idx = 0; param_idx < params_num; param_idx++)
@@ -471,8 +434,6 @@ std::pair<T, std::vector<T>>
         auto calc_term = multipl_calc_terms.begin();
         std::advance(calc_term, i);         
 
-    // for (auto const& [parsing_repr, eval_terms] : multipl_calc_terms)
-    // {
         int multiplier_idx = std::find(keys.begin(), keys.end(), (*calc_term).first) - keys.begin();
 
         std::function<T(G)> eval_fun = fourier::constructEvalFunc<T, G>((*calc_term).second);
@@ -487,6 +448,64 @@ std::function<T(G)> getElementaryCallable(const Term<T, G>& term)
 {
     return std::function<T(G)>([const_part = term.coeff_const_part, func_part = term.coeff_eval_part](G arg)
                                {return const_part * T(func_part(arg));});
+}
+
+template <typename T, typename G>
+UnreducedPart<T, G>::UnreducedPart(){}
+
+template <typename T, typename G>
+UnreducedPart<T, G>::UnreducedPart(std::vector<Term<T, G>> terms, const prod::Domain1D<G>& domain, int n_freq)
+: terms(terms)
+{
+    if (n_freq == 0 || n_freq > domain.size())
+        n_freq = domain.size();
+
+    // std::vector<std::vector<std::tuple<char, int>>> terms_descr;
+    // terms_descr.reserve(terms.size());
+    
+    // for (Term<T, G> const term : terms)
+    // {
+    //     // std::pair<std::vector<char>, std::vector<int>> keys = term.getFactorKeys();
+    //     std::vector<std::tuple<T, std::function<T(G)>, char, int, std::function<T(T)>>> single_term_descr;
+        
+    //     for (int fidx = 0; fidx < keys.first.size(); fidx++)
+    //         single_term_descr.push_back(std::make_tuple<char, int>(single_term_descr.first, single_term_descr.second));
+
+    //     terms_descr.push_back(single_term_descr)
+    // }
+    eval_func = std::function<T(G)>([series, terms](T arg)
+                                    {T val(0.);
+                                     for (Term<T, G> const& term : terms)
+                                     {
+                                        // T term_val 
+                                        // for (int idx = 0; idx < term.vars.size(); idx++)
+
+                                        // T cfs_part = (&series.at(term.vars)).getFactor();
+                                        //  val += term
+                                     }
+                                     })
+}
+
+template <typename T, typename G>
+void UnreducedPart<T, G>::setSeries(std::map<char, fourier::CorrectedFourierSeries<T, G>> *series)
+{
+    this->series = series;
+}
+
+template <typename T, typename G>
+void UnreducedPart<T, G>::update() // Recalculate FFT, based on the new parameters of the CFS, stored in *series
+{
+    domain.grid.apply(this->eval_func);
+}
+
+template <typename T, typename G>
+T UnreducedPart<T, G>::compute(G arg) const // Introduced for consistency-based discrepancies
+{
+    T value(0.);
+    for (Term<T, G> const& term : terms)
+    {
+        
+    }
 }
 
 template <typename T, typename G>
@@ -557,23 +576,8 @@ T EquationIndepPart<T, G>::operator()(G arg) const
 }
 
 template <typename T, typename G>
-T EquationIndepPart<T, G>::getFourier(int comp_idx, G freq, const prod::Domain1D<G>& domain) const
+T EquationIndepPart<T, G>::getFourier(int comp_idx, const prod::Domain1D<G>& domain) const
 {
-    // if (this->fftfreq.at(comp_idx) != freq)
-    // {
-    //     std::cout << this->fftfreq.at(comp_idx) << " vs " << freq << '\n';
-    //     throw std::runtime_error(" Frequecies of decomposition does not match Fourier basis freq");
-    // }
-
-    
-    // std::function<T(G)> eval_func = std::function<T(G)>([freq = freq, func = this->getCallable()](G arg)
-    //                                                     {return std::exp(T(0., 1.) * T(2.) * T(freq) * getPI<T>() * arg) *
-    //                                                      func(arg);}); 
-    // T res = prod::integrate_GQ(eval_func, domain);
-    // std::cout << "Comparison between integration and FFT: " << res << ' ' <<  fourier_repr.at(comp_idx) << '\n';
-    // std::cout << "On left: " << this->getCallable()(domain.grid.at(0)) << " & freq is " << freq << '\n';
-
-
     return fourier_repr.at(comp_idx);
 }
 
@@ -605,6 +609,21 @@ std::pair<std::vector<char>, std::vector<int>> Term<T, G>::getFactorKeys() const
         }
     }
     return std::make_pair(resulting_factors, resulting_deriv_ords);
+}
+
+template <typename T, typename G>
+T Term<T, G>::operator()(G arg, std::map<char, fourier::CorrectedFourierSeries<T, G>> *series)
+{
+    T val(0.);
+    for (int idx = 0; idx < vars.size(); idx++)
+    {
+        T cfs_val = (&series).at(vars.at(idx)).getFactor();    
+
+    }
+
+    T funcval = 
+
+    return coeff_const_part * coeff_eval_part(arg) * 
 }
 
 // Explicit instantiation

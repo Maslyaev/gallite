@@ -6,7 +6,7 @@ set(ARRAY_SRC
     "array/array.cpp"
     "array/linalg.cpp"
     "array/optimize.cpp"
-    # "array/precond.cpp"      
+    # "array/precond.cpp"
     )
 
 set(BASIS_SRC
@@ -19,6 +19,8 @@ set(CORE_SRC
     "core/operator.cpp"
     "core/equation.cpp"
     "core/discrepancies.cpp"
+    "core/pythontools.cpp"
+    "core/onfunc.cpp"    
     )
 
 set(ROOT_SRC

@@ -25,13 +25,13 @@ class EvalFunc
     const std::map<std::pair<char, int>, int> *param_idxs;
 
     const std::vector<std::vector<std::pair<char, int>>> *parameters_keys;
-    const std::vector<std::function<T(std::map<char, PARAMARR(T)>)>> *unrewritable_parts;
+    const std::vector<std::function<T(std::map<char, PARAMARR(T)>)>> *unreducible_parts;
 
     EvalFunc();
 
     EvalFunc(const T *precalculated_additive, const std::vector<T> *precalculated_multipliers, 
              const std::vector<std::vector<std::pair<char, int>>> *parameters_keys, 
-             const std::vector<std::function<T(std::map<char, PARAMARR(T)>)>> *unrewritable_parts, 
+             const std::vector<std::function<T(std::map<char, PARAMARR(T)>)>> *unreducible_parts, 
              const std::map<std::pair<char, int>, int> *param_idxs);
 
     T operator()(PARAMARR(T) parameters) const;
@@ -50,7 +50,7 @@ class EvalJacob
     const std::map<std::pair<char, int>, int> *param_idxs;
 
     const std::vector<std::vector<std::pair<char, int>>> *parameters_keys;
-    const std::vector<std::function<T(std::map<char, PARAMARR(T)>)>> *unrewritable_parts;
+    const std::vector<std::function<T(std::map<char, PARAMARR(T)>)>> *unreducible_parts;
 
     public:
 
@@ -58,7 +58,7 @@ class EvalJacob
 
     EvalJacob(const T *precalculated_additive, const std::vector<T> *precalculated_multipliers,
               const std::vector<std::vector<std::pair<char, int>>> *parameters_keys,
-              const std::vector<std::function<T(std::map<char, PARAMARR(T)>)>> *unrewritable_parts,
+              const std::vector<std::function<T(std::map<char, PARAMARR(T)>)>> *unreducible_parts,
               const std::map<std::pair<char, int>, int> *param_idxs, int deriv_param_idx);
 
     T operator()(PARAMARR(T) parameters) const;
@@ -82,7 +82,7 @@ class Discrepancy{
     std::map<std::pair<char, int>, int> param_idxs;
 
     std::vector<std::vector<std::pair<char, int>>> parameters_keys;
-    std::vector<std::function<T(std::map<char, PARAMARR(T)>)>> unrewritable_parts;
+    std::vector<std::function<T(std::map<char, PARAMARR(T)>)>> unreducible_parts;
 
     EvalFunc<T> eval_lambda;
     std::vector<EvalJacob<T>> grad_lambdas;

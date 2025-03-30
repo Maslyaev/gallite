@@ -31,25 +31,18 @@ EvalFunc<T>::EvalFunc(){}
 template <typename T>
 EvalFunc<T>::EvalFunc(const T *precalculated_additive, const std::vector<T> *precalculated_multipliers, 
                       const std::vector<std::vector<std::pair<char, int>>> *parameters_keys, 
-                      const std::vector<std::function<T(std::map<char, PARAMARR(T)>)>> *unrewritable_parts, 
+                      const std::vector<std::function<T(std::map<char, PARAMARR(T)>)>> *unreducible_parts, 
                       const std::map<std::pair<char, int>, int> *param_idxs)
 : precalculated_additive(precalculated_additive), 
   precalculated_multipliers(precalculated_multipliers),
   parameters_keys(parameters_keys),
-  unrewritable_parts(unrewritable_parts),
-  param_idxs(param_idxs)
-{
-    // std::cout << "precalc additive: " << *precalculated_additive << " in " << precalculated_additive;
-    // std::cout << " precalc mult 1: " << (*precalculated_multipliers).size() << " in " << precalculated_multipliers  << '\n';
-    // std::cout << (*parameters_keys).size() << ' ' << (*parameters_keys).size() << " " << (*param_idxs).size() << '\n';
-}
+  unreducible_parts(unreducible_parts),
+  param_idxs(param_idxs) 
+{}
 
 template <typename T>
 T EvalFunc<T>::operator()(PARAMARR(T) parameters) const
 {
-    // std::cout << "precalc additive: " << *precalculated_additive << " in " << precalculated_additive;
-    // std::cout << " precalc mult 1: " << (*precalculated_multipliers).size() << " in " << precalculated_multipliers  << '\n';
-    // std::cout << (*parameters_keys).size() << ' ' << (*parameters_keys).size() << " " << (*param_idxs).size() << '\n';
 
     T value = *precalculated_additive;
     for (int precalc_idx = 0; precalc_idx < (*precalculated_multipliers).size(); precalc_idx++)
@@ -59,21 +52,7 @@ T EvalFunc<T>::operator()(PARAMARR(T) parameters) const
             params_vals *= parameters.at((*param_idxs).at(param_pair)); // ).at(
 
         value += (*precalculated_multipliers).at(precalc_idx) * params_vals;
-        // std::cout << "| " << precalc_idx << " : " << (*precalculated_multipliers).at(precalc_idx) << " with " << params_vals << "|";
     }
-    // std::cout << '\n'
-
-    // if (true)//std::abs(value) < std::abs(T(1E-20)))
-    // {
-    //     T max(0.);
-    //     std::cout << "Obtained " << std::abs(value) << " values from: \n"; 
-    //     for (int precalc_idx = 0; precalc_idx < (*precalculated_multipliers).size(); precalc_idx++)
-    //     {
-    //         std::cout << (*precalculated_multipliers).at(precalc_idx) << ' ';
-    //         if 
-    //     }
-    //     std::cout << '\n';
-    // }
     return value;        
 }
 
@@ -83,18 +62,15 @@ EvalJacob<T>::EvalJacob(){}
 template <typename T>
 EvalJacob<T>::EvalJacob(const T *precalculated_additive, const std::vector<T> *precalculated_multipliers,
                         const std::vector<std::vector<std::pair<char, int>>> *parameters_keys,
-                        const std::vector<std::function<T(std::map<char, PARAMARR(T)>)>> *unrewritable_parts,
+                        const std::vector<std::function<T(std::map<char, PARAMARR(T)>)>> *unreducible_parts,
                         const std::map<std::pair<char, int>, int> *param_idxs, int deriv_param_idx)
 : precalculated_additive(precalculated_additive),
   precalculated_multipliers(precalculated_multipliers),
   parameters_keys(parameters_keys),
-  unrewritable_parts(unrewritable_parts),
+  unreducible_parts(unreducible_parts),
   param_idxs(param_idxs),
   dpi(deriv_param_idx)
-{
-    // std::cout << "precalc additive: " << *precalculated_additive << " precalc mult 1: " << (*precalculated_multipliers).at(0) << '\n';
-    // std::cout << (*parameters_keys).at(0).at(0).first << ' ' << (*parameters_keys).at(0).at(0).second << " " << (*param_idxs).size() << '\n';
-}
+{}
 
 
 template <typename T>
@@ -148,7 +124,6 @@ void Discrepancy<T, G>::constructParamIdxs(std::map<char, fourier::CorrectedFour
     int global_idx = 0;
     for (auto const& [key, series] : solution_series)
     {
-        // int param_num = series.getParamCount();
         int param_num = series.getParamCount();
         for (int series_param_idx = 0; series_param_idx < param_num; series_param_idx++)
         {
@@ -160,7 +135,7 @@ void Discrepancy<T, G>::constructParamIdxs(std::map<char, fourier::CorrectedFour
 
 
 template <typename T, typename G>
-void Discrepancy<T, G>::setGradLambdas() // int param_num
+void Discrepancy<T, G>::setGradLambdas()
 {
     this->grad_lambdas.reserve(param_idxs.size());
 
@@ -179,11 +154,9 @@ void Discrepancy<T, G>::setEvalLambda()
         std::cout << "Parameters number:" << precalculated_multipliers.size() << " vs " << this->parameters_keys.size() << '\n';
         throw std::runtime_error{"Mismatch of param multipliers & their keys."};
     }
-    // std::cout << "In disr interface precalc additive: " << &(this->precalculated_additive);
-    // std::cout << " precalc mult 1: " << &(this->precalculated_multipliers) << '\n';   
 
     this->eval_lambda = EvalFunc<T>(&(this->precalculated_additive), &(this->precalculated_multipliers),
-                                    &(this->parameters_keys), &(this->unrewritable_parts),
+                                    &(this->parameters_keys), &(this->unreducible_parts),
                                     &(this->param_idxs));
 }
 
@@ -192,7 +165,7 @@ template <typename T, typename G>
 EvalJacob<T> Discrepancy<T, G>::partialDeriv(int deriv_param_idx)
 {
     return EvalJacob<T>(&(this->precalculated_additive), &(this->precalculated_multipliers),
-                        &(this->parameters_keys), &(this->unrewritable_parts),
+                        &(this->parameters_keys), &(this->unreducible_parts),
                         &(this->param_idxs), deriv_param_idx);
 }
 
@@ -242,26 +215,14 @@ OperatorDiscrepancy<T, G>::OperatorDiscrepancy(const basisfunc::Harmonic<T, G>& 
                                                const equation::Equation<T, G>& input_equation, const prod::Domain1D<G>& domain)
 {
     this->constructParamIdxs(series);
-    this->parameters_keys = input_equation.getParametersKeys(); // std::vector<std::vector<std::pair<char, int>>> 
-    // std::cout << "boop!\n";    
+    this->parameters_keys = input_equation.getParametersKeys();
     auto precalc = input_equation.getODParamMultipliers(basis_exp, harmonic_idx, series, 
                                                         this->parameters_keys, domain);
     this->precalculated_additive     = precalc.first;
     this->precalculated_multipliers  = precalc.second;
 
-    // T max(0.);
-    // std::cout << "In OperatorDiscr with b.f. " << harmonic_idx << " : " << this->precalculated_additive << '\n';
-    // for (auto const& mult : this->precalculated_multipliers)
-    // {
-    //     if (std::abs(mult) > std::abs(max))
-    //         max = mult;
-    //     std::cout << mult << ' '; 
-    // }
-
-    // std::cout << "with max = " << max << '\n';
-
         
-    this->unrewritable_parts = std::vector<std::function<T(std::map<char, PARAMARR(T)>)>>();
+    this->unreducible_parts = std::vector<std::function<T(std::map<char, PARAMARR(T)>)>>();
 }
 
 template <typename T, typename G>
@@ -277,7 +238,7 @@ ConsistencyDiscrepancy<T, G>::ConsistencyDiscrepancy(const std::map<char, fourie
     auto precalc = input_equation.getCParamMultipliers(series, this->parameters_keys, loc.first, loc.second);
     this->precalculated_additive     = precalc.first;
     this->precalculated_multipliers  = precalc.second;
-    this->unrewritable_parts = std::vector<std::function<T(std::map<char, PARAMARR(T)>)>>();
+    this->unreducible_parts = std::vector<std::function<T(std::map<char, PARAMARR(T)>)>>();
 }
 
 template <typename T, typename G>
@@ -291,7 +252,7 @@ InitialCondDiscrepancy<T, G>::InitialCondDiscrepancy(const std::map<char, fourie
     this->parameters_keys.reserve(condition_param_count);
     this->constructParamIdxs(series);
 
-    this->unrewritable_parts = std::vector<std::function<T(std::map<char, PARAMARR(T)>)>>();
+    this->unreducible_parts = std::vector<std::function<T(std::map<char, PARAMARR(T)>)>>();
     this->precalculated_additive = -val;
     this->precalculated_multipliers.reserve(condition_param_count);
 
