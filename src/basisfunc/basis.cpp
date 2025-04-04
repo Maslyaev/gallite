@@ -81,65 +81,59 @@ Monomial<T, G>::Monomial(int power, std::function<T(G)> intrinsic_coeff, std::fu
 {
     // example of an on_arg function is [t_0](T arg){return arg - t_0}
     // that is the linear function with slope = 1., thus its derivative is 1.
-    callable = [intrinsic_coeff, power = this->power, func = this->on_arg](G arg)
+    callable = [intrinsic_coeff, pow_from_base = this->power, func = this->on_arg](G arg, int power = -1)
     {
+        if (power == -1)
+            power = pow_from_base;
+
         return intrinsic_coeff(arg) * std::pow(static_cast<T>(func(arg)), power);
     };
 }
 
 template <typename T, typename G>
-T Monomial<T, G>::operator()(G arg) const
+T Monomial<T, G>::operator()(G arg, int d_ord) const
 {
-    return callable(arg);
+    if (d_ord == 0)
+        return callable(arg);
+    else
+        return diff(arg, d_ord);
 }
 
 template <typename T, typename G>
-Monomial<T, G> Monomial<T, G>::diff() const
+T Monomial<T, G>::diff(G arg, int d_ord) const
 {
     // Modify to return linear func if order is 1 and lower 
-    if (power >= 1)
+    if (power - d_ord >= 0)
     {
-        std::function<T(G)> new_intrinsic_coeff = std::function<T(G)>([pow = this->power, prev_coeff = this->intrinsic_coeff]
-                                                                       (G arg)
-                                                                       {
-                                                                           return static_cast<T>(pow) * prev_coeff(arg);
-                                                                       });
-
-        return Monomial<T, G>(power - 1, new_intrinsic_coeff, on_arg);
+        int from_powers(1.);
+        for (int ord_f = power; ord_f > power - d_ord; ord_f++)
+            from_powers *= ord_f;
+        
+        return T(from_powers) * callable(arg, power - d_ord);
     }
     else
     {
-        std::function<T(G)> new_intrinsic_coeff = [](G arg){return 0;};
-        return Monomial<T, G>(0, new_intrinsic_coeff, on_arg);
+        return T(0.);
     }
 }
+
 
 template <typename T, typename G>
 Harmonic<T, G>::Harmonic(G freq, std::function<T(G)> intrinsic_coeff)
 : freq(freq), intrinsic_coeff(intrinsic_coeff)
 {
-        T I1(0., 1.);    
-    // if (std::is_floating_point<T>::value)
-    //     exponent = T(2.) * getPI<T>() * freq; // TODO: rework logic of real-valued coefficients
-    // else
-        exponent = I1 * T(freq); // * T(2.) * getPI<T>() * 
+        exponent = T(0., 1.) * T(freq); 
 }
 
 template <typename T, typename G>
-T Harmonic<T, G>::operator()(G arg) const
+T Harmonic<T, G>::operator()(G arg, int d_ord) const
 {
-    return intrinsic_coeff(arg) * std::exp(exponent * arg);
+    if (d_ord == 0)
+        return intrinsic_coeff(arg) * std::exp(exponent * arg);
+    else
+        return std::pow(exponent, d_ord) * intrinsic_coeff(arg) * std::exp(exponent * arg);
 }
 
-
-template <typename T, typename G>
-Harmonic<T, G> Harmonic<T, G>::diff() const
-{
-    std::function<T(G)> new_intrinsic_coeff = std::function<T(G)>([exp = this->exponent, prev_coeff = this->intrinsic_coeff]
-                                                                  (G arg)
-                                                                  {return exp * prev_coeff(arg);});
-    return Harmonic<T, G>(freq, new_intrinsic_coeff);        
-}
 
 // Explicit instantiation for functions
 

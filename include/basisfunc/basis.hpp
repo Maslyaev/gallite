@@ -38,9 +38,9 @@ struct Monomial{ // : public AbstractFunction
     Monomial(int power, std::function<T(G)> intrinsic_coeff = std::function([](G arg){return static_cast <T> (1.);}),
              std::function<G(G)> on_arg = std::function([](G arg){return arg;}));
 
-    T operator()(G arg) const;
+    T operator()(G arg, int d_ord = 0) const;
 
-    Monomial<T, G> diff() const;
+    T diff(G arg, int d_ord = 0) const;
 };
 
 
@@ -54,9 +54,7 @@ struct Harmonic{ // : public AbstractFunction
 
     // std::tuple<std::function<T(T)>, T> split_exp() const;
 
-    T operator()(G arg) const;
-
-    Harmonic<T, G> diff() const;
+    T operator()(G arg, int d_ord) const;
 };
 
 template <typename T, typename G>

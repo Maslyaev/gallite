@@ -107,7 +107,7 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
 
     std::function<T(G)> createCallable() const;
 
-    T operator()(G arg) const;
+    T operator()(G arg, int d_ord = 0) const;
 
     array::Array<T> operator()(array::Array<G> arg) const;
 

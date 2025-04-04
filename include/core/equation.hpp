@@ -13,7 +13,9 @@
 #include "basisfunc/prod.hpp"
 #include "basisfunc/basis.hpp"
 #include "basisfunc/fourier.hpp"
+
 #include "core/operator.hpp"
+#include "core/onfunc.hpp"
 
 #ifndef complexf
 #define complexf std::complex<float>
@@ -36,6 +38,7 @@
 #endif
 
 namespace gallite::equation{
+
 
 template <typename T>
 T getPI();
@@ -64,16 +67,20 @@ struct Term
     std::vector<char> vars;
     std::vector<int> deriv_keys; // Diff for ODE only
     std::vector<int> pow;
-    std::vector<DEFFUNC(T)> functions_on_factors; // TODO: rework logic Functions, assosiated with their derivatives
+    std::vector<onfunc::AbstractFuncOnFunc<T, G>> functions_on_factors; // TODO: rework logic Functions, assosiated with their derivatives
 
     Term(std::vector<char> vars, std::vector<int> deriv_keys, std::vector<int> pow,
-         std::vector<DEFFUNC(T)> funcs_on_factors = std::function<T(T)>([](T arg){return arg;}), 
-         std::pair<T, std::function<T(G)>>
-         coeff = std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})));
+         std::vector<onfunc::AbstractFuncOnFunc<T, G>> funcs_on_factors, // = std::function<T(T)>([](T arg){return arg;}),
+         std::pair<T, std::function<T(G)>> coeff = std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})));
 
     std::pair<std::vector<char>, std::vector<int>> getFactorKeys() const;
 
-    T operator()(G arg, std::map<char, fourier::CorrectedFourierSeries<T, G>> *series);
+    T operator()(G arg, std::map<char, fourier::CorrectedFourierSeries<T, G>> *series,
+                 int d_ord = 0, int param_idx = 0, char var = 'x');
+
+    void checkSize();
+
+    int size();
 };
 
 template <typename T, typename G>
@@ -118,22 +125,25 @@ class EquationIndepPart
 
     T operator()(G arg) const;
 
-    T getFourier(int comp_idx, const prod::Domain1D<G>& domain) const;
+    T getFourier(int comp_idx) const; // , const prod::Domain1D<G>& domain
 };
 
-template <typename T, typename G>
+template <typename T, typename G, int n_freq>
 class UnreducedPart
 {
-    int n_freq;
     std::vector<Term<T, G>> terms;
     std::map<char, fourier::CorrectedFourierSeries<T, G>> *series;
     std::function<T(G)> eval_func;
+    std::vector<std::function<T(G)>> grad_funcs;
+
+    array::Array<T> fft_comp = array::Array<T>(n_freq);
+    std::vector<array::Array<T>> grad_fft_comp;
 
     public:
 
     UnreducedPart();
 
-    UnreducedPart(std::vector<Term<T, G>> terms, const prod::Domain1D<G>& domain, int n_freq);
+    UnreducedPart(std::vector<Term<T, G>> terms, const prod::Domain1D<G>& domain);
 
     void setSeries(std::map<char, fourier::CorrectedFourierSeries<T, G>> *series);
 
@@ -141,7 +151,9 @@ class UnreducedPart
 
     T compute(G arg) const; // Introduced for consistency-based discrepancies
 
-    T getFourier(int comp_idx, const prod::Domain1D<G>& domain);    
+    T getFourier(int comp_idx); // , const prod::Domain1D<G>& domain
+
+    T UnreducedPart<T, G, n_freq>::getDerivFourier(int comp_idx, int param_idx);    
 };
 
 template <typename T, typename G>

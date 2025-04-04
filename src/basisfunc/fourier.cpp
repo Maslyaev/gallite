@@ -483,23 +483,21 @@ int CorrectedFourierSeries<T, G>::getParamCount() const
 template <typename T, typename G>
 std::function<T(G)> CorrectedFourierSeries<T, G>::createCallable() const 
 {
-    return std::function<T(G)>([this](G arg)
+    return std::function<T(G)>([this](G arg, int d_ord)
                                {
                                    array::Array<T> f_p_vals = array::zeros<T>(A_n.size());
                                    for (int idx = 0; idx < this->A_n.size(); idx++)
-                                       f_p_vals.at(idx) = (this->A_n[idx]).get() * this->harmonic_terms[idx](arg);
+                                       f_p_vals.at(idx) = (this->A_n[idx]).get() * this->harmonic_terms[idx](arg, d_ord);
                                    T f_part = f_p_vals.sum();
 
-                                //    T polynomial_part = static_cast <T> (0);
                                    array::Array<T> p_p_vals = array::zeros<T>(a_n.size());                                
                                    for (int idx = 0; idx < this->a_n.size(); idx++)
-                                       p_p_vals.at(idx) = (this->a_n[idx]).get() * this->polynomial_terms[idx](arg);
+                                       p_p_vals.at(idx) = (this->a_n[idx]).get() * this->polynomial_terms[idx](arg, d_ord);
                                    T p_part = p_p_vals.sum();
 
-                                //    T discont_part = static_cast <T> (0);
                                    array::Array<T> h_p_vals = array::zeros<T>(b_n.size()); 
                                    for (int idx = 0; idx < this->b_n.size(); idx++)
-                                       h_p_vals.at(idx) = (b_n[idx]).get() * this->heaviside_terms[idx](arg);
+                                       h_p_vals.at(idx) = (b_n[idx]).get() * this->heaviside_terms[idx](arg, d_ord);
                                    T d_part = h_p_vals.sum();
 
                                    return f_part + p_part + d_part;
@@ -507,10 +505,10 @@ std::function<T(G)> CorrectedFourierSeries<T, G>::createCallable() const
 }
 
 template <typename T, typename G>
-T CorrectedFourierSeries<T, G>::operator()(G arg) const
+T CorrectedFourierSeries<T, G>::operator()(G arg, int d_ord) const
 {
     std::function<T(G)> callable_form = createCallable();
-    return callable_form(arg);
+    return callable_form(arg, d_ord);
 }
 
 template <typename T, typename G>

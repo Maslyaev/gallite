@@ -10,31 +10,61 @@
 namespace gallite::onfunc
 {
 
-template <typename T, typename G, typename callable_type>
-FuncOnFunc<T, G, callable_type>::FuncOnFunc()
+// TODO: implement methods, similar to BasicFuncOnFunc, but for TorchFuncOnFunc
+
+template <typename T, typename G>
+BasicFuncOnFunc<T, G>::BasicFuncOnFunc()
 {}
 
-template <typename T, typename G, typename callable_type>
-FuncOnFunc<T, G, callable_type>::FuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, callable_type func, 
-                                            std::vector<callable_type> derivs,
-                                            std::map<char, fourier::CorrectedFourierSeries<T, G>> *series)
-: vars(vars), func(func), derivs(derivs), deriv_ord(deriv_orders), series(series)
-{} // match variables with parameters
+template <typename T, typename G>
+BasicFuncOnFunc<T, G>::BasicFuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, 
+                                       std::function<T(T)> func,
+                                       std::vector<std::function<T(T)>> dfuncs,
+                                       bool is_identity)
+: vars(vars), func(func), dfuncs(dfuncs), deriv_ord(deriv_orders), is_identity(is_identity)
+{}
 
-template <typename T, typename G, typename callable_type>
-T FuncOnFunc<T, G, callable_type>::operator()(T arg)
+template <typename T, typename G>
+void BasicFuncOnFunc<T, G>::setSeries(std::map<char, fourier::CorrectedFourierSeries<T, G>> *series)
+{
+    this->series = series;
+}
+
+template <typename T, typename G>
+T BasicFuncOnFunc<T, G>::operator()(T arg)
 {
     return func(arg);
 }
 
-template <typename T, typename G, typename callable_type>
-T FuncOnFunc<T, G, callable_type>::get_deriv(T arg, int var_idx, int param_num)
+template <typename T, typename G>
+T BasicFuncOnFunc<T, G>::getDeriv(T arg, char var, int param_num)
 {
-    std::tuple<std::function<T(G)>, T, int> fpart = (*series).at(vars.at(var_idx)).getFactor(param_num, 
-                                                                                             deriv_ord.at(var_idx)); 
+    T deriv_val(0.);
+    for (int var_idx = 0; var_idx < vars.size(); var_idx++)
+    {
+        if (vars.at(var_idx) != var)
+            continue;
+        
+        std::tuple<std::function<T(G)>, T, int> fpart = (*series).at(vars.at(var_idx)).getFactor(param_num,
+                                                                                                 deriv_ord.at(var_idx));
+        deriv_val += std::get<0>(fpart)(arg) * static_cast<T>(std::exp(std::get<1>(fpart) * arg)) *
+                     std::exp(std::get<1>(std::get<1>(fpart) * static_cast<T>(arg))) * derivs.at(param_num)(arg) *
+                     dfuncs.at(var_idx)(arg);
+    }
 
-    return std::get<0>(fpart)(arg) * static_cast<T>(std::exp(std::get<1>(fpart) * arg)) *
-           static_cast<T>(std::exp(std::get<1>(std::get<1>(fpart) * arg))) * derivs.at(param_num)(arg);
+    return deriv_val;
+}
+
+template<typename T, typename G>
+BasicFuncOnFunc<T, G> identityMap(std::vector<char> vars, std::vector<int> deriv_orders)
+{
+    if (vars.size() != deriv_orders.size())
+        throw std::invalid_argument("Arguments indep functions and derivative orders must match in length.");
+
+    std::function<T(T)> identity = std::function<T(T)>([](T arg){return static_cast <T> (arg);});
+    std::function<T(T)> zero = std::function<T(T)>([](T arg){return T(0.);});
+    return FuncOnFunc<T, G, std::function<T(T)>>(vars, deriv_orders, identity, 
+                                                 std::vector<std::function<T(T)>>(vars.size()), true);
 }
 
 }
