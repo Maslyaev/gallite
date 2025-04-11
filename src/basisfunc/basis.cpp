@@ -81,20 +81,21 @@ Monomial<T, G>::Monomial(int power, std::function<T(G)> intrinsic_coeff, std::fu
 {
     // example of an on_arg function is [t_0](T arg){return arg - t_0}
     // that is the linear function with slope = 1., thus its derivative is 1.
-    callable = [intrinsic_coeff, pow_from_base = this->power, func = this->on_arg](G arg, int power = -1)
-    {
-        if (power == -1)
-            power = pow_from_base;
+    callable = std::function<T(G, int)>([intrinsic_coeff, pow_from_base = this->power, func = this->on_arg]
+                                        (G arg, int power = -1)
+                                        {
+                                            if (power == -1)
+                                                power = pow_from_base;
 
-        return intrinsic_coeff(arg) * std::pow(static_cast<T>(func(arg)), power);
-    };
+                                            return intrinsic_coeff(arg) * std::pow(static_cast<T>(func(arg)), power);
+                                        });
 }
 
 template <typename T, typename G>
 T Monomial<T, G>::operator()(G arg, int d_ord) const
 {
     if (d_ord == 0)
-        return callable(arg);
+        return callable(arg, -1);
     else
         return diff(arg, d_ord);
 }

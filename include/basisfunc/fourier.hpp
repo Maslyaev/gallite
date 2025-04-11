@@ -105,11 +105,11 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
 
     int getParamCount() const;
 
-    std::function<T(G)> createCallable() const;
+    std::function<T(G)> createCallable(int d_ord) const;
 
     T operator()(G arg, int d_ord = 0) const;
 
-    array::Array<T> operator()(array::Array<G> arg) const;
+    array::Array<T> operator()(array::Array<G> arg, int d_ord = 0) const;
 
     // array::Array<T> operator()(array::Array<std::complex<T>> arg) const;
 

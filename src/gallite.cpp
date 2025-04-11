@@ -99,31 +99,39 @@ Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>> equations, prod
     for (int eq_idx = 0; eq_idx < equations.size(); eq_idx++)
         equations.at(eq_idx).setSeries(&series, n_freq, domain);
 
-    discrepancies.reserve(total_params);
-    discrepancies_jac.reserve(total_params);
+    // discrepancies.reserve(total_params);
+    // discrepancies_jac.reserve(total_params);
+
     // SETTING DISCREPANCIES & THEIR CONTAINMENT ARRAYS
     // SETTING DISCREPANCIES JACOBIAN & THEIR CONTAINMENT ARRAYS
 
     std::cout << "setting discrepancies:\n";
 
-    setDisrepancies(bconds, equations, harmonic_basis, include_heaviside);
+    setDisrepancies(total_params, bconds, equations, harmonic_basis, include_heaviside);
 }
 
 template <typename T, typename G>
 std::map<char, fourier::CorrectedFourierSeries<T, G>> Integrate<T, G>::solve(int epochs)
 {
     // In the further reworks after tests: merge logic with constructor's one and split into multiple methods.
-    newton_raphson_solve(double(1E-11), epochs); // Run multiple solutions with different initializer params, 
+    newton_raphson_solve(T(1E-11), epochs); // Run multiple solutions with different initializer params, 
                                     // if the max number of factors in terms not "1"
     return series;
 }
 
 template <typename T, typename G>
-void Integrate<T, G>::setDisrepancies(std::vector<operators::BoundaryCond<G, T>> bconds, 
+void Integrate<T, G>::setDisrepancies(int total_params, 
+                                      std::vector<operators::BoundaryCond<G, T>> bconds, 
                                       std::vector<equation::Equation<T, G>> equations, 
                                       std::vector<basisfunc::Harmonic<T, G>> basis,
                                       bool include_heaviside)
 {
+    std::vector<equation::UnreducedPart<T, G>*> unred_parts;
+    unred_parts.reserve(equations.size());
+    
+    for (auto& eq : equations)
+        unred_parts.push_back(&(eq.unreduced_part));
+
     // TODO: fix for multivariate equation
     int eq_conds_count = equations.size() * basis.size();
     int cons_conds_count = equations.size() * (1+int(include_heaviside) * (domain.grid.size()-2));
@@ -131,6 +139,7 @@ void Integrate<T, G>::setDisrepancies(std::vector<operators::BoundaryCond<G, T>>
 
     std::cout << "eq_conds_count: " << eq_conds_count << " cons_conds_count: " << cons_conds_count;
     std::cout << "boundary_conds_count: " << eq_conds_count << '\n';
+
     discrepancies::OperatorDiscrepancy<T, G> od;
     operator_cond = std::vector<discrepancies::OperatorDiscrepancy<T, G>>(eq_conds_count, od);
 
@@ -140,14 +149,14 @@ void Integrate<T, G>::setDisrepancies(std::vector<operators::BoundaryCond<G, T>>
     discrepancies::InitialCondDiscrepancy<T, G> icd;
     initial_cond = std::vector<discrepancies::InitialCondDiscrepancy<T, G>>(boundary_conds_count, icd);
 
-    discrepancies = std::vector<discrepancies::EvalFunc<T>>(eq_conds_count + cons_conds_count + boundary_conds_count,
-                                                            discrepancies::EvalFunc<T>());
+    std::vector<discrepancies::EvalFunc<T, G>> discrepancies_func(eq_conds_count + cons_conds_count + boundary_conds_count,
+                                                                  discrepancies::EvalFunc<T, G>());
                                                             
-    std::vector<discrepancies::EvalJacob<T>> basic_jac(eq_conds_count + cons_conds_count + boundary_conds_count,
-                                                       discrepancies::EvalJacob<T>());
+    std::vector<discrepancies::EvalJacob<T, G>> basic_jac(eq_conds_count + cons_conds_count + boundary_conds_count,
+                                                          discrepancies::EvalJacob<T, G>());
 
-    discrepancies_jac = std::vector<std::vector<discrepancies::EvalJacob<T>>>(eq_conds_count + cons_conds_count + 
-                                                                              boundary_conds_count, basic_jac);
+    std::vector<std::vector<discrepancies::EvalJacob<T, G>>> discrepancies_jac(eq_conds_count + cons_conds_count + 
+                                                                               boundary_conds_count, basic_jac);
 
     unsigned int discr_idx(0);
     for (int eq_idx = 0; eq_idx < equations.size(); eq_idx++)
@@ -160,7 +169,7 @@ void Integrate<T, G>::setDisrepancies(std::vector<operators::BoundaryCond<G, T>>
                                                           equations.at(eq_idx), domain);
             std::cout << "Condition " << harmonic_idx << " set!\n";     
             operator_cond.at(basis.size() * eq_idx + harmonic_idx).createLambdas();
-            discrepancies.at(discr_idx) = operator_cond.at(basis.size() * eq_idx + harmonic_idx).getEvalLambda();
+            discrepancies_func.at(discr_idx) = operator_cond.at(basis.size() * eq_idx + harmonic_idx).getEvalLambda();
             discrepancies_jac.at(discr_idx) = operator_cond.at(basis.size() * eq_idx + harmonic_idx).getGradLambda();
             discr_idx++;
         }
@@ -173,10 +182,10 @@ void Integrate<T, G>::setDisrepancies(std::vector<operators::BoundaryCond<G, T>>
                                                                        domain.right()));
         consistency_cond.at((1+int(include_heaviside) * (domain.grid.size()-2)) * eq_idx).createLambdas();
 
-        discrepancies.at(discr_idx) =consistency_cond.at((1+int(include_heaviside) *
-                                                          (domain.grid.size()-2)) * eq_idx).getEvalLambda();
-        discrepancies_jac.at(discr_idx) =consistency_cond.at((1+int(include_heaviside) * 
-                                                              (domain.grid.size()-2)) * eq_idx).getGradLambda();
+        discrepancies_func.at(discr_idx) = consistency_cond.at((1+int(include_heaviside) *
+                                                                (domain.grid.size()-2)) * eq_idx).getEvalLambda();
+        discrepancies_jac.at(discr_idx) = consistency_cond.at((1+int(include_heaviside) * 
+                                                               (domain.grid.size()-2)) * eq_idx).getGradLambda();
 
         discr_idx++;
 
@@ -193,7 +202,7 @@ void Integrate<T, G>::setDisrepancies(std::vector<operators::BoundaryCond<G, T>>
                                                                 std::make_pair(domain.grid.at(discont_idx) - EPS,
                                                                                domain.grid.at(discont_idx) + EPS));
                 consistency_cond.at((1+int(include_heaviside) * (domain.grid.size()-2)) * eq_idx + discont_idx).createLambdas();
-                discrepancies.at(discr_idx) = 
+                discrepancies_func.at(discr_idx) = 
                     consistency_cond.at((1+int(include_heaviside) * (domain.grid.size()-2)) * eq_idx + discont_idx).getEvalLambda();
                 discrepancies_jac.at(discr_idx) = 
                     consistency_cond.at((1+int(include_heaviside) * (domain.grid.size()-2)) * eq_idx + discont_idx).getGradLambda();
@@ -211,11 +220,17 @@ void Integrate<T, G>::setDisrepancies(std::vector<operators::BoundaryCond<G, T>>
                                                                                 bconds.at(cond_idx).loc, 
                                                                                 bconds.at(cond_idx).value);
         initial_cond.at(cond_idx).createLambdas();
-        discrepancies.at(discr_idx) = initial_cond.at(cond_idx).getEvalLambda();
+        discrepancies_func.at(discr_idx) = initial_cond.at(cond_idx).getEvalLambda();
         discrepancies_jac.at(discr_idx) = initial_cond.at(cond_idx).getGradLambda();
         discr_idx++;
     }
     
+    solvable = discrepancies::NonlinearSolvable<T, G, 
+                                                discrepancies::EvalFunc<T, G>, 
+                                                discrepancies::EvalJacob<T, G>>(discrepancies_func,
+                                                                                discrepancies_jac,
+                                                                                unred_parts);
+
     // discrepancies.shrink_to_fit();
     // discrepancies_jac.shrink_to_fit();
 }
@@ -234,11 +249,11 @@ std::map<char, fourier::CorrectedFourierSeries<T, G>>& Integrate<T, G>::getSerie
 }
 
 template <typename T, typename G>
-void Integrate<T, G>::newton_raphson_solve(double eps, int epochs_max) //  = 1E5 int include_fourier, int include_poly, int include_discont
+void Integrate<T, G>::newton_raphson_solve(T eps, int epochs_max) //  = 1E5 int include_fourier, int include_poly, int include_discont
 {
     std::cout << "Initiating discrepancy & consistency equation solution with Newton-Raphson method on ";
     std::cout << epochs_max << " epochs.\n";
-    parameters = optimize::newton_opt(discrepancies, discrepancies_jac, parameters, eps, epochs_max, true);
+    parameters = optimize::newton_opt(solvable, parameters, eps, epochs_max, true);
 }
 
 

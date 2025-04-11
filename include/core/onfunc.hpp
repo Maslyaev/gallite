@@ -19,22 +19,25 @@ class TorchFuncInterfaced
 template <typename T, typename G> // Is abstract class necessary
 class AbstractFuncOnFunc {
     public:
-    
-    virtual ~AbstractFuncOnFunc(){};
 
-    virtual void setSeries(std::map<char, fourier::CorrectedFourierSeries<T, G>> *series) = 0;
-    
-    virtual T operator()(T arg) = 0;
+    bool is_identity = false;
 
-    virtual T get_deriv(T arg, int var_idx, int param_num) = 0;
+    // AbstractFuncOnFunc();
+
+    virtual ~AbstractFuncOnFunc() = 0;
+
+    virtual void setSeries(std::map<char, fourier::CorrectedFourierSeries<T, G>> *series) = 0; 
+    
+    virtual T operator()(std::vector<T> arg) const = 0;
+
+    virtual T get_deriv(std::vector<T> arg, int var_idx, int param_num) const = 0;
 };
 
 template <typename T, typename G>
-class TorchFuncOnFunc : AbstractFuncOnFunc<T, G>
+class TorchFuncOnFunc : public AbstractFuncOnFunc<T, G>
 {
-    using calltype = std::function<T(T)>;
-
-    bool is_identity(false);
+    // Placeholder logic, TODO: implement interface to python's torch nn sequentials/lists
+    using calltype = std::function<T(std::vector<T>)>;
 
     std::vector<char> vars;
     std::vector<int> deriv_ord;
@@ -44,6 +47,8 @@ class TorchFuncOnFunc : AbstractFuncOnFunc<T, G>
     std::map<char, fourier::CorrectedFourierSeries<T, G>> *series;
 
     public:
+
+    bool is_identity = false;
 
     TorchFuncOnFunc();
 
@@ -52,26 +57,26 @@ class TorchFuncOnFunc : AbstractFuncOnFunc<T, G>
 
     void setSeries(std::map<char, fourier::CorrectedFourierSeries<T, G>> *series);
 
-    T operator()(T arg);
+    T operator()(std::vector<T> arg) const;
 
-    T get_deriv(T arg, int var_idx, int param_num);
+    T get_deriv(std::vector<T> arg, int var_idx, int param_num) const;
 };
 
 template <typename T, typename G>
-class BasicFuncOnFunc : AbstractFuncOnFunc<T, G>
+class BasicFuncOnFunc//  : public AbstractFuncOnFunc<T, G>
 {
-    using calltype = std::function<T(T)>;
-
-    bool is_identity;
+    using calltype = std::function<T(std::vector<T>)>;
 
     std::vector<char> vars;
     std::vector<int> deriv_ord;
 
     calltype func;
     std::vector<calltype> dfuncs;
-    std::map<char, fourier::CorrectedFourierSeries<T, G>> *series;
+    // std::map<char, fourier::CorrectedFourierSeries<T, G>> *series;
 
     public:
+
+    bool is_identity;    
 
     BasicFuncOnFunc();
 
@@ -80,9 +85,9 @@ class BasicFuncOnFunc : AbstractFuncOnFunc<T, G>
 
     void setSeries(std::map<char, fourier::CorrectedFourierSeries<T, G>> *series);
 
-    T operator()(T arg);
+    T operator()(std::vector<T> arg) const;
 
-    T getDeriv(T arg,  char var, int param_num);
+    std::vector<T> getDeriv(std::vector<T> arg,  char var, int param_num) const;
 };
 
 template<typename T, typename G>

@@ -31,7 +31,7 @@ template <typename T, typename G>
 struct Monomial{ // : public AbstractFunction
     int power;
     std::function<T(G)> intrinsic_coeff;
-    std::function<T(G)> callable;
+    std::function<T(G, int)> callable;
     std::function<G(G)> on_arg;
 
 

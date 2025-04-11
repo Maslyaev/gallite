@@ -481,9 +481,9 @@ int CorrectedFourierSeries<T, G>::getParamCount() const
 }
 
 template <typename T, typename G>
-std::function<T(G)> CorrectedFourierSeries<T, G>::createCallable() const 
+std::function<T(G)> CorrectedFourierSeries<T, G>::createCallable(int d_ord) const 
 {
-    return std::function<T(G)>([this](G arg, int d_ord)
+    return std::function<T(G)>([this, d_ord](G arg)
                                {
                                    array::Array<T> f_p_vals = array::zeros<T>(A_n.size());
                                    for (int idx = 0; idx < this->A_n.size(); idx++)
@@ -507,14 +507,14 @@ std::function<T(G)> CorrectedFourierSeries<T, G>::createCallable() const
 template <typename T, typename G>
 T CorrectedFourierSeries<T, G>::operator()(G arg, int d_ord) const
 {
-    std::function<T(G)> callable_form = createCallable();
-    return callable_form(arg, d_ord);
+    std::function<T(G)> callable_form = createCallable(d_ord);
+    return callable_form(arg);
 }
 
 template <typename T, typename G>
-array::Array<T> CorrectedFourierSeries<T, G>::operator()(array::Array<G> arg) const
+array::Array<T> CorrectedFourierSeries<T, G>::operator()(array::Array<G> arg, int d_ord) const
 {
-    std::function<T(G)> callable_form = createCallable();
+    std::function<T(G)> callable_form = createCallable(d_ord);
     return array::apply<T, G>(arg, callable_form);
 }
 

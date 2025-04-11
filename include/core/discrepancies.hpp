@@ -5,40 +5,54 @@
 #include <functional>
 
 #include "array/array.hpp"
+
 #include "core/equation.hpp"
 
 namespace gallite::discrepancies{
+
+#ifndef unred_info_tuple
+#define unred_info_tuple(G) std::tuple<bool, bool, int, std::pair<G, G>>
+// Information about unreduced part: 1 - bool, if unreducible part is even present (e.g. false for BC-based discrepancy) 
+//                                   2 - bool, true if apply FFT
+//                                   3 - int, number of FFT comp, if 1st is false, it does not matter
+//                                   4 - pair of G, location of unreduced part evaluation for consistency conditions
+#endif
+
 
 #ifndef PARAMARR
 #define PARAMARR(T) array::Array<T>
 #endif
 
-template <typename T>
+template <typename T, typename G>
 class EvalFunc
 {
     private:
-
-    public:
 
     const std::vector<T> *precalculated_multipliers;
     const T *precalculated_additive;
     const std::map<std::pair<char, int>, int> *param_idxs;
 
     const std::vector<std::vector<std::pair<char, int>>> *parameters_keys;
-    const std::vector<std::function<T(std::map<char, PARAMARR(T)>)>> *unreducible_parts;
+    const equation::UnreducedPart<T, G> *unreducible_parts;
+    unred_info_tuple(G) unred_part_info;
+
+    public:
 
     EvalFunc();
 
-    EvalFunc(const T *precalculated_additive, const std::vector<T> *precalculated_multipliers, 
-             const std::vector<std::vector<std::pair<char, int>>> *parameters_keys, 
-             const std::vector<std::function<T(std::map<char, PARAMARR(T)>)>> *unreducible_parts, 
-             const std::map<std::pair<char, int>, int> *param_idxs);
+    EvalFunc(const T *precalculated_additive, const std::vector<T> *precalculated_multipliers,
+             const std::vector<std::vector<std::pair<char, int>>> *parameters_keys,
+             const equation::UnreducedPart<T, G> *unreducible_parts,
+             const std::map<std::pair<char, int>, int> *param_idxs,
+             unred_info_tuple(G) unred_part_info = std::make_tuple<bool, bool, int, std::pair<G, G>>(false, false, 0, 
+                                                                                                     std::make_pair<G(0.),
+                                                                                                                    G(0.)>));
 
     T operator()(PARAMARR(T) parameters) const;
 };
 
 
-template <typename T>
+template <typename T, typename G>
 class EvalJacob
 {
     private:
@@ -50,7 +64,8 @@ class EvalJacob
     const std::map<std::pair<char, int>, int> *param_idxs;
 
     const std::vector<std::vector<std::pair<char, int>>> *parameters_keys;
-    const std::vector<std::function<T(std::map<char, PARAMARR(T)>)>> *unreducible_parts;
+    const equation::UnreducedPart<T, G> *unreducible_parts;
+    unred_info_tuple(G) unred_part_info;    
 
     public:
 
@@ -58,8 +73,11 @@ class EvalJacob
 
     EvalJacob(const T *precalculated_additive, const std::vector<T> *precalculated_multipliers,
               const std::vector<std::vector<std::pair<char, int>>> *parameters_keys,
-              const std::vector<std::function<T(std::map<char, PARAMARR(T)>)>> *unreducible_parts,
-              const std::map<std::pair<char, int>, int> *param_idxs, int deriv_param_idx);
+              const equation::UnreducedPart<T, G> *unreducible_parts,
+              const std::map<std::pair<char, int>, int> *param_idxs, int deriv_param_idx,
+              unred_info_tuple(G) unred_part_info = std::make_tuple<bool, bool, int, std::pair<G, G>>(false, false, 0, 
+                                                                                                      std::make_pair<G(0.),
+                                                                                                                     G(0.)>));
 
     T operator()(PARAMARR(T) parameters) const;
 };
@@ -73,7 +91,7 @@ class Discrepancy{
 
     void setEvalLambda();
 
-    EvalJacob<T> partialDeriv(int deriv_param_idx);
+    EvalJacob<T, G> partialDeriv(int deriv_param_idx);
 
     public:
 
@@ -82,10 +100,11 @@ class Discrepancy{
     std::map<std::pair<char, int>, int> param_idxs;
 
     std::vector<std::vector<std::pair<char, int>>> parameters_keys;
-    std::vector<std::function<T(std::map<char, PARAMARR(T)>)>> unreducible_parts;
+    const equation::UnreducedPart<T, G> *unreducible_parts; // Unreducible parts have to be separated from equations.
+    unred_info_tuple(G) unred_part_info;
 
-    EvalFunc<T> eval_lambda;
-    std::vector<EvalJacob<T>> grad_lambdas;
+    EvalFunc<T, G> eval_lambda;
+    std::vector<EvalJacob<T, G>> grad_lambdas;
 
     Discrepancy();
 
@@ -97,9 +116,9 @@ class Discrepancy{
 
     void createLambdas();
 
-    EvalFunc<T>& getEvalLambda(); //  const
+    EvalFunc<T, G>& getEvalLambda(); //  const
 
-    std::vector<EvalJacob<T>>& getGradLambda(); //  const
+    std::vector<EvalJacob<T, G>>& getGradLambda(); //  const
 };
 
 
@@ -130,12 +149,43 @@ class ConsistencyDiscrepancy : public Discrepancy<T, G>{
 
 template <typename T, typename G>
 class InitialCondDiscrepancy : public Discrepancy<T, G>{
+    unred_info_tuple(G) unred_part_info = std::make_tuple(0, 0, 0, std::make_pair(G(0.), G(0.)));
+    equation::UnreducedPart<T, G> unreducible_parts = equation::UnreducedPart<T, G>();
+    
     public:
     InitialCondDiscrepancy();
 
     InitialCondDiscrepancy(const std::map<char, fourier::CorrectedFourierSeries<T, G>>& series,
                            char var, int ord, G loc, T val
                            );
+};
+
+
+template <typename T, typename G, typename discrepancy_type, typename jacob_type>
+class NonlinearSolvable{
+    std::vector<discrepancy_type> func;
+    std::vector<std::vector<jacob_type>> jacobian;
+
+    std::vector<equation::UnreducedPart<T, G>*> updatables;
+
+    // ADD POINTER TO UPDATABLE OBJ, AFFECTING FUNC & JACOBIAN
+
+    public:
+
+    int fsize;    
+
+    NonlinearSolvable();
+
+    NonlinearSolvable(std::vector<discrepancy_type>& func,
+                      std::vector<std::vector<jacob_type>>& jacobian, 
+                      std::vector<equation::UnreducedPart<T, G> *> updatable_objs = std::vector<equation::UnreducedPart<T, G> *>());
+
+    void update();
+
+    array::Array<T> recalcValues(array::Array<T> prev_vals, const array::Array<T> params) const;
+
+    array::Array<T> recalcJacobian(array::Array<T> prev_vals, const array::Array<T> params) const;
+
 };
 
 }

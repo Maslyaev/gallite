@@ -35,43 +35,18 @@ T newton_opt(const std::function<T(T)>& func,
              G eps = static_cast <G> (1E-6), int epochs_max = 1E5);
 
 
-template <typename T, typename discrepancy_eval>
-array::Array<T> recalcValues(array::Array<T> prev_vals, const array::Array<T> params,
-                             const std::vector<discrepancy_eval>& discrep_func);
-
-
-template <typename T, typename discrepancy_jacob>
-array::Array<T> recalcJacobian(array::Array<T> prev_vals, const array::Array<T> params,
-                               const std::vector<std::vector<discrepancy_jacob>>& jacob_func);
-
-
-template <typename T, typename G, typename discrepancy_eval, typename discrepancy_jacob>
-array::Array<T> newton_opt(const std::vector<discrepancy_eval>& func,
-                           const std::vector<std::vector<discrepancy_jacob>>& deriv,
+template <typename T, typename G, typename discrepancy_type, typename jacob_type>
+array::Array<T> newton_opt(
+                           discrepancies::NonlinearSolvable<T, G, discrepancy_type, jacob_type> solvable,
                            array::Array<T> position,
-                           G eps = static_cast <G> (1E-6), int epochs_max = 1E4,
+                           T eps = static_cast <T> (1E-6), int epochs_max = 1E4,
                            bool levenberg_marq_on = false, bool armijo_on = false);
 
-template <typename T, typename discrepancy_type>
-T armijoBacktrackingLS(const std::vector<discrepancy_type>& func,
+template <typename T, typename G, typename discrepancy_type, typename jacob_type>
+T armijoBacktrackingLS(
+                       discrepancies::NonlinearSolvable<T, G, discrepancy_type, jacob_type>& solvable,
                        array::Array<T> func_vals, array::Array<T> jacobian,
                        array::Array<T> init_params, array::Array<T> increment,
                        T alpha, T rho, T c, unsigned int iter_max = 1E2);
-
-// template <typename T>
-// array::Array<T> recalcValues(array::Array<T> prev_vals, const array::Array<T> params,
-//                              const std::vector<discrepancies::EvalFunc<T>>& discrep_func);
-
-
-// template <typename T>
-// array::Array<T> recalcJacobian(array::Array<T> prev_vals, const array::Array<T> params,
-//                                const std::vector<std::vector<discrepancies::EvalJacob<T>>>& jacob_func);
-
-
-// template <typename T, typename G>
-// array::Array<T> newton_opt(const std::vector<discrepancies::EvalFunc<T>>& func,
-//                            const std::vector<std::vector<discrepancies::EvalJacob<T>>>& deriv,
-//                            array::Array<T> position,
-//                            G eps = static_cast <G> (1E-6), int epochs_max = 1E4);                           
 
 } // namespace gallite::optimize

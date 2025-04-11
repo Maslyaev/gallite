@@ -66,11 +66,7 @@ class Integrate
     std::vector<discrepancies::ConsistencyDiscrepancy<T, G>> consistency_cond;
     std::vector<discrepancies::InitialCondDiscrepancy<T, G>> initial_cond;
 
-    array::Array<T> disr_vals;
-    std::vector<discrepancies::EvalFunc<T>> discrepancies;
-
-    array::Array<T> jacobian_vals;
-    std::vector<std::vector<discrepancies::EvalJacob<T>>> discrepancies_jac;
+    discrepancies::NonlinearSolvable<T, G, discrepancies::EvalFunc<T, G>, discrepancies::EvalJacob<T, G>> solvable;
 
     public:
 
@@ -80,12 +76,12 @@ class Integrate
 
     std::map<char, fourier::CorrectedFourierSeries<T, G>> solve(int epochs);
 
-    void setDisrepancies(std::vector<operators::BoundaryCond<G, T>> bconds,
+    void setDisrepancies(int total_params, std::vector<operators::BoundaryCond<G, T>> bconds,
                          std::vector<equation::Equation<T, G>> equations,
                          std::vector<basisfunc::Harmonic<T, G>> basis,
                          bool include_heaviside = true);
 
-    void newton_raphson_solve(double eps, int epochs_max = 1E5);
+    void newton_raphson_solve(T eps, int epochs_max = 1E5);
 
     PARAMARR(T)& getParams();
 

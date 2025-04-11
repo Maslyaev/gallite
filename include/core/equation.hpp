@@ -9,6 +9,7 @@
 
 #include "array/array.hpp"
 #include "array/linalg.hpp"
+// #include "array/optimize.hpp"
 
 #include "basisfunc/prod.hpp"
 #include "basisfunc/basis.hpp"
@@ -58,29 +59,49 @@ template <typename RangeType>
 std::vector<RangeType> cartesian_product(std::vector<RangeType> const &args);
 
 template <typename T, typename G>
+struct Factor 
+{
+    const std::vector<char> vars;
+    const std::vector<int> deriv_keys; // Diff for ODE only
+    const std::vector<int> pow;
+    
+    const onfunc::BasicFuncOnFunc<T, G> func_on_factor;
+
+    Factor(std::vector<char> vars, std::vector<int> deriv_keys, std::vector<int> pow, 
+           onfunc::BasicFuncOnFunc<T, G> func_on_factor);
+
+    void checkSize() const;
+
+    int size() const;    
+    
+    T operator()(G arg, std::map<char, fourier::CorrectedFourierSeries<T, G>> *series,
+                 int d_ord = 0, int param_idx = 0, char var = 'x') const;
+};
+
+
+template <typename T, typename G>
 struct Term
 {
-    bool no_derivs;
-    T coeff_const_part;
-    std::function<T(G)> coeff_eval_part;
+    const std::vector<Factor<T, G> *> factors;
 
-    std::vector<char> vars;
-    std::vector<int> deriv_keys; // Diff for ODE only
-    std::vector<int> pow;
-    std::vector<onfunc::AbstractFuncOnFunc<T, G>> functions_on_factors; // TODO: rework logic Functions, assosiated with their derivatives
+    bool nonhomogeneity;
+    const T coeff_const_part;
+    const std::function<T(G)> coeff_eval_part;
 
-    Term(std::vector<char> vars, std::vector<int> deriv_keys, std::vector<int> pow,
-         std::vector<onfunc::AbstractFuncOnFunc<T, G>> funcs_on_factors, // = std::function<T(T)>([](T arg){return arg;}),
+    // std::vector<> functions_on_factors;
+
+    Term(std::vector<Factor<T, G> *> factors,
+         std::vector<onfunc::BasicFuncOnFunc<T, G>> funcs_on_factors, // = std::function<T(T)>([](T arg){return arg;}),
          std::pair<T, std::function<T(G)>> coeff = std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})));
 
     std::pair<std::vector<char>, std::vector<int>> getFactorKeys() const;
 
     T operator()(G arg, std::map<char, fourier::CorrectedFourierSeries<T, G>> *series,
-                 int d_ord = 0, int param_idx = 0, char var = 'x');
+                 int d_ord = 0, int param_idx = 0, char var = 'x') const;
 
-    void checkSize();
+    int size() const;
 
-    int size();
+    bool allIdentityOnFunc() const;
 };
 
 template <typename T, typename G>
@@ -128,43 +149,61 @@ class EquationIndepPart
     T getFourier(int comp_idx) const; // , const prod::Domain1D<G>& domain
 };
 
-template <typename T, typename G, int n_freq>
-class UnreducedPart
+// class UpdatableObj{
+//     public:
+//     UpdatableObj();
+
+//     void update();
+// };
+
+template <typename T, typename G>
+class UnreducedPart // : UpdatableObj // : public optimize::UpdatableObj //<T, G>
 {
+    bool empty = true;
+    const prod::Domain1D<G> *domain;
+
     std::vector<Term<T, G>> terms;
     std::map<char, fourier::CorrectedFourierSeries<T, G>> *series;
+
     std::function<T(G)> eval_func;
     std::vector<std::function<T(G)>> grad_funcs;
 
-    array::Array<T> fft_comp = array::Array<T>(n_freq);
+    array::Array<T> fft_comp;
     std::vector<array::Array<T>> grad_fft_comp;
 
     public:
 
     UnreducedPart();
 
-    UnreducedPart(std::vector<Term<T, G>> terms, const prod::Domain1D<G>& domain);
+    UnreducedPart(std::vector<Term<T, G>> terms, std::map<char, fourier::CorrectedFourierSeries<T, G>> *series,
+                  const prod::Domain1D<G> *domain, int n_freq = 0);
 
-    void setSeries(std::map<char, fourier::CorrectedFourierSeries<T, G>> *series);
+    // void setSeries();
 
     void update();
 
-    T compute(G arg) const; // Introduced for consistency-based discrepancies
+    int nFreq() const;
 
-    T getFourier(int comp_idx); // , const prod::Domain1D<G>& domain
+    T compute(const G arg) const; // Introduced for consistency-based discrepancies
 
-    T UnreducedPart<T, G, n_freq>::getDerivFourier(int comp_idx, int param_idx);    
+    T computeDeriv(const G arg, int param_idx) const;
+
+    T getFourier(int comp_idx) const; // , const prod::Domain1D<G>& domain
+
+    T getDerivFourier(int comp_idx, int param_idx) const;    
 };
 
 template <typename T, typename G>
 class Equation
 {
     std::vector<Term<T, G>> indep_func_terms;
+    std::vector<Term<T, G>> unreduced_part_terms;
 
     public:
     std::vector<Term<T, G>> terms;
     
     EquationIndepPart<T, G> indep_part;
+    UnreducedPart<T, G> unreduced_part;
     std::vector<std::vector<char>> params_occurence;
 
 
