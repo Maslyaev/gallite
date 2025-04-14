@@ -54,11 +54,11 @@ T LegendrePolyInitPos<T>::operator()(int root_ord, int order)
 }
 
 
-template <typename T, typename G>
+template <typename T>
 T newton_opt(const std::function<T(T)>& func,
              const std::function<T(T)>& deriv,
-             T position, 
-             G eps, int epochs_max)
+             T position,
+             T eps, int epochs_max)
 {
     T next_pos;
 
@@ -69,7 +69,7 @@ T newton_opt(const std::function<T(T)>& func,
             break;
         }
 
-        position = position - func(position)/deriv(position);
+        position = position - func(position)/deriv(position); // TODO: implement complex->real conversion
     }
     return position;
 }
@@ -224,97 +224,86 @@ template complexdd getPI();
 
 // Newton-Rapson method for solving non-linear equations: implementation for R^{1} -> R^{1}
 
-template float newton_opt<float, float>(const std::function<float(float)>& func,
-                                        const std::function<float(float)>& deriv,
-                                        float position, float eps, int epochs_max);
+template float newton_opt<float>(const std::function<float(float)>& func,
+                                 const std::function<float(float)>& deriv,
+                                 float position, float eps, int epochs_max);
 
+template double newton_opt<double>(const std::function<double(double)>& func,
+                                   const std::function<double(double)>& deriv,
+                                   double position, double eps, int epochs_max);
 
-template float newton_opt<float, double>(const std::function<float(float)>& func,
-                                         const std::function<float(float)>& deriv,
-                                         float position, double eps, int epochs_max);
-
-template double newton_opt<double, double>(const std::function<double(double)>& func,
-                                           const std::function<double(double)>& deriv,
-                                           double position, double eps, int epochs_max);
-
-template ldouble newton_opt<ldouble, ldouble>(const std::function<ldouble(ldouble)>& func,
-                                                          const std::function<ldouble(ldouble)>& deriv,
-                                                          ldouble position, ldouble eps, int epochs_max);
-
-template ldouble newton_opt<ldouble, double>(const std::function<ldouble(ldouble)>& func,
-                                                     const std::function<ldouble(ldouble)>& deriv,
-                                                     ldouble position, double eps, int epochs_max);
+template ldouble newton_opt<ldouble>(const std::function<ldouble(ldouble)>& func,
+                                     const std::function<ldouble(ldouble)>& deriv,
+                                     ldouble position, ldouble eps, int epochs_max);
 
 template complexf 
-    newton_opt<complexf, float>(const std::function<complexf(complexf)>& func,
-                                const std::function<complexf(complexf)>& deriv,
-                                complexf position, float eps, int epochs_max);
+    newton_opt<complexf>(const std::function<complexf(complexf)>& func,
+                         const std::function<complexf(complexf)>& deriv,
+                         complexf position, complexf eps, int epochs_max);
 
-template complexf 
-    newton_opt<complexf, double>(const std::function<complexf(complexf)>& func,
-                                 const std::function<complexf(complexf)>& deriv,
-                                 complexf position, double eps, int epochs_max);
 
 template complexd 
-    newton_opt<complexd, double>(const std::function<complexd(complexd)>& func,
-                                 const std::function<complexd(complexd)>& deriv,
-                                 complexd position, double eps, int epochs_max);
+    newton_opt<complexd>(const std::function<complexd(complexd)>& func,
+                         const std::function<complexd(complexd)>& deriv,
+                         complexd position, complexd eps, int epochs_max);
+                                     
 
 template complexdd 
-    newton_opt<complexdd, ldouble>(const std::function<complexdd(complexdd)>& func,
-                                       const std::function<complexdd(complexdd)>& deriv,
-                                       complexdd position, ldouble eps, int epochs_max);                                             
+    newton_opt<complexdd>(const std::function<complexdd(complexdd)>& func,
+                          const std::function<complexdd(complexdd)>& deriv,
+                          complexdd position, complexdd eps, int epochs_max);                                             
 
-template complexdd 
-    newton_opt<complexdd, double>(const std::function<complexdd(complexdd)>& func,
-                                  const std::function<complexdd(complexdd)>& deriv,
-                                  complexdd position, double eps, int epochs_max);                 
+
+// template complexdd 
+//     newton_opt<complexdd, double>(const std::function<complexdd(complexdd)>& func,
+//                                   const std::function<complexdd(complexdd)>& deriv,
+//                                   complexdd position, double eps, int epochs_max);                 
 
 // recalcValues templates
 
 // Newton-Rapson method for solving non-linear equations: implementation for R^{n} -> R^{n}
 
-template array::Array<float>
-    newton_opt<float, float, std::function<float(array::Array<float>)>, std::function<float(array::Array<float>)>>(
-        discrepancies::NonlinearSolvable<float, float, std::function<float(array::Array<float>)>,
-                                         std::function<float(array::Array<float>)>> solvable,
-        array::Array<float> position,
-        float eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);
+// template array::Array<float>
+//     newton_opt<float, float, std::function<float(array::Array<float>)>, std::function<float(array::Array<float>)>>(
+//         discrepancies::NonlinearSolvable<float, float, std::function<float(array::Array<float>)>,
+//                                          std::function<float(array::Array<float>)>> solvable,
+//         array::Array<float> position,
+//         float eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);
 
-template array::Array<float>
-    newton_opt<float, float, discrepancies::EvalFunc<float, float>, discrepancies::EvalJacob<float, float>>(
-        discrepancies::NonlinearSolvable<float, float, discrepancies::EvalFunc<float, float>, 
-                                         discrepancies::EvalJacob<float, float>> solvable,
-        array::Array<float> position,
-        float eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);
+// template array::Array<float>
+//     newton_opt<float, float, discrepancies::EvalFunc<float, float>, discrepancies::EvalJacob<float, float>>(
+//         discrepancies::NonlinearSolvable<float, float, discrepancies::EvalFunc<float, float>, 
+//                                          discrepancies::EvalJacob<float, float>> solvable,
+//         array::Array<float> position,
+//         float eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);
 
-template array::Array<double>
-    newton_opt<double, double, std::function<double(array::Array<double>)>, std::function<double(array::Array<double>)>>(
-        discrepancies::NonlinearSolvable<double, double, std::function<double(array::Array<double>)>,
-                                         std::function<double(array::Array<double>)>> solvable,
-        array::Array<double> position,
-        double eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);
+// template array::Array<double>
+//     newton_opt<double, double, std::function<double(array::Array<double>)>, std::function<double(array::Array<double>)>>(
+//         discrepancies::NonlinearSolvable<double, double, std::function<double(array::Array<double>)>,
+//                                          std::function<double(array::Array<double>)>> solvable,
+//         array::Array<double> position,
+//         double eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);
 
-template array::Array<double>
-    newton_opt<double, double, discrepancies::EvalFunc<double, double>, discrepancies::EvalJacob<double, double>>(
-        discrepancies::NonlinearSolvable<double, double, discrepancies::EvalFunc<double, double>, 
-                                         discrepancies::EvalJacob<double, double>> solvable,
-        array::Array<double> position,
-        double eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);
+// template array::Array<double>
+//     newton_opt<double, double, discrepancies::EvalFunc<double, double>, discrepancies::EvalJacob<double, double>>(
+//         discrepancies::NonlinearSolvable<double, double, discrepancies::EvalFunc<double, double>, 
+//                                          discrepancies::EvalJacob<double, double>> solvable,
+//         array::Array<double> position,
+//         double eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);
 
-template array::Array<ldouble> 
-    newton_opt<ldouble, ldouble, std::function<ldouble(array::Array<ldouble>)>, std::function<ldouble(array::Array<ldouble>)>>(
-        discrepancies::NonlinearSolvable<ldouble, ldouble, std::function<ldouble(array::Array<ldouble>)>,
-                                         std::function<ldouble(array::Array<ldouble>)>> solvable,
-        array::Array<ldouble> position,
-        ldouble eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);
+// template array::Array<ldouble> 
+//     newton_opt<ldouble, ldouble, std::function<ldouble(array::Array<ldouble>)>, std::function<ldouble(array::Array<ldouble>)>>(
+//         discrepancies::NonlinearSolvable<ldouble, ldouble, std::function<ldouble(array::Array<ldouble>)>,
+//                                          std::function<ldouble(array::Array<ldouble>)>> solvable,
+//         array::Array<ldouble> position,
+//         ldouble eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);
 
-template array::Array<ldouble> 
-    newton_opt<ldouble, ldouble, discrepancies::EvalFunc<ldouble, ldouble>, discrepancies::EvalJacob<ldouble, ldouble>>(
-        discrepancies::NonlinearSolvable<ldouble, ldouble, discrepancies::EvalFunc<ldouble, ldouble>, 
-                                         discrepancies::EvalJacob<ldouble, ldouble>> solvable,
-        array::Array<ldouble> position,
-        ldouble eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);  
+// template array::Array<ldouble> 
+//     newton_opt<ldouble, ldouble, discrepancies::EvalFunc<ldouble, ldouble>, discrepancies::EvalJacob<ldouble, ldouble>>(
+//         discrepancies::NonlinearSolvable<ldouble, ldouble, discrepancies::EvalFunc<ldouble, ldouble>, 
+//                                          discrepancies::EvalJacob<ldouble, ldouble>> solvable,
+//         array::Array<ldouble> position,
+//         ldouble eps, int epochs_max, bool levenberg_marq_on, bool armijo_on);  
 
 template array::Array<complexf> 
     newton_opt<complexf, float, std::function<complexf(array::Array<complexf>)>, std::function<complexf(array::Array<complexf>)>>(
@@ -362,53 +351,53 @@ template array::Array<complexdd>
 
 // Armijo backtracking line search
 
-template float
-    armijoBacktrackingLS<float, float, std::function<float(array::Array<float>)>, std::function<float(array::Array<float>)>>(
-        const discrepancies::NonlinearSolvable<float, float, std::function<float(array::Array<float>)>,
-                                               std::function<float(array::Array<float>)>>& solvable,
-        array::Array<float> func_vals, array::Array<float> jacobian,
-        array::Array<float> init_params, array::Array<float> increment,
-        float alpha, float rho, float c, unsigned int iter_max);
+// template float
+//     armijoBacktrackingLS<float, float, std::function<float(array::Array<float>)>, std::function<float(array::Array<float>)>>(
+//         const discrepancies::NonlinearSolvable<float, float, std::function<float(array::Array<float>)>,
+//                                                std::function<float(array::Array<float>)>>& solvable,
+//         array::Array<float> func_vals, array::Array<float> jacobian,
+//         array::Array<float> init_params, array::Array<float> increment,
+//         float alpha, float rho, float c, unsigned int iter_max);
 
-template float
-    armijoBacktrackingLS<float, float, discrepancies::EvalFunc<float, float>, discrepancies::EvalJacob<float, float>>(
-        const discrepancies::NonlinearSolvable<float, float, discrepancies::EvalFunc<float, float>, 
-                                               discrepancies::EvalJacob<float, float>>& solvable,
-        array::Array<float> func_vals, array::Array<float> jacobian,
-        array::Array<float> init_params, array::Array<float> increment,
-        float alpha, float rho, float c, unsigned int iter_max);  
+// template float
+//     armijoBacktrackingLS<float, float, discrepancies::EvalFunc<float, float>, discrepancies::EvalJacob<float, float>>(
+//         const discrepancies::NonlinearSolvable<float, float, discrepancies::EvalFunc<float, float>, 
+//                                                discrepancies::EvalJacob<float, float>>& solvable,
+//         array::Array<float> func_vals, array::Array<float> jacobian,
+//         array::Array<float> init_params, array::Array<float> increment,
+//         float alpha, float rho, float c, unsigned int iter_max);
 
-template double
-    armijoBacktrackingLS<double, double, std::function<double(array::Array<double>)>, std::function<double(array::Array<double>)>>(
-        const discrepancies::NonlinearSolvable<double, double, std::function<double(array::Array<double>)>,
-                                               std::function<double(array::Array<double>)>>& solvable,
-        array::Array<double> func_vals, array::Array<double> jacobian,
-        array::Array<double> init_params, array::Array<double> increment,
-        double alpha, double rho, double c, unsigned int iter_max);    
+// template double
+//     armijoBacktrackingLS<double, double, std::function<double(array::Array<double>)>, std::function<double(array::Array<double>)>>(
+//         const discrepancies::NonlinearSolvable<double, double, std::function<double(array::Array<double>)>,
+//                                                std::function<double(array::Array<double>)>>& solvable,
+//         array::Array<double> func_vals, array::Array<double> jacobian,
+//         array::Array<double> init_params, array::Array<double> increment,
+//         double alpha, double rho, double c, unsigned int iter_max);
 
-template double 
-    armijoBacktrackingLS<double, double, discrepancies::EvalFunc<double, double>, discrepancies::EvalJacob<double, double>>(
-        const discrepancies::NonlinearSolvable<double, double, discrepancies::EvalFunc<double, double>, 
-                                               discrepancies::EvalJacob<double, double>>& solvable,
-        array::Array<double> func_vals, array::Array<double> jacobian,
-        array::Array<double> init_params, array::Array<double> increment,
-        double alpha, double rho, double c, unsigned int iter_max);  
+// template double 
+//     armijoBacktrackingLS<double, double, discrepancies::EvalFunc<double, double>, discrepancies::EvalJacob<double, double>>(
+//         const discrepancies::NonlinearSolvable<double, double, discrepancies::EvalFunc<double, double>, 
+//                                                discrepancies::EvalJacob<double, double>>& solvable,
+//         array::Array<double> func_vals, array::Array<double> jacobian,
+//         array::Array<double> init_params, array::Array<double> increment,
+//         double alpha, double rho, double c, unsigned int iter_max);
 
-template ldouble
-    armijoBacktrackingLS<ldouble, ldouble, std::function<ldouble(array::Array<ldouble>)>, std::function<ldouble(array::Array<ldouble>)>>(
-        const discrepancies::NonlinearSolvable<ldouble, ldouble, std::function<ldouble(array::Array<ldouble>)>,
-                                               std::function<ldouble(array::Array<ldouble>)>>& solvable,
-        array::Array<ldouble> func_vals, array::Array<ldouble> jacobian,
-        array::Array<ldouble> init_params, array::Array<ldouble> increment,
-        ldouble alpha, ldouble rho, ldouble c, unsigned int iter_max);    
+// template ldouble
+//     armijoBacktrackingLS<ldouble, ldouble, std::function<ldouble(array::Array<ldouble>)>, std::function<ldouble(array::Array<ldouble>)>>(
+//         const discrepancies::NonlinearSolvable<ldouble, ldouble, std::function<ldouble(array::Array<ldouble>)>,
+//                                                std::function<ldouble(array::Array<ldouble>)>>& solvable,
+//         array::Array<ldouble> func_vals, array::Array<ldouble> jacobian,
+//         array::Array<ldouble> init_params, array::Array<ldouble> increment,
+//         ldouble alpha, ldouble rho, ldouble c, unsigned int iter_max);
 
-template ldouble
-    armijoBacktrackingLS<ldouble, ldouble, discrepancies::EvalFunc<ldouble, ldouble>, discrepancies::EvalJacob<ldouble, ldouble>>(
-        const discrepancies::NonlinearSolvable<ldouble, ldouble, discrepancies::EvalFunc<ldouble, ldouble>, 
-                                               discrepancies::EvalJacob<ldouble, ldouble>>& solvable,
-        array::Array<ldouble> func_vals, array::Array<ldouble> jacobian,
-        array::Array<ldouble> init_params, array::Array<ldouble> increment,
-        ldouble alpha, ldouble rho, ldouble c, unsigned int iter_max);    
+// template ldouble
+//     armijoBacktrackingLS<ldouble, ldouble, discrepancies::EvalFunc<ldouble, ldouble>, discrepancies::EvalJacob<ldouble, ldouble>>(
+//         const discrepancies::NonlinearSolvable<ldouble, ldouble, discrepancies::EvalFunc<ldouble, ldouble>, 
+//                                                discrepancies::EvalJacob<ldouble, ldouble>>& solvable,
+//         array::Array<ldouble> func_vals, array::Array<ldouble> jacobian,
+//         array::Array<ldouble> init_params, array::Array<ldouble> increment,
+//         ldouble alpha, ldouble rho, ldouble c, unsigned int iter_max);
 
 template complexf
     armijoBacktrackingLS<complexf, float, std::function<complexf(array::Array<complexf>)>, std::function<complexf(array::Array<complexf>)>>(

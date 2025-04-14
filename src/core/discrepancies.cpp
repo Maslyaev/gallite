@@ -316,6 +316,9 @@ InitialCondDiscrepancy<T, G>::InitialCondDiscrepancy(const std::map<char, fourie
 }
 
 template <typename T, typename G, typename discrepancy_type, typename jacob_type>
+NonlinearSolvable<T, G, discrepancy_type, jacob_type>::NonlinearSolvable() {}
+
+template <typename T, typename G, typename discrepancy_type, typename jacob_type>
 NonlinearSolvable<T, G, discrepancy_type, jacob_type>::NonlinearSolvable(std::vector<discrepancy_type>& func,
                                                                          std::vector<std::vector<jacob_type>>& deriv, 
                                                                          std::vector<equation::UnreducedPart<T, G> *> updatable_objs)

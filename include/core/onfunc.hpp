@@ -68,10 +68,10 @@ class BasicFuncOnFunc//  : public AbstractFuncOnFunc<T, G>
     using calltype = std::function<T(std::vector<T>)>;
 
     std::vector<char> vars;
-    std::vector<int> deriv_ord;
+    std::vector<int> deriv_orders;
 
     calltype func;
-    std::vector<calltype> dfuncs;
+    std::map<std::pair<char, int>, calltype> dfuncs;
     // std::map<char, fourier::CorrectedFourierSeries<T, G>> *series;
 
     public:
@@ -83,11 +83,13 @@ class BasicFuncOnFunc//  : public AbstractFuncOnFunc<T, G>
     BasicFuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, calltype func, 
                     std::vector<calltype> dfuncs, bool is_identity = false);
 
-    void setSeries(std::map<char, fourier::CorrectedFourierSeries<T, G>> *series);
+    void checkIntegrity();
+
+    // void setSeries(std::map<char, fourier::CorrectedFourierSeries<T, G>> *series);
 
     T operator()(std::vector<T> arg) const;
 
-    std::vector<T> getDeriv(std::vector<T> arg,  char var, int param_num) const;
+    T getDeriv(std::vector<T> arg,  char var, int param_idx) const;
 };
 
 template<typename T, typename G>

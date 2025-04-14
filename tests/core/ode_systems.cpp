@@ -61,21 +61,34 @@ std::vector<gallite::operators::BoundaryCond<G, T>> getMockBC_LV(G pos = static_
 template <typename T, typename G>
 equation::Equation<T, G> getMockEqSimplest() // std::map<char, gallite::fourier::CorrectedFourierSeries<T, G>> *solution_series
 {
-    std::function<T(T)> identity_func([](T arg){return arg;});
+    using gallite::onfunc::identityMap;
     
-    std::vector<std::vector<char>> term_vars {{'u'}, {'u'}};
-    std::vector<std::vector<int>> term_deriv_axes {{1}, {0}};
-    std::vector<std::vector<int>> pow {{1}, {1}};
-    std::vector<std::vector<std::function<T(T)>>> funcs_on_factors{{identity_func}, 
-                                                                   {identity_func}};
+    std::vector<std::vector<std::vector<char>>> term_vars {{{'u'}}, {{'u'}}};
+    std::vector<std::vector<std::vector<int>>> term_deriv_axes {{{1}}, {{0}}};
+    std::vector<std::vector<std::vector<int>>> pow {{{1}}, {{1}}};
+
     std::vector<std::pair<T, std::function<T(G)>>>
         coeffs{std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})), 
                std::make_pair(T(-0.5), std::function<T(G)>([](G arg){return T(1.);}))}; // sin
 
     std::vector<equation::Term<T, G>> terms;
     for (int term_idx = 0; term_idx < term_vars.size(); term_idx++)
-        terms.push_back(equation::Term<T, G>(term_vars.at(term_idx), term_deriv_axes.at(term_idx), 
-                                             pow.at(term_idx), funcs_on_factors.at(term_idx), coeffs.at(term_idx)));
+    {
+        std::vector<equation::Factor<T, G>> cur_term_factors;
+                cur_term_factors.reserve(term_vars[term_idx].size());
+
+        for (int factor_idx = 0; factor_idx < term_vars.at(term_idx).size(); factor_idx++)
+        {
+            cur_term_factors.push_back(equation::Factor<T, G>(term_vars[term_idx][factor_idx],
+                                                              term_deriv_axes[term_idx][factor_idx],
+                                                              pow[term_idx][factor_idx], 
+                                                              identityMap<T, G>(term_vars[term_idx][factor_idx],
+                                                                                term_deriv_axes[term_idx][factor_idx])));
+        }
+
+        terms.push_back(equation::Term<T, G>(cur_term_factors,
+                                             coeffs.at(term_idx)));
+    }
 
     return equation::Equation<T, G>(terms);
 
@@ -84,18 +97,34 @@ equation::Equation<T, G> getMockEqSimplest() // std::map<char, gallite::fourier:
 template <typename T, typename G>
 equation::Equation<T, G> getMockEq1() // std::map<char, gallite::fourier::CorrectedFourierSeries<T, G>> *solution_series
 {
-    std::function<T(T)> identity_func([](T arg){return arg;});
+    using gallite::onfunc::identityMap;
     
-    std::vector<std::vector<char>> term_vars {{'u', 'u'}, {'u'}};
-    std::vector<std::vector<int>> term_deriv_axes {{0, 1}, {2}};
-    std::vector<std::vector<int>> pow {{1, 1}, {1}};
-    std::vector<std::vector<std::function<T(T)>>> funcs_on_factors{{identity_func, identity_func}, 
-                                                                   {identity_func}};
+    std::vector<std::vector<std::vector<char>>> term_vars {{{'u'}, {'u'}}, {{'u'}}};
+    std::vector<std::vector<std::vector<int>>> term_deriv_axes {{{0}, {1}}, {{2}}};
+    std::vector<std::vector<std::vector<int>>> pow {{{1}, {1}}, {{1}}};
+
+    std::vector<std::pair<T, std::function<T(G)>>>
+        coeffs{std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})), 
+               std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);}))}; // sin
 
     std::vector<equation::Term<T, G>> terms;
     for (int term_idx = 0; term_idx < term_vars.size(); term_idx++)
-        terms.push_back(equation::Term<T, G>(term_vars.at(term_idx), term_deriv_axes.at(term_idx), 
-                                   pow.at(term_idx), funcs_on_factors.at(term_idx)));
+    {
+        std::vector<equation::Factor<T, G>> cur_term_factors;
+                cur_term_factors.reserve(term_vars[term_idx].size());
+
+        for (int factor_idx = 0; factor_idx < term_vars.at(term_idx).size(); factor_idx++)
+        {
+            cur_term_factors.push_back(equation::Factor<T, G>(term_vars[term_idx][factor_idx],
+                                                              term_deriv_axes[term_idx][factor_idx],
+                                                              pow[term_idx][factor_idx], 
+                                                              identityMap<T, G>(term_vars[term_idx][factor_idx],
+                                                                                term_deriv_axes[term_idx][factor_idx])));
+        }
+
+        terms.push_back(equation::Term<T, G>(cur_term_factors,
+                                             coeffs.at(term_idx)));
+    }
 
     return equation::Equation<T, G>(terms);
 }
@@ -103,14 +132,12 @@ equation::Equation<T, G> getMockEq1() // std::map<char, gallite::fourier::Correc
 template <typename T, typename G>
 equation::Equation<T, G> getMockEq2() // std::map<char, gallite::fourier::CorrectedFourierSeries<T, G>> *solution_series
 {
-    std::function<T(T)> identity_func([](T arg){return arg;});
+    using gallite::onfunc::identityMap;
 
-    std::vector<std::vector<char>> term_vars {{'u', 'u'}, {'u'}, {'u'}};
-    std::vector<std::vector<int>> term_deriv_axes {{0, 1}, {2}, {0}};
-    std::vector<std::vector<int>> pow {{1, 1}, {1}, {0}};
-    std::vector<std::vector<std::function<T(T)>>> funcs_on_factors{{identity_func, identity_func}, 
-                                                                   {identity_func},
-                                                                   {identity_func}};
+    std::vector<std::vector<std::vector<char>>> term_vars {{{'u'}, {'u'}}, {{'u'}}, {{'u'}}};
+    std::vector<std::vector<std::vector<int>>> term_deriv_axes {{{0}, {1}}, {{2}}, {{0}}};
+    std::vector<std::vector<std::vector<int>>> pow {{{1}, {1}}, {{1}}, {{0}}};
+
     std::vector<std::pair<T, std::function<T(G)>>>
         coeffs{std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})), 
                std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})),
@@ -119,8 +146,20 @@ equation::Equation<T, G> getMockEq2() // std::map<char, gallite::fourier::Correc
     std::vector<equation::Term<T, G>> terms;
     for (int term_idx = 0; term_idx < term_vars.size(); term_idx++)
     {
-        terms.push_back(equation::Term<T, G>(term_vars.at(term_idx), term_deriv_axes.at(term_idx), 
-                                   pow.at(term_idx), funcs_on_factors.at(term_idx), coeffs.at(term_idx)));
+        std::vector<equation::Factor<T, G>> cur_term_factors;
+                cur_term_factors.reserve(term_vars[term_idx].size());
+
+        for (int factor_idx = 0; factor_idx < term_vars.at(term_idx).size(); factor_idx++)
+        {
+            cur_term_factors.push_back(equation::Factor<T, G>(term_vars[term_idx][factor_idx],
+                                                              term_deriv_axes[term_idx][factor_idx],
+                                                              pow[term_idx][factor_idx], 
+                                                              identityMap<T, G>(term_vars[term_idx][factor_idx],
+                                                                                term_deriv_axes[term_idx][factor_idx])));
+        }
+
+        terms.push_back(equation::Term<T, G>(cur_term_factors,
+                                             coeffs.at(term_idx)));
     }
 
     return equation::Equation<T, G>(terms);
@@ -129,14 +168,13 @@ equation::Equation<T, G> getMockEq2() // std::map<char, gallite::fourier::Correc
 template <typename T, typename G>
 equation::Equation<T, G> getMockEq3() // std::map<char, gallite::fourier::CorrectedFourierSeries<T, G>> *solution_series
 {
-    std::function<T(T)> identity_func([](T arg){return arg;});
+    using gallite::onfunc::identityMap;
 
-    std::vector<std::vector<char>> term_vars {{'u', 'u'}, {'u'}, {'u'}};
-    std::vector<std::vector<int>> term_deriv_axes {{0, 1}, {2}, {0}};
-    std::vector<std::vector<int>> pow {{1, 1}, {1}, {0}};
-    std::vector<std::vector<std::function<T(T)>>> funcs_on_factors{{identity_func, identity_func}, 
-                                                                   {identity_func},
-                                                                   {identity_func}};
+    std::vector<std::vector<std::vector<char>>> term_vars {{{'u'}, {'u'}}, {{'u'}}, {{'u'}}};
+    std::vector<std::vector<std::vector<int>>> term_deriv_axes {{{0}, {1}}, {{2}}, {{0}}};
+    std::vector<std::vector<std::vector<int>>> pow {{{1}, {1}}, {{1}}, {{0}}};
+
+
     std::vector<std::pair<T, std::function<T(G)>>>
         coeffs{std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})), 
                std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})),
@@ -145,8 +183,20 @@ equation::Equation<T, G> getMockEq3() // std::map<char, gallite::fourier::Correc
     std::vector<equation::Term<T, G>> terms;
     for (int term_idx = 0; term_idx < term_vars.size(); term_idx++)
     {
-        terms.push_back(equation::Term<T, G>(term_vars.at(term_idx), term_deriv_axes.at(term_idx), 
-                                   pow.at(term_idx), funcs_on_factors.at(term_idx), coeffs.at(term_idx)));
+        std::vector<equation::Factor<T, G>> cur_term_factors;
+                cur_term_factors.reserve(term_vars[term_idx].size());
+
+        for (int factor_idx = 0; factor_idx < term_vars.at(term_idx).size(); factor_idx++)
+        {
+            cur_term_factors.push_back(equation::Factor<T, G>(term_vars[term_idx][factor_idx],
+                                                              term_deriv_axes[term_idx][factor_idx],
+                                                              pow[term_idx][factor_idx], 
+                                                              identityMap<T, G>(term_vars[term_idx][factor_idx],
+                                                                                term_deriv_axes[term_idx][factor_idx])));
+        }
+
+        terms.push_back(equation::Term<T, G>(cur_term_factors,
+                                             coeffs.at(term_idx)));
     }
 
     return equation::Equation<T, G>(terms);
@@ -155,15 +205,14 @@ equation::Equation<T, G> getMockEq3() // std::map<char, gallite::fourier::Correc
 template <typename T, typename G>
 std::vector<equation::Equation<T, G>> getMockEqLV() // std::map<char, gallite::fourier::CorrectedFourierSeries<T, G>> *solution_series
 {
-    T alpha = T(1.), beta = T(-1.), gamma = T(1.), delta = T(-1.); 
-    std::function<T(T)> identity_func([](T arg){return arg;});
+    using gallite::onfunc::identityMap;
 
-    std::vector<std::vector<char>> term_vars_u {{'x'}, {'x'}, {'x', 'y'}};
-    std::vector<std::vector<int>> term_deriv_axes_u {{1}, {0}, {0, 0}};
-    std::vector<std::vector<int>> pow_u {{1}, {1}, {1, 1}};
-    std::vector<std::vector<std::function<T(T)>>> funcs_on_factors_u{{identity_func}, 
-                                                                     {identity_func},
-                                                                     {identity_func, identity_func}};
+    T alpha = T(1.), beta = T(-1.), gamma = T(1.), delta = T(-1.); 
+
+    std::vector<std::vector<std::vector<char>>> term_vars_u {{{'x'}}, {{'x'}}, {{'x'}, {'y'}}};
+    std::vector<std::vector<std::vector<int>>> term_deriv_axes_u {{{1}}, {{0}}, {{0}, {0}}};
+    std::vector<std::vector<std::vector<int>>> pow_u {{{1}}, {{1}}, {{1}, {1}}};
+
 
     std::vector<std::pair<T, std::function<T(G)>>>
         coeffs_u{std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})), 
@@ -173,17 +222,26 @@ std::vector<equation::Equation<T, G>> getMockEqLV() // std::map<char, gallite::f
     std::vector<equation::Term<T, G>> terms_u;
     for (int term_idx = 0; term_idx < term_vars_u.size(); term_idx++)
     {
-        terms_u.push_back(equation::Term<T, G>(term_vars_u.at(term_idx), term_deriv_axes_u.at(term_idx),
-                                               pow_u.at(term_idx), funcs_on_factors_u.at(term_idx), coeffs_u.at(term_idx)));
+        std::vector<equation::Factor<T, G>> cur_term_factors;
+                cur_term_factors.reserve(term_vars_u[term_idx].size());
+
+        for (int factor_idx = 0; factor_idx < term_vars_u.at(term_idx).size(); factor_idx++)
+        {
+            cur_term_factors.push_back(equation::Factor<T, G>(term_vars_u[term_idx][factor_idx],
+                                                              term_deriv_axes_u[term_idx][factor_idx],
+                                                              pow_u[term_idx][factor_idx], 
+                                                              identityMap<T, G>(term_vars_u[term_idx][factor_idx],
+                                                                                term_deriv_axes_u[term_idx][factor_idx])));
+        }
+
+        terms_u.push_back(equation::Term<T, G>(cur_term_factors,
+                                               coeffs_u.at(term_idx)));
     }
 
 
-    std::vector<std::vector<char>> term_vars_v {{'y'}, {'x', 'y'}, {'y'}};
-    std::vector<std::vector<int>> term_deriv_axes_v {{1}, {0, 0}, {0}};
-    std::vector<std::vector<int>> pow_v {{1}, {1, 1}, {1}};
-    std::vector<std::vector<std::function<T(T)>>> funcs_on_factors_v{{identity_func}, 
-                                                                     {identity_func, identity_func},
-                                                                     {identity_func}};
+    std::vector<std::vector<std::vector<char>>> term_vars_v {{{'y'}}, {{'x'}, {'y'}}, {{'y'}}};
+    std::vector<std::vector<std::vector<int>>> term_deriv_axes_v {{{1}}, {{0}, {0}}, {{0}}};
+    std::vector<std::vector<std::vector<int>>> pow_v {{{1}}, {{1}, {1}}, {{1}}};
 
     std::vector<std::pair<T, std::function<T(G)>>>
         coeffs_v{std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})), 
@@ -193,57 +251,69 @@ std::vector<equation::Equation<T, G>> getMockEqLV() // std::map<char, gallite::f
     std::vector<equation::Term<T, G>> terms_v;
     for (int term_idx = 0; term_idx < term_vars_v.size(); term_idx++)
     {
-        terms_v.push_back(equation::Term<T, G>(term_vars_v.at(term_idx), term_deriv_axes_v.at(term_idx),
-                                               pow_v.at(term_idx), funcs_on_factors_v.at(term_idx), coeffs_v.at(term_idx)));
+        std::vector<equation::Factor<T, G>> cur_term_factors;
+                cur_term_factors.reserve(term_vars_v[term_idx].size());
+
+        for (int factor_idx = 0; factor_idx < term_vars_v.at(term_idx).size(); factor_idx++)
+        {
+            cur_term_factors.push_back(equation::Factor<T, G>(term_vars_v[term_idx][factor_idx],
+                                                              term_deriv_axes_v[term_idx][factor_idx],
+                                                              pow_v[term_idx][factor_idx], 
+                                                              identityMap<T, G>(term_vars_v[term_idx][factor_idx],
+                                                                                term_deriv_axes_v[term_idx][factor_idx])));
+        }
+
+        terms_v.push_back(equation::Term<T, G>(cur_term_factors,
+                                               coeffs_v.at(term_idx)));
     }
 
     std::vector<equation::Equation<T, G>> res{equation::Equation<T, G>(terms_u), equation::Equation<T, G>(terms_v)}; 
     return res;
 }
 
-template <typename T, typename G>
-std::vector<equation::Equation<T, G>> getMockStableSystem()
-{
-    std::function<T(T)> identity_func([](T arg){return arg;});
+// template <typename T, typename G>
+// std::vector<equation::Equation<T, G>> getMockStableSystem()
+// {
+//     std::function<T(T)> identity_func([](T arg){return arg;});
 
-    std::vector<std::vector<char>> term_vars_u {{'u'}, {'u', 'v'}};
-    std::vector<std::vector<int>> term_deriv_axes_u {{1}, {0, 0}};
-    std::vector<std::vector<int>> pow_u {{1}, {1, 1}};
-    std::vector<std::vector<std::function<T(T)>>> funcs_on_factors_u{{identity_func}, 
-                                                                     {identity_func, identity_func}};
+//     std::vector<std::vector<char>> term_vars_u {{'u'}, {'u', 'v'}};
+//     std::vector<std::vector<int>> term_deriv_axes_u {{1}, {0, 0}};
+//     std::vector<std::vector<int>> pow_u {{1}, {1, 1}};
+//     std::vector<std::vector<std::function<T(T)>>> funcs_on_factors_u{{identity_func}, 
+//                                                                      {identity_func, identity_func}};
 
-    std::vector<std::pair<T, std::function<T(G)>>>
-        coeffs_u{std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})), 
-                 std::make_pair(T(-0.5), std::function<T(G)>([](G arg){return T(1.);}))};
+//     std::vector<std::pair<T, std::function<T(G)>>>
+//         coeffs_u{std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})), 
+//                  std::make_pair(T(-0.5), std::function<T(G)>([](G arg){return T(1.);}))};
 
-    std::vector<equation::Term<T, G>> terms_u;
-    for (int term_idx = 0; term_idx < term_vars_u.size(); term_idx++)
-    {
-        terms_u.push_back(equation::Term<T, G>(term_vars_u.at(term_idx), term_deriv_axes_u.at(term_idx),
-                                               pow_u.at(term_idx), funcs_on_factors_u.at(term_idx), coeffs_u.at(term_idx)));
-    }
+//     std::vector<equation::Term<T, G>> terms_u;
+//     for (int term_idx = 0; term_idx < term_vars_u.size(); term_idx++)
+//     {
+//         terms_u.push_back(equation::Term<T, G>(term_vars_u.at(term_idx), term_deriv_axes_u.at(term_idx),
+//                                                pow_u.at(term_idx), funcs_on_factors_u.at(term_idx), coeffs_u.at(term_idx)));
+//     }
 
 
-    std::vector<std::vector<char>> term_vars_v {{'v'}, {'u', 'v'}};
-    std::vector<std::vector<int>> term_deriv_axes_v {{1}, {0, 0}};
-    std::vector<std::vector<int>> pow_v {{1}, {1, 1}};
-    std::vector<std::vector<std::function<T(T)>>> funcs_on_factors_v{{identity_func}, 
-                                                                     {identity_func, identity_func}};
+//     std::vector<std::vector<char>> term_vars_v {{'v'}, {'u', 'v'}};
+//     std::vector<std::vector<int>> term_deriv_axes_v {{1}, {0, 0}};
+//     std::vector<std::vector<int>> pow_v {{1}, {1, 1}};
+//     std::vector<std::vector<std::function<T(T)>>> funcs_on_factors_v{{identity_func}, 
+//                                                                      {identity_func, identity_func}};
 
-    std::vector<std::pair<T, std::function<T(G)>>>
-        coeffs_v{std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})), 
-                 std::make_pair(T(-1.), std::function<T(G)>([](G arg){return T(1.);}))};
+//     std::vector<std::pair<T, std::function<T(G)>>>
+//         coeffs_v{std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})), 
+//                  std::make_pair(T(-1.), std::function<T(G)>([](G arg){return T(1.);}))};
 
-    std::vector<equation::Term<T, G>> terms_v;
-    for (int term_idx = 0; term_idx < term_vars_v.size(); term_idx++)
-    {
-        terms_v.push_back(equation::Term<T, G>(term_vars_v.at(term_idx), term_deriv_axes_v.at(term_idx),
-                                               pow_v.at(term_idx), funcs_on_factors_v.at(term_idx), coeffs_v.at(term_idx)));
-    }
+//     std::vector<equation::Term<T, G>> terms_v;
+//     for (int term_idx = 0; term_idx < term_vars_v.size(); term_idx++)
+//     {
+//         terms_v.push_back(equation::Term<T, G>(term_vars_v.at(term_idx), term_deriv_axes_v.at(term_idx),
+//                                                pow_v.at(term_idx), funcs_on_factors_v.at(term_idx), coeffs_v.at(term_idx)));
+//     }
 
-    std::vector<equation::Equation<T, G>> res{equation::Equation<T, G>(terms_u), equation::Equation<T, G>(terms_v)}; 
-    return res;
-}
+//     std::vector<equation::Equation<T, G>> res{equation::Equation<T, G>(terms_u), equation::Equation<T, G>(terms_v)}; 
+//     return res;
+// }
 
 template<typename T, typename G>
 void runTermTest()

@@ -28,11 +28,11 @@ struct LegendrePolyInitPos : InitPosGenerator<T>{
 };
 
 
-template <typename T, typename G>
+template <typename T>
 T newton_opt(const std::function<T(T)>& func,
              const std::function<T(T)>& deriv,
              T position, 
-             G eps = static_cast <G> (1E-6), int epochs_max = 1E5);
+             T eps = static_cast <T> (1E-6), int epochs_max = 1E5);
 
 
 template <typename T, typename G, typename discrepancy_type, typename jacob_type>
@@ -44,7 +44,7 @@ array::Array<T> newton_opt(
 
 template <typename T, typename G, typename discrepancy_type, typename jacob_type>
 T armijoBacktrackingLS(
-                       discrepancies::NonlinearSolvable<T, G, discrepancy_type, jacob_type>& solvable,
+                       const discrepancies::NonlinearSolvable<T, G, discrepancy_type, jacob_type>& solvable,
                        array::Array<T> func_vals, array::Array<T> jacobian,
                        array::Array<T> init_params, array::Array<T> increment,
                        T alpha, T rho, T c, unsigned int iter_max = 1E2);

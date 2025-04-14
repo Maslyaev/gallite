@@ -61,19 +61,29 @@ std::vector<RangeType> cartesian_product(std::vector<RangeType> const &args);
 template <typename T, typename G>
 struct Factor 
 {
+    bool nonhomogeneous;
+
     const std::vector<char> vars;
-    const std::vector<int> deriv_keys; // Diff for ODE only
+    const std::vector<int> deriv_orders; // Diff for ODE only
     const std::vector<int> pow;
     
     const onfunc::BasicFuncOnFunc<T, G> func_on_factor;
 
-    Factor(std::vector<char> vars, std::vector<int> deriv_keys, std::vector<int> pow, 
+    Factor(std::vector<char> vars, std::vector<int> deriv_orders, std::vector<int> pow, 
            onfunc::BasicFuncOnFunc<T, G> func_on_factor);
 
     void checkSize() const;
 
-    int size() const;    
+    int size() const;
+
+    int combPower() const;
     
+    bool allIdentity() const;
+
+    bool checkVarPresence(char d_var) const;
+
+    std::vector<T> createFuncArgs(G arg, std::map<char, fourier::CorrectedFourierSeries<T, G>> *series) const;
+
     T operator()(G arg, std::map<char, fourier::CorrectedFourierSeries<T, G>> *series,
                  int d_ord = 0, int param_idx = 0, char var = 'x') const;
 };
@@ -82,16 +92,14 @@ struct Factor
 template <typename T, typename G>
 struct Term
 {
-    const std::vector<Factor<T, G> *> factors;
+    const std::vector<Factor<T, G>> factors;
 
     bool nonhomogeneity;
     const T coeff_const_part;
     const std::function<T(G)> coeff_eval_part;
 
-    // std::vector<> functions_on_factors;
 
-    Term(std::vector<Factor<T, G> *> factors,
-         std::vector<onfunc::BasicFuncOnFunc<T, G>> funcs_on_factors, // = std::function<T(T)>([](T arg){return arg;}),
+    Term(std::vector<Factor<T, G>> factors,
          std::pair<T, std::function<T(G)>> coeff = std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})));
 
     std::pair<std::vector<char>, std::vector<int>> getFactorKeys() const;

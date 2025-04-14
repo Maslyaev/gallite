@@ -150,15 +150,6 @@ ParamInitializer<T, G>::ParamInitializer(int param_count, char var_name, const p
     {
         if (dirichlet_bc.size() == 1)
         {
-            // array::Array<T>
-            //     fparams = fourier::fft<T>(array::full_like<T, G>(domain.grid, dirichlet_bc.at(0).value))/T(dsize);
-
-            // parameters.append(fparams.get_slice(std::make_tuple(0, int(n_freq/2), 1)));
-
-            // parameters.append(fparams.get_slice(std::make_tuple(dsize - int(n_freq/2), dsize, -1)));
-
-            // parameters.append(array::zeros<T>(param_count - n_freq));
-
             array::Array<G> grid = domain.grid;
             array::Array<T> interp_vals = array::matchTypes<T, G>(grid);
             interp_vals = interp_vals.apply([b = dirichlet_bc.at(0).value, k = neumann_bc.at(0).value, pos = domain.grid.at(0)]
@@ -195,18 +186,20 @@ PARAMARR(T)& ParamInitializer<T, G>::getParams()
 
 
 template <typename T, typename G> 
-Factor<T, G>::Factor(std::vector<char> vars, std::vector<int> deriv_keys, std::vector<int> pow, 
+Factor<T, G>::Factor(std::vector<char> vars, std::vector<int> deriv_orders, std::vector<int> pow, 
                      onfunc::BasicFuncOnFunc<T, G> func_on_factor)
-: vars(vars), deriv_keys(deriv_keys), pow(pow), func_on_factor(func_on_factor)
+: vars(vars), deriv_orders(deriv_orders), pow(pow), func_on_factor(func_on_factor)
 {
     checkSize();
+
+    nonhomogeneous = std::all_of(pow.begin(), pow.end(), std::bind(std::equal_to<>(), std::placeholders::_1, 0));
 }
 
 template <typename T, typename G>
 void Factor<T, G>::checkSize() const
 {
     int size = vars.size();
-    if (size != deriv_keys.size() || size != pow.size())
+    if (size != deriv_orders.size() || size != pow.size())
         throw std::invalid_argument("Elements of terms, describing its factors, do not have the same lengths.");
     // TODO: add func_on_func input parameter count check
 }
@@ -218,28 +211,58 @@ int Factor<T, G>::size() const
 }
 
 template <typename T, typename G>
+int Factor<T, G>::combPower() const
+{
+    return std::reduce(pow.begin(), pow.end());
+}
+
+template <typename T, typename G>
+bool Factor<T, G>::allIdentity() const
+{
+    return func_on_factor.is_identity;
+}
+
+template <typename T, typename G>
+bool Factor<T, G>::checkVarPresence(char d_var) const
+{
+    return std::any_of(vars.begin(), vars.end(), std::bind(std::equal_to<>(), std::placeholders::_1, d_var));    
+}
+
+template <typename T, typename G>
+std::vector<T> Factor<T, G>::createFuncArgs(G arg, std::map<char, fourier::CorrectedFourierSeries<T, G>> *series) const
+{
+    std::vector<T> args;
+    args.reserve(this->size());
+
+    for (int arg_idx = 0; arg_idx < this->size(); arg_idx++)
+    {
+        args.push_back(series->at(vars.at(arg_idx))(arg, deriv_orders.at(arg_idx)));
+        // val *= ;// functions_on_factors.at(idx)((*series).at(vars.at(idx))(arg, deriv_orders.at(idx)));
+    }
+
+    return args;
+} 
+
+template <typename T, typename G>
 T Factor<T, G>::operator()(G arg, std::map<char, fourier::CorrectedFourierSeries<T, G>> *series,
-                           int d_ord = 0, int param_idx = 0, char d_var = 'x') const
+                           int d_ord, int param_idx, char d_var) const
 {
     if (d_ord > 0)
     {
         if (std::find(vars.begin(), vars.end(), d_var) != vars.end())
         {
-            T val(0.);
-            for (int factor_idx = 0; factor_idx < this->size(); factor_idx++)
+            T val(1.);
+            for (int arg_idx = 0; arg_idx < this->size(); arg_idx++)
             {
-                if (vars.at(factor_idx) != d_var)
+                if (vars.at(arg_idx) != d_var)
                     continue;
                 
-                T fval(1.);
-                for (int df_idx = 0; df_idx < this->size(); df_idx++)
-                {
-                    if (df_idx == factor_idx)
-                        fval *= functions_on_factors.at(df_idx).getDeriv(arg, d_var, param_idx); // Add use of linked func-on-var & its derivative
-                    else 
-                        fval *= functions_on_factors.at(df_idx)(arg);
-                }
-                val += fval;
+                T fval = func_on_factor.getDeriv(createFuncArgs(arg, series), 
+                                                 vars[arg_idx], deriv_orders[arg_idx]);
+
+                std::tuple<std::function<T(G)>, T, int> temp = series->at(vars.at(arg_idx)).getFactor(param_idx, d_ord);
+
+                val += fval * std::get<0>(temp)(arg) * std::exp(std::get<1>(temp) * arg) * T(std::pow(arg, std::get<2>(temp))); // TODO: VALIDATE!
             }
             return val;
         }
@@ -248,18 +271,12 @@ T Factor<T, G>::operator()(G arg, std::map<char, fourier::CorrectedFourierSeries
     }
     else if (d_ord == 0)
     {
-        T val = T(1.);
-
-        for (int idx = 0; idx < this->size(); idx++)
-        {
-            val *= functions_on_factors.at(idx)((*series).at(vars.at(idx))(arg, deriv_keys.at(idx)));
-        }
-
-        return val;
+        return func_on_factor(createFuncArgs(arg, series));
     }
     else
         throw std::runtime_error("Negative derivatives orders are not supported, and method call can be made only by error");
 }
+
 
 template <typename T, typename G> 
 std::function<T(G)> getElementaryCallable(const Term<T, G>& term)
@@ -270,32 +287,33 @@ std::function<T(G)> getElementaryCallable(const Term<T, G>& term)
 
 
 template <typename T, typename G>
-Term<T, G>::Term(std::vector<char> vars, std::vector<int> deriv_keys, std::vector<int> pow,
-                 std::vector<onfunc::BasicFuncOnFunc<T, G>> funcs_on_factors,
+Term<T, G>::Term(std::vector<Factor<T, G>> factors,
                  std::pair<T, std::function<T(G)>> coeff)
-: vars(vars), deriv_keys(deriv_keys), pow(pow), functions_on_factors(funcs_on_factors)
+: factors(factors), coeff_const_part(coeff.first), coeff_eval_part()
 {
-    coeff_const_part = coeff.first;
-    coeff_eval_part = coeff.second;
-
-    nonhomogeneity = std::all_of(pow.begin(), pow.end(), std::bind(std::equal_to<>(), std::placeholders::_1, 0));
-
-    checkSize();
+    nonhomogeneity = std::all_of(factors.begin(), factors.end(), [](Factor<T, G> const arg){return arg.nonhomogeneous;});
 }
 
 template <typename T, typename G>
 std::pair<std::vector<char>, std::vector<int>> Term<T, G>::getFactorKeys() const
 {
-    std::vector<char> resulting_factors(std::reduce(pow.begin(), pow.end()));
-    std::vector<int>  resulting_deriv_ords(std::reduce(pow.begin(), pow.end()));
+
+    int key_count = std::accumulate(factors.begin(), factors.end(), 0,
+                                    [](int prev, Factor<T, G> next){return prev + next.combPower();});
+    std::vector<char> resulting_factors(key_count);
+    std::vector<int> resulting_deriv_ords(key_count);
+
     int outer_idx = 0;
-    for (int term_var_idx = 0; term_var_idx < vars.size(); term_var_idx++)
+    for (auto const& factor : factors)
     {
-        for (int internal_pow = 0; internal_pow < pow[term_var_idx]; internal_pow++)
+        for (int term_var_idx = 0; term_var_idx < factor.vars.size(); term_var_idx++)
         {
-            resulting_factors.at(outer_idx) = vars[term_var_idx];
-            resulting_deriv_ords.at(outer_idx) = deriv_keys[term_var_idx];
-            outer_idx++;
+            for (int internal_pow = 0; internal_pow < factor.pow[term_var_idx]; internal_pow++)
+            {
+                resulting_factors.at(outer_idx) = factor.vars[term_var_idx];
+                resulting_deriv_ords.at(outer_idx) = factor.deriv_orders[term_var_idx];
+                outer_idx++;
+            }
         }
     }
     return std::make_pair(resulting_factors, resulting_deriv_ords);
@@ -308,21 +326,22 @@ T Term<T, G>::operator()(G arg, std::map<char, fourier::CorrectedFourierSeries<T
     // Implement partial derivatives in relation to params
     if (d_ord > 0)
     {
-        if (std::find(vars.begin(), vars.end(), d_var) != vars.end())
+        if (std::any_of(factors.begin(), factors.end(), [d_var](Factor<T, G> const arg){return arg.checkVarPresence(d_var);}))
         {
             T val(0.);
             for (int factor_idx = 0; factor_idx < this->size(); factor_idx++)
             {
-                if (vars.at(factor_idx) != d_var)
+                if (factors.at(factor_idx).checkVarPresence(d_var))
                     continue;
                 
                 T fval(1.);
                 for (int df_idx = 0; df_idx < this->size(); df_idx++)
                 {
                     if (df_idx == factor_idx)
-                        fval *= functions_on_factors.at(df_idx).getDeriv(arg, d_var, param_idx); // Add use of linked func-on-var & its derivative
+                        fval *= (factors.at(factor_idx))(arg, series, 1, param_idx, d_var); //TODO: stopped here
+                        // fval *= functions_on_factors.at(df_idx).getDeriv(arg, d_var, param_idx); // Add use of linked func-on-var & its derivative
                     else 
-                        fval *= functions_on_factors.at(df_idx)(arg);
+                        fval *= (factors.at(factor_idx))(arg, series);
                 }
                 val += fval;
             }
@@ -337,25 +356,29 @@ T Term<T, G>::operator()(G arg, std::map<char, fourier::CorrectedFourierSeries<T
 
         for (int idx = 0; idx < this->size(); idx++)
         {
-            val *= functions_on_factors.at(idx)((*series).at(vars.at(idx))(arg, deriv_keys.at(idx)));
+            val *= (factors.at(idx))(arg, series);
         }
 
         return val;
     }
-    else
-        throw std::runtime_error("Negative derivatives orders are not supported, and method call can be made only by error");
+    throw std::runtime_error("Negative derivatives orders are not supported, and method call can be made only by error");
+    return T(0.);
+}
+
+template <typename T, typename G>
+int Term<T, G>::size() const
+{
+    return factors.size();
 }
 
 template <typename T, typename G>
 bool Term<T, G>::allIdentityOnFunc() const
 {
     bool all_identity = true;
-    for (auto const& func_on_func : functions_on_factors)
-        all_identity = (all_identity && func_on_func.is_identity);
+    for (auto const& factor : factors)
+        all_identity = (all_identity && factor.allIdentity());
 
     return all_identity;
-    // return std::all_of(functions_on_factors.cbegin(), functions_on_factors.cbegin(), [] (onfunc::BasicFuncOnFunc<T, G> arg)
-    //                                                                                  {return arg.is_identity;});
 }
 
 
@@ -849,6 +872,20 @@ template complexf getPI();
 template complexd getPI();
 
 template complexdd getPI();
+
+// Factors
+
+template struct Factor<complexf, float>;
+
+template struct Factor<complexf, complexf>;
+
+template struct Factor<complexd, double>;
+
+template struct Factor<complexd, complexd>;
+
+template struct Factor<complexdd, long double>;
+
+template struct Factor<complexdd, complexdd>;
 
 // Terms
 

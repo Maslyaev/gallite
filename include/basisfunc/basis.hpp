@@ -54,7 +54,7 @@ struct Harmonic{ // : public AbstractFunction
 
     // std::tuple<std::function<T(T)>, T> split_exp() const;
 
-    T operator()(G arg, int d_ord) const;
+    T operator()(G arg, int d_ord = 0) const;
 };
 
 template <typename T, typename G>

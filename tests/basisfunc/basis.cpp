@@ -69,10 +69,10 @@ int main()
     runBasisTest<complexf, float>();
 
     runBasisTest<complexd, double>();
-    runBasisTest<complexd, complexd>();
+    // runBasisTest<complexd, complexd>();
 
     runBasisTest<complexdd, long double>();
-    runBasisTest<complexdd, complexdd>();
+    // runBasisTest<complexdd, complexdd>();
 
     return 0;
 }

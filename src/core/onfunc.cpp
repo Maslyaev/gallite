@@ -33,18 +33,37 @@ BasicFuncOnFunc<T, G>::BasicFuncOnFunc(std::vector<char> vars, std::vector<int> 
                                        std::function<T(std::vector<T>)> func,
                                        std::vector<std::function<T(std::vector<T>)>> dfuncs,
                                        bool is_identity)
-: vars(vars), func(func), dfuncs(dfuncs), deriv_ord(deriv_orders), is_identity(is_identity)
+: vars(vars), func(func), deriv_orders(deriv_orders), is_identity(is_identity)
 {
-    if (vars.size() != deriv_orders.size() || deriv_orders.size() != dfunc.size())
-        throw std::invalid_argument("Detected mismatch between derivative orders, variables and passed derivatives.");
-    
+    checkIntegrity();
+
+    for (unsigned int arg_idx = 0; arg_idx < vars.size(); arg_idx++)
+    {
+        std::pair<char, int> key = std::make_pair(vars[arg_idx], deriv_orders[arg_idx]);
+        this->dfuncs.emplace(std::make_pair(key, dfuncs[arg_idx]));
+    }
 }
 
-// template <typename T, typename G>
-// void BasicFuncOnFunc<T, G>::setSeries(std::map<char, fourier::CorrectedFourierSeries<T, G>> *series)
-// {
-//     this->series = series;
-// }
+template <typename T, typename G>
+void BasicFuncOnFunc<T, G>::checkIntegrity()
+{
+    unsigned int vsize = vars.size();
+    if (vsize != deriv_orders.size() || deriv_orders.size() != dfuncs.size())
+        throw std::invalid_argument("Detected mismatch between derivative orders, variables and passed derivatives.");
+    
+    for (unsigned int arg_idx = 0; arg_idx < vsize; arg_idx++)
+    {
+        for (unsigned int other_idx = 0; other_idx < vsize; arg_idx++)
+        {
+            if (arg_idx == other_idx)
+                continue;
+            else if (vars[arg_idx] == vars[other_idx] && deriv_orders[arg_idx] == deriv_orders[other_idx])
+            {
+                throw std::invalid_argument("Functions on dep. variables can not have duplicating argument.");
+            }
+        }
+    }
+}
 
 template <typename T, typename G>
 T BasicFuncOnFunc<T, G>::operator()(std::vector<T> arg) const
@@ -56,24 +75,11 @@ T BasicFuncOnFunc<T, G>::operator()(std::vector<T> arg) const
 }
 
 template <typename T, typename G>
-T BasicFuncOnFunc<T, G>::getDeriv(std::vector<T> arg, char var, int param_num) const
+T BasicFuncOnFunc<T, G>::getDeriv(std::vector<T> arg, char var, int deriv_key) const
 {
-
-    std::vector<T> res(0.);
-    for (int var_idx = 0; var_idx < vars.size(); var_idx++)
-    {
-        if (vars.at(var_idx) != var)
-            continue;
-        
-        // std::tuple<std::function<T(G)>, T, int> fpart = (*series).at(vars.at(var_idx)).getFactor(param_num,
-        //                                                                                          deriv_ord.at(var_idx));
-        deriv_val += std::get<0>(fpart)(arg) * static_cast<T>(std::exp(std::get<1>(fpart) * arg)) *
-                     std::exp(std::get<1>(fpart) * static_cast<T>(arg)) * series->at(param_num)(arg) *
-                     dfuncs.at(var_idx)(arg);
-    }
-
-    return deriv_val;
+    return dfuncs.at(std::make_pair(var, deriv_key))(arg);
 }
+
 
 template<typename T, typename G>
 BasicFuncOnFunc<T, G> identityMap(std::vector<char> vars, std::vector<int> deriv_orders)
@@ -81,10 +87,12 @@ BasicFuncOnFunc<T, G> identityMap(std::vector<char> vars, std::vector<int> deriv
     if (vars.size() != deriv_orders.size())
         throw std::invalid_argument("Arguments indep functions and derivative orders must match in length.");
 
-    std::function<T(T)> identity = std::function<T(T)>([](T arg){return static_cast <T> (arg);});
-    std::function<T(T)> zero = std::function<T(T)>([](T arg){return T(0.);});
+    std::function<T(std::vector<T>)> identity = std::function<T(std::vector<T>)>([](std::vector<T> arg)
+                                                                                 {return static_cast <T> (arg[0]);});
+    std::function<T(std::vector<T>)> zero_func = std::function<T(std::vector<T>)>([](std::vector<T> arg){return T(0.);});
+
     return BasicFuncOnFunc<T, G>(vars, deriv_orders, identity, 
-                                 std::vector<std::function<T(T)>>(vars.size()), true);
+                                 std::vector<std::function<T(std::vector<T>)>>(vars.size(), zero_func), true);
 }
 
 // Explicit instantations
@@ -128,5 +136,16 @@ template class BasicFuncOnFunc<long double, long double>;
 template class BasicFuncOnFunc<complexdd, long double>;
 
 template class BasicFuncOnFunc<complexdd, complexdd>;
+
+// identityMap instantations
+// TODO: consider implementing if other mapping are needed, or not
+
+template BasicFuncOnFunc<complexf, float> identityMap<complexf, float>(std::vector<char> vars, std::vector<int> deriv_orders);
+
+template BasicFuncOnFunc<complexd, double> 
+    identityMap<complexd, double>(std::vector<char> vars, std::vector<int> deriv_orders);
+
+template BasicFuncOnFunc<complexdd, long double> 
+    identityMap<complexdd, long double>(std::vector<char> vars, std::vector<int> deriv_orders);
 
 }

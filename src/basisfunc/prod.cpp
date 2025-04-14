@@ -161,7 +161,7 @@ array::Array<G> LegendrePoly<G>::getRoots() const
     {
         G position = initial_pos_generator(root_idx, order);
 
-        _roots.at(root_idx - 1) = optimize::newton_opt<G, double>(callable, deriv_callable, position);
+        _roots.at(root_idx - 1) = optimize::newton_opt<G>(callable, deriv_callable, position);
     }
     
     std::cout << "Legendre poly of ord " << order << ": roots ";    

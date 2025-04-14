@@ -259,14 +259,14 @@ void Integrate<T, G>::newton_raphson_solve(T eps, int epochs_max) //  = 1E5 int 
 
 template class Integrate<complexf, float>;
 
-template class Integrate<complexf, complexf>;
+// template class Integrate<complexf, complexf>;
 
 template class Integrate<complexd, double>;
 
-template class Integrate<complexd, complexd>;
+// template class Integrate<complexd, complexd>;
 
 template class Integrate<complexdd, long double>;
 
-template class Integrate<complexdd, complexdd>;
+// template class Integrate<complexdd, complexdd>;
 
 }   // namespace gallite
