@@ -322,7 +322,7 @@ template <typename T, typename G, typename discrepancy_type, typename jacob_type
 NonlinearSolvable<T, G, discrepancy_type, jacob_type>::NonlinearSolvable(std::vector<discrepancy_type>& func,
                                                                          std::vector<std::vector<jacob_type>>& deriv, 
                                                                          std::vector<equation::UnreducedPart<T, G> *> updatable_objs)
-: func(func), jacobian(jacobian), updatables(updatable_objs)
+: func(func), jacobian(deriv), updatables(updatable_objs)
 {
     this->fsize = func.size();
 }
@@ -361,17 +361,22 @@ array::Array<T> NonlinearSolvable<T, G, discrepancy_type, jacob_type>::recalcJac
         throw std::runtime_error("Jacobian of discrepances has to be passed as 2d array::Array object \
                                   and params must be passed as a 1D array::Array.");
 
-    if (prev_vals.size() != std::accumulate(jacobian.begin(), jacobian.end(),
+    unsigned int jacsize = std::accumulate(jacobian.begin(), jacobian.end(),
                                             0, [](int prev, std::vector<jacob_type> next)
-                                               {return prev + next.size();}))
+                                               {return prev + next.size();});
+
+    if (prev_vals.size() != jacsize)
+    {
+        std::cout << prev_vals.size() << " vs " << jacsize << '\n';
         throw std::out_of_range("Size of previously calculated jacobian and the passed eval functions mismatch.");
+
+    }
 
     int discr_idx;
     int j_size = jacobian.size();
 
     for (int var_idx = 0; var_idx < j_size; var_idx++)
     {
-        
         #pragma omp parallel for shared(prev_vals, var_idx, jacobian, params, j_size) private(discr_idx)
         for (discr_idx = 0; discr_idx < j_size; discr_idx++)
         {   

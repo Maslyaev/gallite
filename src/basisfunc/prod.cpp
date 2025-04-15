@@ -312,6 +312,7 @@ T integrate_GQ(const std::function<T(G)>& func, const Domain1D<G>& domain)
     int subdomain_idx;    
     int gs = domain.grid.size();
     array::Array<T> temp_val(gs-1);
+    
     #pragma omp parallel for shared(domain, func, temp_val, gs) private(subdomain_idx)
     for (int subdomain_idx = 0; subdomain_idx < gs - 1; subdomain_idx++)
         temp_val.at(subdomain_idx) = quad_integrate<T, G>(func, domain.interp_polynomial,

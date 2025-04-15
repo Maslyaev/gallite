@@ -18,19 +18,28 @@ class TorchFuncInterfaced
 
 template <typename T, typename G> // Is abstract class necessary
 class AbstractFuncOnFunc {
+    using calltype = std::function<T(std::vector<T>)>;
+
+    std::vector<char> vars;
+    std::vector<int> deriv_orders;
+
+    calltype func;
+    std::map<std::pair<char, int>, calltype> dfuncs;
+
     public:
 
-    bool is_identity = false;
+    bool is_identity;
 
-    // AbstractFuncOnFunc();
+    AbstractFuncOnFunc();
 
-    virtual ~AbstractFuncOnFunc() = 0;
+    AbstractFuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, calltype func, 
+                       std::vector<calltype> dfuncs, bool is_identity = false); //  = 0 virtual ~
 
-    virtual void setSeries(std::map<char, fourier::CorrectedFourierSeries<T, G>> *series) = 0; 
+    void checkIntegrity(); // virtual  = 0
     
-    virtual T operator()(std::vector<T> arg) const = 0;
+    T operator()(std::vector<T> arg) const; // = 0 = 0 virtual 
 
-    virtual T get_deriv(std::vector<T> arg, int var_idx, int param_num) const = 0;
+    T get_deriv(std::vector<T> arg, int var_idx, int param_num) const; // = 0 virtual   = 0
 };
 
 template <typename T, typename G>
@@ -44,7 +53,7 @@ class TorchFuncOnFunc : public AbstractFuncOnFunc<T, G>
 
     calltype func;
     std::vector<calltype> dfuncs;
-    std::map<char, fourier::CorrectedFourierSeries<T, G>> *series;
+    // std::map<char, fourier::CorrectedFourierSeries<T, G>> *series;
 
     public:
 
@@ -55,7 +64,7 @@ class TorchFuncOnFunc : public AbstractFuncOnFunc<T, G>
     TorchFuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, calltype func, 
                     std::vector<calltype> dfuncs);
 
-    void setSeries(std::map<char, fourier::CorrectedFourierSeries<T, G>> *series);
+    // void setSeries(std::map<char, fourier::CorrectedFourierSeries<T, G>> *series);
 
     T operator()(std::vector<T> arg) const;
 
@@ -63,7 +72,7 @@ class TorchFuncOnFunc : public AbstractFuncOnFunc<T, G>
 };
 
 template <typename T, typename G>
-class BasicFuncOnFunc//  : public AbstractFuncOnFunc<T, G>
+class BasicFuncOnFunc : public AbstractFuncOnFunc<T, G>
 {
     using calltype = std::function<T(std::vector<T>)>;
 
@@ -83,7 +92,7 @@ class BasicFuncOnFunc//  : public AbstractFuncOnFunc<T, G>
     BasicFuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, calltype func, 
                     std::vector<calltype> dfuncs, bool is_identity = false);
 
-    void checkIntegrity();
+    // void checkIntegrity();
 
     // void setSeries(std::map<char, fourier::CorrectedFourierSeries<T, G>> *series);
 

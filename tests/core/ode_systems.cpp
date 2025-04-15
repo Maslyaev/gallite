@@ -126,6 +126,7 @@ equation::Equation<T, G> getMockEq1() // std::map<char, gallite::fourier::Correc
                                              coeffs.at(term_idx)));
     }
 
+    std::cout << "Test equations constructed \n";
     return equation::Equation<T, G>(terms);
 }
 
@@ -162,6 +163,7 @@ equation::Equation<T, G> getMockEq2() // std::map<char, gallite::fourier::Correc
                                              coeffs.at(term_idx)));
     }
 
+    std::cout << "Test equations constructed \n";
     return equation::Equation<T, G>(terms);
 }
 
@@ -199,6 +201,7 @@ equation::Equation<T, G> getMockEq3() // std::map<char, gallite::fourier::Correc
                                              coeffs.at(term_idx)));
     }
 
+    std::cout << "Test equations constructed \n";
     return equation::Equation<T, G>(terms);
 }
 
@@ -215,15 +218,15 @@ std::vector<equation::Equation<T, G>> getMockEqLV() // std::map<char, gallite::f
 
 
     std::vector<std::pair<T, std::function<T(G)>>>
-        coeffs_u{std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})), 
+        coeffs_u{std::make_pair(T(1.),      std::function<T(G)>([](G arg){return T(1.);})), 
                  std::make_pair(T(- alpha), std::function<T(G)>([](G arg){return T(1.);})),
-                 std::make_pair(T(- beta), std::function<T(G)>([](G arg){return T(1.);}))};
+                 std::make_pair(T(- beta),  std::function<T(G)>([](G arg){return T(1.);}))};
 
     std::vector<equation::Term<T, G>> terms_u;
     for (int term_idx = 0; term_idx < term_vars_u.size(); term_idx++)
     {
         std::vector<equation::Factor<T, G>> cur_term_factors;
-                cur_term_factors.reserve(term_vars_u[term_idx].size());
+        cur_term_factors.reserve(term_vars_u[term_idx].size());
 
         for (int factor_idx = 0; factor_idx < term_vars_u.at(term_idx).size(); factor_idx++)
         {
@@ -232,10 +235,12 @@ std::vector<equation::Equation<T, G>> getMockEqLV() // std::map<char, gallite::f
                                                               pow_u[term_idx][factor_idx], 
                                                               identityMap<T, G>(term_vars_u[term_idx][factor_idx],
                                                                                 term_deriv_axes_u[term_idx][factor_idx])));
+            std::cout << "Factor created and pushed back \n";
         }
 
         terms_u.push_back(equation::Term<T, G>(cur_term_factors,
                                                coeffs_u.at(term_idx)));
+        std::cout << "Term created and pushed back \n";                                               
     }
 
 
@@ -244,7 +249,7 @@ std::vector<equation::Equation<T, G>> getMockEqLV() // std::map<char, gallite::f
     std::vector<std::vector<std::vector<int>>> pow_v {{{1}}, {{1}, {1}}, {{1}}};
 
     std::vector<std::pair<T, std::function<T(G)>>>
-        coeffs_v{std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})), 
+        coeffs_v{std::make_pair(T(1.),      std::function<T(G)>([](G arg){return T(1.);})), 
                  std::make_pair(T(- gamma), std::function<T(G)>([](G arg){return T(1.);})),
                  std::make_pair(T(- delta), std::function<T(G)>([](G arg){return T(1.);}))};
 
@@ -252,7 +257,7 @@ std::vector<equation::Equation<T, G>> getMockEqLV() // std::map<char, gallite::f
     for (int term_idx = 0; term_idx < term_vars_v.size(); term_idx++)
     {
         std::vector<equation::Factor<T, G>> cur_term_factors;
-                cur_term_factors.reserve(term_vars_v[term_idx].size());
+        cur_term_factors.reserve(term_vars_v[term_idx].size());
 
         for (int factor_idx = 0; factor_idx < term_vars_v.at(term_idx).size(); factor_idx++)
         {
@@ -261,13 +266,17 @@ std::vector<equation::Equation<T, G>> getMockEqLV() // std::map<char, gallite::f
                                                               pow_v[term_idx][factor_idx], 
                                                               identityMap<T, G>(term_vars_v[term_idx][factor_idx],
                                                                                 term_deriv_axes_v[term_idx][factor_idx])));
+            std::cout << "Factor created and pushed back \n";
         }
+
 
         terms_v.push_back(equation::Term<T, G>(cur_term_factors,
                                                coeffs_v.at(term_idx)));
+        std::cout << "Term created and pushed back \n";
     }
 
     std::vector<equation::Equation<T, G>> res{equation::Equation<T, G>(terms_u), equation::Equation<T, G>(terms_v)}; 
+    std::cout << "Test equations constructed \n";
     return res;
 }
 

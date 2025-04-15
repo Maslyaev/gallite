@@ -3,6 +3,7 @@
 #include <vector>
 #include <map>
 #include <tuple>
+#include <iostream>
 
 #include "core/onfunc.hpp"
 // #include "core/pythontools.hpp"
@@ -25,35 +26,38 @@ namespace gallite::onfunc
 // TODO: implement methods, similar to BasicFuncOnFunc, but for TorchFuncOnFunc
 
 template <typename T, typename G>
-BasicFuncOnFunc<T, G>::BasicFuncOnFunc()
-{}
-
-template <typename T, typename G>
-BasicFuncOnFunc<T, G>::BasicFuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, 
-                                       std::function<T(std::vector<T>)> func,
-                                       std::vector<std::function<T(std::vector<T>)>> dfuncs,
-                                       bool is_identity)
+AbstractFuncOnFunc<T, G>::AbstractFuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, calltype func, 
+                                             std::vector<calltype> dfuncs, bool is_identity)
 : vars(vars), func(func), deriv_orders(deriv_orders), is_identity(is_identity)
 {
-    checkIntegrity();
-
     for (unsigned int arg_idx = 0; arg_idx < vars.size(); arg_idx++)
     {
         std::pair<char, int> key = std::make_pair(vars[arg_idx], deriv_orders[arg_idx]);
         this->dfuncs.emplace(std::make_pair(key, dfuncs[arg_idx]));
     }
+
+    checkIntegrity();
 }
 
+
 template <typename T, typename G>
-void BasicFuncOnFunc<T, G>::checkIntegrity()
+AbstractFuncOnFunc<T, G>::AbstractFuncOnFunc(){}
+
+
+template <typename T, typename G>
+void AbstractFuncOnFunc<T, G>::checkIntegrity()
 {
     unsigned int vsize = vars.size();
     if (vsize != deriv_orders.size() || deriv_orders.size() != dfuncs.size())
+    {
+        std::cout << "vsize " << vsize << " , d_ord size" << deriv_orders.size() << ", d_func_size" << dfuncs.size() << '\n';
         throw std::invalid_argument("Detected mismatch between derivative orders, variables and passed derivatives.");
+
+    }
     
     for (unsigned int arg_idx = 0; arg_idx < vsize; arg_idx++)
     {
-        for (unsigned int other_idx = 0; other_idx < vsize; arg_idx++)
+        for (unsigned int other_idx = 0; other_idx < vsize; other_idx++)
         {
             if (arg_idx == other_idx)
                 continue;
@@ -66,12 +70,45 @@ void BasicFuncOnFunc<T, G>::checkIntegrity()
 }
 
 template <typename T, typename G>
+T AbstractFuncOnFunc<T, G>::operator()(std::vector<T> arg) const
+{
+    return T(0.);
+}
+
+template <typename T, typename G>
+T AbstractFuncOnFunc<T, G>::get_deriv(std::vector<T> arg, int var_idx, int param_num) const
+{
+    return T(0.);
+}
+
+
+template <typename T, typename G>
+BasicFuncOnFunc<T, G>::BasicFuncOnFunc()
+{}
+
+template <typename T, typename G>
+BasicFuncOnFunc<T, G>::BasicFuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, 
+                                       std::function<T(std::vector<T>)> func,
+                                       std::vector<std::function<T(std::vector<T>)>> dfuncs,
+                                       bool is_identity) 
+: vars(vars), func(func), deriv_orders(deriv_orders), is_identity(is_identity)
+{
+    for (unsigned int arg_idx = 0; arg_idx < vars.size(); arg_idx++)
+    {
+        std::pair<char, int> key = std::make_pair(vars[arg_idx], deriv_orders[arg_idx]);
+        this->dfuncs.emplace(std::make_pair(key, dfuncs[arg_idx]));
+    }
+
+    this->checkIntegrity();
+}
+
+template <typename T, typename G>
 T BasicFuncOnFunc<T, G>::operator()(std::vector<T> arg) const
 {
     if (arg.size() != vars.size())
         throw std::invalid_argument("Incorrect number of arguments, passed into call operator of BasicFuncOnFunc.");
 
-    return func(arg); // Introduce the logic of parsing arguments as a vector into the Factor class
+    return func(arg);
 }
 
 template <typename T, typename G>

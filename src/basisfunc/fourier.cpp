@@ -146,7 +146,7 @@ int factorial_straight(int n){ // Remove into some file for better code usabilit
     return res;
 }
 
-// TODO: template
+// TODO: investigate unnecessary & redundant function constructions 
 template <typename T, typename G>
 std::function<T(G)> constructEvalFunc(std::vector<std::function<T(G)>> intrinsic_coeffs,
                                       T exponential, int power)
@@ -154,7 +154,7 @@ std::function<T(G)> constructEvalFunc(std::vector<std::function<T(G)>> intrinsic
     return std::function<T(G)> ([intrinsic_coeffs, exponential, power](G arg)
                        {
                             std::function<T(T, std::function<T(G)>)> 
-                                accfunc = std::function<T(T, std::function<T(G)>)>([arg](T accval, 
+                                accfunc = std::function<T(T, std::function<T(G)>)>([arg](T accval,
                                                                                          std::function<T(G)> next_func)
                                                                                    {return accval * next_func(arg);});
 

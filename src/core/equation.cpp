@@ -289,7 +289,7 @@ std::function<T(G)> getElementaryCallable(const Term<T, G>& term)
 template <typename T, typename G>
 Term<T, G>::Term(std::vector<Factor<T, G>> factors,
                  std::pair<T, std::function<T(G)>> coeff)
-: factors(factors), coeff_const_part(coeff.first), coeff_eval_part()
+: factors(factors), coeff_const_part(coeff.first), coeff_eval_part(coeff.second)
 {
     nonhomogeneity = std::all_of(factors.begin(), factors.end(), [](Factor<T, G> const arg){return arg.nonhomogeneous;});
 }
@@ -595,7 +595,7 @@ T UnreducedPart<T, G>::getDerivFourier(int comp_idx, int param_idx) const
 
 template <typename T, typename G>
 Equation<T, G>::Equation(std::vector<Term<T, G>> terms)
-: terms(terms) //, solution_series(solution_series)
+: terms(terms)
 {
     indep_func_terms.reserve(terms.size());
     unreduced_part_terms.reserve(terms.size());
@@ -609,7 +609,7 @@ Equation<T, G>::Equation(std::vector<Term<T, G>> terms)
             continue;
         }
 
-        if (term.allIdentityOnFunc())
+        if (!term.allIdentityOnFunc())
         {
             unreduced_part_terms.push_back(term);
             continue;
@@ -620,6 +620,7 @@ Equation<T, G>::Equation(std::vector<Term<T, G>> terms)
         std::sort(term_vec.first.begin(), term_vec.first.end(),
                     [](unsigned char c1, unsigned char c2){ return std::tolower(c1) < std::tolower(c2);});            
 
+        
         if (std::find(params_occurence.begin(), params_occurence.end(), term_vec.first) == params_occurence.end())
             params_occurence.push_back(term_vec.first);
     }
@@ -759,7 +760,7 @@ std::pair<T, std::vector<T>>
         std::advance(calc_term, i);         
         int multiplier_idx = std::find(keys.begin(), keys.end(), (*calc_term).first) - keys.begin();
 
-        std::function<T(G)> eval_fun = fourier::constructEvalFunc<T, G>((*calc_term).second);
+        std::function<T(G)> eval_fun = fourier::constructEvalFunc<T, G>(calc_term->second);
         multipliers[multiplier_idx] += prod::integrate_GQ<T, G>(eval_fun, domain);
     }
 
