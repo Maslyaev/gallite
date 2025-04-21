@@ -31,7 +31,6 @@ Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>> equations, prod
                            int n_freq, bool include_heaviside)
 : variables(variables), domain(domain)
 {
-
     array::Array<G> freq = domain.getFreqs();
     int freq_size = freq.size();
     if (n_freq <= 0)
