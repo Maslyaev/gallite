@@ -18,8 +18,14 @@ set(CORE_HDR
     "core/operator.hpp"
     "core/equation.hpp"
     "core/discrepancies.hpp"
-    "core/pythontools.hpp"
     "core/onfunc.hpp"
+    "core/integrate.hpp"
+    )
+
+set(PYTHON_HDR
+    "pythontools/pyonfunc.hpp"
+    "pythontools/pyloaders.hpp"
+    "pythontools/pythonmisc.hpp"
     )
 
 set(ROOT_HDR
@@ -29,6 +35,7 @@ set(ROOT_HDR
 set(HDR ${ARRAY_HDR} 
         ${BASIS_HDR}
         ${CORE_HDR}
+        ${PYTHON_HDR}
         ${ROOT_HDR})
 
 target_sources(gallite PUBLIC ${HDR})

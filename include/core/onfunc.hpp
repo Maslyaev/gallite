@@ -6,6 +6,7 @@
 #include <map>
 
 #include "basisfunc/fourier.hpp"
+#include "pythontools/pyonfunc.hpp"
 
 namespace gallite::onfunc
 {
@@ -46,14 +47,14 @@ template <typename T, typename G>
 class TorchFuncOnFunc : public AbstractFuncOnFunc<T, G>
 {
     // Placeholder logic, TODO: implement interface to python's torch nn sequentials/lists
-    using calltype = std::function<T(std::vector<T>)>;
+    using calltype = pyonfuncs::TorchNNFunc<T>;
 
-    std::vector<char> vars;
-    std::vector<int> deriv_ord;
+    const std::vector<char> vars;
+    const std::vector<int> deriv_orders;
 
-    calltype func;
-    std::vector<calltype> dfuncs;
-    // std::map<char, fourier::CorrectedFourierSeries<T, G>> *series;
+    const calltype func;
+    std::map<std::pair<char, int>, int> dfuncs;
+    const int nn_output_idx;
 
     public:
 
@@ -62,9 +63,7 @@ class TorchFuncOnFunc : public AbstractFuncOnFunc<T, G>
     TorchFuncOnFunc();
 
     TorchFuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, calltype func, 
-                    std::vector<calltype> dfuncs);
-
-    // void setSeries(std::map<char, fourier::CorrectedFourierSeries<T, G>> *series);
+                    int nn_output_idx, bool is_identity = false); //   std::vector<calltype> dfuncs
 
     T operator()(std::vector<T> arg) const;
 
@@ -76,12 +75,11 @@ class BasicFuncOnFunc : public AbstractFuncOnFunc<T, G>
 {
     using calltype = std::function<T(std::vector<T>)>;
 
-    std::vector<char> vars;
-    std::vector<int> deriv_orders;
+    const std::vector<char> vars;
+    const std::vector<int> deriv_orders;
 
-    calltype func;
-    std::map<std::pair<char, int>, calltype> dfuncs;
-    // std::map<char, fourier::CorrectedFourierSeries<T, G>> *series;
+    const calltype func;
+    const std::map<std::pair<char, int>, calltype> dfuncs;
 
     public:
 
@@ -89,21 +87,19 @@ class BasicFuncOnFunc : public AbstractFuncOnFunc<T, G>
 
     BasicFuncOnFunc();
 
-    BasicFuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, calltype func, 
+    BasicFuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, calltype func,
                     std::vector<calltype> dfuncs, bool is_identity = false);
 
     // void checkIntegrity();
 
     // void setSeries(std::map<char, fourier::CorrectedFourierSeries<T, G>> *series);
 
-    T operator()(std::vector<T> arg) const;
+    T operator()(const std::vector<T> arg) const;
 
-    T getDeriv(std::vector<T> arg,  char var, int param_idx) const;
+    T getDeriv(const std::vector<T> arg, const char var, const int param_idx) const;
 };
 
 template<typename T, typename G>
 BasicFuncOnFunc<T, G> identityMap(std::vector<char> vars, std::vector<int> deriv_orders);
 
-} // namespace name
-
-
+} // namespace gallite::onfunc

@@ -26,7 +26,7 @@ namespace gallite::onfunc
 // TODO: implement methods, similar to BasicFuncOnFunc, but for TorchFuncOnFunc
 
 template <typename T, typename G>
-AbstractFuncOnFunc<T, G>::AbstractFuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, calltype func, 
+AbstractFuncOnFunc<T, G>::AbstractFuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, calltype func,
                                              std::vector<calltype> dfuncs, bool is_identity)
 : vars(vars), func(func), deriv_orders(deriv_orders), is_identity(is_identity)
 {
@@ -81,6 +81,42 @@ T AbstractFuncOnFunc<T, G>::get_deriv(std::vector<T> arg, int var_idx, int param
     return T(0.);
 }
 
+template <typename T, typename G>
+TorchFuncOnFunc<T, G>::TorchFuncOnFunc()
+{}
+
+template <typename T, typename G>
+TorchFuncOnFunc<T, G>::TorchFuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, calltype func, 
+                                       int nn_output_idx, bool is_identity = false)
+: vars(vars), func(func), deriv_orders(deriv_orders), is_identity(is_identity), nn_output_idx(nn_output_idx)
+{
+    for (unsigned int arg_idx = 0; arg_idx < vars.size(); arg_idx++)
+    {
+        std::pair<char, int> key = std::make_pair(vars[arg_idx], deriv_orders[arg_idx]);
+        this->dfuncs.emplace(std::make_pair(key, arg_idx));
+    }
+
+    this->checkIntegrity();
+}
+
+template <typename T, typename G>
+T TorchFuncOnFunc<T, G>::operator()(std::vector<T> arg) const
+{
+    if (arg.size() != vars.size())
+        throw std::invalid_argument("Incorrect number of arguments, passed into call operator of BasicFuncOnFunc.");
+
+    return func(arg);
+}
+
+template <typename T, typename G>
+T BasicFuncOnFunc<T, G>::getDeriv(std::vector<T> arg, char var, int deriv_key) const
+{
+    if (arg.size() != vars.size())
+        throw std::invalid_argument("Incorrect number of arguments, passed into grad operator of BasicFuncOnFunc.");
+
+    // return dfuncs.at(std::make_pair(var, deriv_key))(arg);
+    return func.grad(arg, dfuncs.at(std::make_pair(var, deriv_key)), this->nn_output_idx)
+}
 
 template <typename T, typename G>
 BasicFuncOnFunc<T, G>::BasicFuncOnFunc()
@@ -96,7 +132,7 @@ BasicFuncOnFunc<T, G>::BasicFuncOnFunc(std::vector<char> vars, std::vector<int> 
     for (unsigned int arg_idx = 0; arg_idx < vars.size(); arg_idx++)
     {
         std::pair<char, int> key = std::make_pair(vars[arg_idx], deriv_orders[arg_idx]);
-        this->dfuncs.emplace(std::make_pair(key, dfuncs[arg_idx]));
+        this->dfuncs.emplace(sdt::make_pair(key, dfuncs[arg_idx]));
     }
 
     this->checkIntegrity();

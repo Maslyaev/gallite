@@ -6,15 +6,8 @@
 #include <array/array.hpp>
 
 
-namespace gallite::pythontools
+namespace gallite::pyonfuncs
 {
-
-PyObject* torchInit(const char* py_path);
-
-PyObject* create_tensor(PyObject* arg_list, PyObject* torch);
-
-template <typename T>
-std::vector<T> tensor_to_vector(PyObject* arg_tensor, int output_count = 0);
 
 template <typename T>
 class TorchNNFunc
@@ -49,30 +42,5 @@ class TorchNNFunc
     array::Array<T> grad(const std::vector<array::Array<T>> arg, int input_der_idx, unsigned int output_idx = 0) const;
 
 };
-
-
-
-template <typename T, typename G>
-class SolutionObj
-{
-
-    public:
-
-    SolutionObj();
-
-    PyObject* getSolution();
-
-}
-
-template <typename T, typename G>
-class PyEquations
-{
-
-    const PyObject *py_soeq;
-
-    PyEquations(PyObject* equation, PyObject* grid, PyObject* conditions_list);
-
-}
-
 
 } // namespace gallite::pythontools

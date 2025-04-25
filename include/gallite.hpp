@@ -1,91 +1,255 @@
 #pragma once
 
-#include <functional>
-#include <vector>
-#include <map>
-#include <set>
-#include <tuple>
+#include <Python.h>
 #include <complex>
+#include <vector>
+#include <functional>
+#include <iostream>
 
 #include "array/array.hpp"
-#include "array/optimize.hpp"
 
-#include "basisfunc/basis.hpp"
-#include "basisfunc/fourier.hpp"
-#include "basisfunc/prod.hpp"
-
-#include "core/discrepancies.hpp"
 #include "core/equation.hpp"
-
-#ifndef complexf
-#define complexf std::complex<float>
-#endif
-
-#ifndef complexd
-#define complexd std::complex<double>
-#endif
-
-#ifndef complexdd
-#define complexdd std::complex<long double>
-#endif
-
-#ifndef DEFFUNC
-#define DEFFUNC(T) std::function<T(T)>
-#endif
-
-#ifndef index2d
-#define index2d std::tuple<int, int>
-#endif
+#include "core/onfunc.hpp"
+#include "core/integrate.hpp"
+#include "pythontools/pyloaders.hpp"
 
 namespace gallite{
 
-#ifndef PARAMARR
-#define PARAMARR(T) array::Array<T>
+#ifdef __cplusplus
+extern "C" {
 #endif
 
-#ifndef PARAMREF
-#define PARAMREF(T) std::vector<std::reference_wrapper<T>>
+#define PyGallite_Solve_NUM 0
+#define PyGallite_Solve_RETURN PyObject // Is it even possible?
+#define PyGallite_Solve_PROTO () // Make prototype of callable function to solve ODE
+
+#ifdef GALLITE_MODULE
+
+static PyGallite_Solve_RETURN PyGallite_Solve PyGallite_Solve_PROTO;
+
+#else
+
+static void **PyGallite_API;
+
+// IMPLEMENT CAPSULE IMPORT
+
+static int import_pyGallite(void)
+{
+    PyGallite_API = (void **)PyCapsule_Import("gallite._C_API", 0);
+    return (PyGallite_API != NULL) ? 0 : -1;    
+}
+
 #endif
+
+#ifdef __cplusplus
+}
+#endif
+
+// PyObject* 
+
+void parseTermDictElem(PyObject* pylist)
+{
+
+}  
+
+template <typename T>
+std::vector<std::vector<T>> parseTermDictElem(PyObject* pylist, char type_key, PyObject* valtype, 
+                                              PyObject* default_elem, PyObject* torch, 
+                                              PyObject* numpy, bool valtype_admit = true)
+{
+    // type_key must be 'i', 'f', 't', 'c'
+    if (PyList_Check(pylist))
+    {
+        throw std::invalid_argument("Expected term info to be passed as list.")
+        // Implement error handling logic 
+    }
+
+    Py_ssize_t psize = PyList_Size(pylist);
+    std::vector<std::vector<T>> res;
+    res.reserve(int(psize));
+
+    PyObject* temp;
+
+    for (Py_ssize_t idx = 0; idx < psize; idx++)
+    {
+        temp = PyList_GetItem(pylist, idx);
+        if (type_key == 'i') // Work with constexpr to make viable multiple type usages
+            res.push_back(T(PyLong_AsLong(temp)));   // Static methods to set values;
+        else if (type_key == 'f')
+            res.push_back(T(PyFloat_FromDouble(temp)));
+        else if (type_key == 't')
+        {
+            int input_count = ... ;
+            int output_count = ... ;
+            pyonfuncs::TorchNNFunc<T> torch_on_func(temp, torch, input_count, output_count);
+            res.push_back(onfunc::TorchFuncOnFunc(ADD_VARS, ADD_DORDS, torch_on_func, NN_OUTPUT_IDX, false)) // 
+        }
+
+    }
+    // TODO: implement logic in response to T type
+
+    return res;
+}
+
 
 template <typename T, typename G>
-class Integrate
+equation::Term<T, G> termFromPythonic(const PyObject* term_pydict, const PyObject* numpy, const PyObject* torch)
 {
-    private:
-    std::vector<char> variables;
-    std::map<char, fourier::CorrectedFourierSeries<T, G>> series;
+    std::vector<std::vector<int>> vars;
+    std::vector<std::vector<int>> term_deriv_axes;
+    std::vector<std::vector<int>> powers;
+    std::vector<onfunc::AbstractFuncOnFunc<T, G>> funcs_on_funcs;
 
-    PARAMARR(T) parameters = PARAMARR(T)(0);
+    std::pair<T, std::function<T(G)>> coeff;
+
+    PyObject* pyvars = PyDict_GetItemString(term_pydict, (const char*) "var");
+    Py_ssize_t psize = PyList_Size(pyvars);
+
+    int size(psize);
+
+    Py_ssize_t pos = 0; 
+    PyObject *key, *value;
+
+    while (PyDict_Next(term_pydict, &pos, &key, &value)) 
+    {
+        if (!strcmp(key, (const char*) "coeff"))
+        {
+            std::function<T(G)> ones_func = std::function<T(G)>([](G arg){return T(1.);});
+            if (PyLong_Check(value))
+            {
+                coeff = std::make_pair( T(PyLong_AsLong(value)), ones_func );
+            }
+            else if (PyFloat_Check(value))
+            {
+                coeff = std::make_pair( T(PyFloat_AsDouble(value)), ones_func );
+            }
+            else if (PyCallable_Check(value))
+            {
+
+                coeff = std::make_pair( T(1.), std::function<T(G)>([pyeval = value](G arg)
+                                                                   {return PyObject_CallOneArg(pyeval)}) ); // Introduce pythonic eval function
+            }
+            else
+            {
+                std::cout << "Incorrect form of coefficients, set coeff as ones." << '\n';
+                coeff = std::make_pair( T(1.), ones_func );
+            }
+        }
+        else if (!strcmp(key, (const char*) "var"))
+        {
+            vars = parseTermDictElem<int>(value);
+        }
+        else if (!strcmp(key, (const char*) "pow"))
+        {
+            continue;
+        }
+        else
+        {
+            term_deriv_axes = parseTermDictElem<int>(value);
+        }
+    }
+
+
+    return 
+}
+
+template <typename T, typename G>
+std::vector<equation::Equation<T, G>> equationsFromPythonic(const PyObject* eq_pylist)
+{
+    if (!PyList_Check(eq_pylist))
+    {
+        Py_DecRef(eq_pylist);
+        throw std::invalid_argument("Equations must be passed as Python list objects.");
+    }
+
+    Py_ssize_t psize = PyList_Size(eq_pylist);
+    int eq_count(psize);
     
-    prod::Domain1D<G> domain;
     std::vector<equation::Equation<T, G>> equations;
-    std::map<char, int> orders;
+    equations.reserve(eq_count);
 
-    std::vector<basisfunc::Harmonic<T, G>> harmonic_basis;
+    PyObject* equation_dict;
+    for (Py_ssize_t idx = 0; idx < psize; idx++)
+    {
+        equation_dict = PyList_GetItemRef(eq_pylist, idx);
+        if (!equation_dict || PyDict_Check(equation_dict))
+        {
+            Py_DecRef(equation_dict);
+            Py_DecRef(eq_pylist);
+            throw std::invalid_argument("Equations must be passed as Python list objects.")
+        }
 
-    std::vector<discrepancies::OperatorDiscrepancy<T, G>> operator_cond;
-    std::vector<discrepancies::ConsistencyDiscrepancy<T, G>> consistency_cond;
-    std::vector<discrepancies::InitialCondDiscrepancy<T, G>> initial_cond;
+        // Looping over terms of the equation
+        PyObject *tkey, *tdict;
+        Py_ssize_t pos = 0;
 
-    discrepancies::NonlinearSolvable<T, G, discrepancies::EvalFunc<T, G>, discrepancies::EvalJacob<T, G>> solvable;
+        while (PyDict_Next(eq_pylist, &pos, &tkey, &tdict)) 
+        {
+            
+        }
+        
 
-    public:
 
-    Integrate(std::vector<equation::Equation<T, G>> equations, prod::Domain1D<G> domain,
-              std::vector<char> variables, std::vector<int> orders,
-              std::vector<operators::BoundaryCond<G, T>> bconds, int n_freq = 0, bool include_heaviside = true);
+    }
 
-    std::map<char, fourier::CorrectedFourierSeries<T, G>> solve(int epochs);
+}
 
-    void setDisrepancies(int total_params, std::vector<operators::BoundaryCond<G, T>> bconds,
-                         std::vector<equation::Equation<T, G>> equations,
-                         std::vector<basisfunc::Harmonic<T, G>> basis,
-                         bool include_heaviside = true);
+static PyObject* solve(PyObject *self, PyObject *args) // PyListObject* equation, PyObject* grid, PyObject* conditions
+{
+    Py_Initialize();
 
-    void newton_raphson_solve(T eps, int epochs_max = 1E5);
+    PyObject* sys = PyImport_ImportModule("sys");
+    PyObject* sys_path = PyObject_GetAttrString(sys, "path");
+    PyObject* folder_path = PyUnicode_FromString((const char*) "./src/python");
+    PyList_Append(sys_path, folder_path);
 
-    PARAMARR(T)& getParams();
+    using G = long double;
+    using T = std::complex<G>;
+    PyObject *pyequation, *pygrid, *pyconditions;
+    PyObject *numpy, *torch;
+    char gridf; 
+    PyObject* grid_format_lib;
 
-    std::map<char, fourier::CorrectedFourierSeries<T, G>>& getSeries();
-};
+    if (!PyArg_ParseTuple(args, "OOO", &pyequation, &pygrid, &pyconditions))
+        return NULL;
+
+    numpy = pyloaders::numpyInit();
+    torch = pyloaders::torchInit();
+
+    PyObject* ndarray_class = PyObject_GetAttrString(numpy, (const char *) "ndarray");
+    PyObject* tensor_class = PyObject_GetAttrString(torch, (const char *) "tensor");
+
+    if (PyList_Check(pygrid))
+    {
+        grid_format_lib = nullptr;
+        gridf = 'l';
+    }
+    else if (PyObject_IsInstance(pygrid, ndarray_class))
+    {
+        grid_format_lib = numpy;
+        gridf = 'n';
+    }
+    else if (PyObject_IsInstance(pygrid, tensor_class))
+    {
+        grid_format_lib = torch;
+        gridf = 't';
+    }
+    else
+    {
+        Py_DECREF(tensor_class); Py_DECREF(ndarray_class);
+        Py_DECREF(torch); Py_DECREF(numpy);
+        Py_DECREF(pyequation); Py_DECREF(pygrid); Py_DECREF(pyconditions);
+
+        throw std::runtime_error("Grid object format is not supproted. Required list, np.ndarray or torch.tensor.");
+    }
+    
+    array::Array<G> grid = pyloaders::arrayFromPyobj<G>(pygrid, gridf, grid_format_lib);
+
+
+
+    // gridsize = static_cast<unsigned int>(PyLong_AsLong(PyObject_CallMethodNoArgs(pygrid, (const char*) "size")));
+
+
+}
 
 } // namespace gallite

@@ -5,6 +5,8 @@
 #include <tuple>
 #include <functional>
 
+#include <Python.h>
+
 namespace gallite::array
 {
 

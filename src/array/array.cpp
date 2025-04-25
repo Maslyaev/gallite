@@ -204,7 +204,6 @@ T Array<T>::sum() const
         T t = sum + y;
         T z = t - sum;
         corr = z - y;
-        // std::cout << "corr values " << corr << '\n';
         sum = t;
     }
 

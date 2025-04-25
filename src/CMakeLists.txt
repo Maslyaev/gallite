@@ -19,9 +19,16 @@ set(CORE_SRC
     "core/operator.cpp"
     "core/equation.cpp"
     "core/discrepancies.cpp"
-    "core/pythontools.cpp"
-    "core/onfunc.cpp"    
+    "core/onfunc.cpp"
+    "core/integrate.cpp"    
     )
+
+set(PYTHON_SRC
+    "pythontools/pyonfunc.cpp"
+    "pythontools/pyloaders.cpp"
+    "pythontools/pythonmisc.cpp"
+    )
+
 
 set(ROOT_SRC
     "gallite.cpp"
@@ -30,6 +37,7 @@ set(ROOT_SRC
 set(SRC ${ARRAY_SRC}
         ${BASIS_SRC}
         ${CORE_SRC}
+        ${PYTHON_SRC}
         ${ROOT_SRC})
 
 target_sources(gallite PUBLIC ${SRC})
