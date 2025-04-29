@@ -5,6 +5,8 @@
 #include <tuple>
 #include <iostream>
 
+#include <Python.h>
+
 #include "core/onfunc.hpp"
 // #include "core/pythontools.hpp"
 
@@ -23,34 +25,55 @@
 namespace gallite::onfunc
 {
 
+template <typename T>
+static constexpr std::function<T(T)> map_ufuncs_callable(const char * name)
+{
+    if (!strcmp(name, (const char*) "sin"))
+        return [](T arg) -> T { return std::sin(arg);};
+    else if (!strcmp(name, (const char*) "cos"))
+        return [](T arg) -> T { return std::cos(arg);};
+
+    throw std::runtime_error("Missing function name");
+    return [](T arg) -> T{ return static_cast <T> (0.);};
+}
+
+template <typename T>
+static constexpr std::function<T(T)> map_ufuncs_derivs(const char * name)
+{
+    if (!strcmp(name, (const char*) "sin"))
+        return [](T arg) -> T { return std::cos(arg);};
+    else if (!strcmp(name, (const char*) "cos"))
+        return [](T arg) -> T { return - std::sin(arg);};
+
+    throw std::runtime_error("Missing function name");
+    return [](T arg) -> T{ return static_cast <T> (0.);};
+}
+
 // TODO: implement methods, similar to BasicFuncOnFunc, but for TorchFuncOnFunc
 
 template <typename T, typename G>
-AbstractFuncOnFunc<T, G>::AbstractFuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, calltype func,
-                                             std::vector<calltype> dfuncs, bool is_identity)
-: vars(vars), func(func), deriv_orders(deriv_orders), is_identity(is_identity)
-{
-    for (unsigned int arg_idx = 0; arg_idx < vars.size(); arg_idx++)
-    {
-        std::pair<char, int> key = std::make_pair(vars[arg_idx], deriv_orders[arg_idx]);
-        this->dfuncs.emplace(std::make_pair(key, dfuncs[arg_idx]));
-    }
+GenericFuncOnFunc<T, G>::GenericFuncOnFunc(){}
 
-    checkIntegrity();
+template <typename T, typename G>
+GenericFuncOnFunc<T, G>::GenericFuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, bool is_identity) // , calltype func, std::vector<calltype> dfuncs
+: vars(vars), deriv_orders(deriv_orders), is_identity(is_identity) // func(func), 
+{
+    // for (unsigned int arg_idx = 0; arg_idx < vars.size(); arg_idx++)
+    // {
+    //     std::pair<char, int> key = std::make_pair(vars[arg_idx], deriv_orders[arg_idx]);
+    //     this->dfuncs.emplace(std::make_pair(key, dfuncs[arg_idx]));
+    // }
+
+    checkIntegrity(vars.size());
 }
 
-
 template <typename T, typename G>
-AbstractFuncOnFunc<T, G>::AbstractFuncOnFunc(){}
-
-
-template <typename T, typename G>
-void AbstractFuncOnFunc<T, G>::checkIntegrity()
+void GenericFuncOnFunc<T, G>::checkIntegrity(int dfuncs_size)
 {
     unsigned int vsize = vars.size();
-    if (vsize != deriv_orders.size() || deriv_orders.size() != dfuncs.size())
+    if (vsize != deriv_orders.size() || deriv_orders.size() != dfuncs_size)
     {
-        std::cout << "vsize " << vsize << " , d_ord size" << deriv_orders.size() << ", d_func_size" << dfuncs.size() << '\n';
+        std::cout << "vsize " << vsize << " , d_ord size" << deriv_orders.size() << ", d_func_size" << dfuncs_size << '\n';
         throw std::invalid_argument("Detected mismatch between derivative orders, variables and passed derivatives.");
 
     }
@@ -70,15 +93,37 @@ void AbstractFuncOnFunc<T, G>::checkIntegrity()
 }
 
 template <typename T, typename G>
-T AbstractFuncOnFunc<T, G>::operator()(std::vector<T> arg) const
+T GenericFuncOnFunc<T, G>::operator()(std::vector<T> arg) const
 {
     return T(0.);
 }
 
 template <typename T, typename G>
-T AbstractFuncOnFunc<T, G>::get_deriv(std::vector<T> arg, int var_idx, int param_num) const
+T GenericFuncOnFunc<T, G>::get_deriv(std::vector<T> arg, int var_idx, int param_num) const
 {
     return T(0.);
+}
+
+template <typename T, typename G>
+NumpyUfuncOnFunc<T, G>::NumpyUfuncOnFunc()
+{}
+
+template <typename T, typename G>
+NumpyUfuncOnFunc<T, G>::NumpyUfuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, PyObject* func, 
+                                         PyObject* numpy, bool is_identity)
+: GenericFuncOnFunc(vars, deriv_orders, is_identity)
+{
+    PyObject* ufunc_type = PyDict_GetItemString(numpy, (const char *) "ufunc");
+    if (!PyObject_IsInstance(func, ufunc_type))
+    {
+        Py_DecRef(ufunc_type); Py_DecRef(func); Py_DecRef(numpy); 
+        throw std::invalid_argument("Incorrect argument: expected numpy.ufunc object.")
+    }
+
+    PyObject *funcname = ;
+    char* funcname = PyBytes_AsString(PyUnicode_AsEncodedString(pResultRepr, "utf-8", "ERROR"))
+    this->func = map_ufuncs_callable(func)
+
 }
 
 template <typename T, typename G>
@@ -86,9 +131,9 @@ TorchFuncOnFunc<T, G>::TorchFuncOnFunc()
 {}
 
 template <typename T, typename G>
-TorchFuncOnFunc<T, G>::TorchFuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, calltype func, 
+TorchFuncOnFunc<T, G>::TorchFuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, pyonfuncs::TorchNNFunc<T> func,
                                        int nn_output_idx, bool is_identity = false)
-: vars(vars), func(func), deriv_orders(deriv_orders), is_identity(is_identity), nn_output_idx(nn_output_idx)
+: func(func), nn_output_idx(nn_output_idx), GenericFuncOnFunc(vars, deriv_orders, is_identity) // , deriv_orders(deriv_orders), is_identity(is_identity), vars(vars), 
 {
     for (unsigned int arg_idx = 0; arg_idx < vars.size(); arg_idx++)
     {
@@ -127,7 +172,7 @@ BasicFuncOnFunc<T, G>::BasicFuncOnFunc(std::vector<char> vars, std::vector<int> 
                                        std::function<T(std::vector<T>)> func,
                                        std::vector<std::function<T(std::vector<T>)>> dfuncs,
                                        bool is_identity) 
-: vars(vars), func(func), deriv_orders(deriv_orders), is_identity(is_identity)
+: func(func), GenericFuncOnFunc(vars, deriv_orders, is_identity)
 {
     for (unsigned int arg_idx = 0; arg_idx < vars.size(); arg_idx++)
     {
@@ -170,25 +215,25 @@ BasicFuncOnFunc<T, G> identityMap(std::vector<char> vars, std::vector<int> deriv
 
 // Explicit instantations
 
-// AbstractFuncOnFunc
+// GenericFuncOnFunc
 
-template class AbstractFuncOnFunc<float, float>;
+template class GenericFuncOnFunc<float, float>;
 
-template class AbstractFuncOnFunc<complexf, float>;
+template class GenericFuncOnFunc<complexf, float>;
 
-template class AbstractFuncOnFunc<complexf, complexf>;
+template class GenericFuncOnFunc<complexf, complexf>;
 
-template class AbstractFuncOnFunc<double, double>;
+template class GenericFuncOnFunc<double, double>;
 
-template class AbstractFuncOnFunc<complexd, double>;
+template class GenericFuncOnFunc<complexd, double>;
 
-template class AbstractFuncOnFunc<complexd, complexd>;
+template class GenericFuncOnFunc<complexd, complexd>;
 
-template class AbstractFuncOnFunc<long double, long double>;
+template class GenericFuncOnFunc<long double, long double>;
 
-template class AbstractFuncOnFunc<complexdd, long double>;
+template class GenericFuncOnFunc<complexdd, long double>;
 
-template class AbstractFuncOnFunc<complexdd, complexdd>;
+template class GenericFuncOnFunc<complexdd, complexdd>;
 
 // BasicFuncOnFunc
 

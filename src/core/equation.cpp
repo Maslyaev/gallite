@@ -184,22 +184,24 @@ PARAMARR(T)& ParamInitializer<T, G>::getParams()
     return parameters;
 }
 
+template <typename T, typename G> 
+Factor<T, G>::Factor(){}
 
 template <typename T, typename G> 
-Factor<T, G>::Factor(std::vector<char> vars, std::vector<int> deriv_orders, std::vector<int> pow, 
+Factor<T, G>::Factor(std::vector<char> vars, std::vector<int> deriv_orders, int pow,// std::vector<int> pow, 
                      onfunc::BasicFuncOnFunc<T, G> func_on_factor)
 : vars(vars), deriv_orders(deriv_orders), pow(pow), func_on_factor(func_on_factor)
 {
     checkSize();
 
-    nonhomogeneous = std::all_of(pow.begin(), pow.end(), std::bind(std::equal_to<>(), std::placeholders::_1, 0));
+    nonhomogeneous = (pow) ? true : false; // std::all_of(pow.begin(), pow.end(), std::bind(std::equal_to<>(), std::placeholders::_1, 0));
 }
 
 template <typename T, typename G>
 void Factor<T, G>::checkSize() const
 {
-    int size = vars.size();
-    if (size != deriv_orders.size() || size != pow.size())
+    // int size = ;
+    if (vars.size() != deriv_orders.size()) //  || size != pow.size()
         throw std::invalid_argument("Elements of terms, describing its factors, do not have the same lengths.");
     // TODO: add func_on_func input parameter count check
 }
@@ -213,7 +215,7 @@ int Factor<T, G>::size() const
 template <typename T, typename G>
 int Factor<T, G>::combPower() const
 {
-    return std::reduce(pow.begin(), pow.end());
+    return pow; // std::reduce(pow.begin(), pow.end());
 }
 
 template <typename T, typename G>
@@ -262,7 +264,14 @@ T Factor<T, G>::operator()(G arg, std::map<char, fourier::CorrectedFourierSeries
 
                 std::tuple<std::function<T(G)>, T, int> temp = series->at(vars.at(arg_idx)).getFactor(param_idx, d_ord);
 
-                val += fval * std::get<0>(temp)(arg) * std::exp(std::get<1>(temp) * arg) * T(std::pow(arg, std::get<2>(temp))); // TODO: VALIDATE!
+                T pow_factor;
+                if (this->pow > 1)
+                    pow_factor = (this->pow - 1) * std::pow(func_on_factor(createFuncArgs(arg, series)), this->pow - 1);
+                else
+                    pow_factor = T(1.);
+                    
+                val += pow_factor * fval * std::get<0>(temp)(arg) * std::exp(std::get<1>(temp) * arg) *
+                       T(std::pow(arg, std::get<2>(temp))); // TODO: VALIDATE!
             }
             return val;
         }
@@ -271,7 +280,7 @@ T Factor<T, G>::operator()(G arg, std::map<char, fourier::CorrectedFourierSeries
     }
     else if (d_ord == 0)
     {
-        return func_on_factor(createFuncArgs(arg, series));
+        return std::pow(func_on_factor(createFuncArgs(arg, series)), this->pow);
     }
     else
         throw std::runtime_error("Negative derivatives orders are not supported, and method call can be made only by error");
@@ -308,7 +317,7 @@ std::pair<std::vector<char>, std::vector<int>> Term<T, G>::getFactorKeys() const
     {
         for (int term_var_idx = 0; term_var_idx < factor.vars.size(); term_var_idx++)
         {
-            for (int internal_pow = 0; internal_pow < factor.pow[term_var_idx]; internal_pow++)
+            for (int internal_pow = 0; internal_pow < factor.pow; internal_pow++) // [term_var_idx]
             {
                 resulting_factors.at(outer_idx) = factor.vars[term_var_idx];
                 resulting_deriv_ords.at(outer_idx) = factor.deriv_orders[term_var_idx];

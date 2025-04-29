@@ -40,6 +40,11 @@
 
 namespace gallite::equation{
 
+template <typename T>
+static constexpr std::function<T(T)> map_ufuncs_callable(const char * name);
+
+template <typename T>
+static constexpr std::function<T(T)> map_ufuncs_derivs(const char * name);
 
 template <typename T>
 T getPI();
@@ -65,11 +70,13 @@ struct Factor
 
     const std::vector<char> vars;
     const std::vector<int> deriv_orders; // Diff for ODE only
-    const std::vector<int> pow;
+    int pow;
     
     const onfunc::BasicFuncOnFunc<T, G> func_on_factor;
 
-    Factor(std::vector<char> vars, std::vector<int> deriv_orders, std::vector<int> pow, 
+    Factor();
+
+    Factor(std::vector<char> vars, std::vector<int> deriv_orders, int pow, 
            onfunc::BasicFuncOnFunc<T, G> func_on_factor);
 
     void checkSize() const;

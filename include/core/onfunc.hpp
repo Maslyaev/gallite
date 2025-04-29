@@ -1,9 +1,14 @@
 #pragma once
 
+#include <iostream>
+
 #include <complex>
 #include <functional>
 #include <vector>
 #include <map>
+#include <string>
+
+#include <Python.h>
 
 #include "basisfunc/fourier.hpp"
 #include "pythontools/pyonfunc.hpp"
@@ -11,32 +16,29 @@
 namespace gallite::onfunc
 {
 
-template <typename T>
-class TorchFuncInterfaced
-{
-    // Introduce logic, maybe using naive Python extension
-};
 
 template <typename T, typename G> // Is abstract class necessary
-class AbstractFuncOnFunc {
+class GenericFuncOnFunc
+{
+    protected:
     using calltype = std::function<T(std::vector<T>)>;
 
-    std::vector<char> vars;
-    std::vector<int> deriv_orders;
+    const std::vector<char> vars;
+    const std::vector<int> deriv_orders;
 
-    calltype func;
-    std::map<std::pair<char, int>, calltype> dfuncs;
+    // const calltype func;
+    // std::map<std::pair<char, int>, calltype> dfuncs;
 
     public:
 
     bool is_identity;
 
-    AbstractFuncOnFunc();
+    GenericFuncOnFunc();
 
-    AbstractFuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, calltype func, 
-                       std::vector<calltype> dfuncs, bool is_identity = false); //  = 0 virtual ~
+    GenericFuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders,bool is_identity = false); //  = 0 virtual ~
+    //  calltype func, std::vector<calltype> dfuncs, 
 
-    void checkIntegrity(); // virtual  = 0
+    void checkIntegrity(int dfuncs_size); // virtual  = 0
     
     T operator()(std::vector<T> arg) const; // = 0 = 0 virtual 
 
@@ -44,13 +46,34 @@ class AbstractFuncOnFunc {
 };
 
 template <typename T, typename G>
-class TorchFuncOnFunc : public AbstractFuncOnFunc<T, G>
+class NumpyUfuncOnFunc : public GenericFuncOnFunc<T, G>
+{
+    using calltype = std::function<T(T)>;
+
+    // const std::vector<char> vars;
+    // const std::vector<int> deriv_orders;
+
+    calltype func;
+    std::map<std::pair<char, int>, calltype> dfuncs;
+
+    NumpyUfuncOnFunc();
+
+    NumpyUfuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, PyObject* func, 
+                     PyObject* numpy, bool is_identity = false);
+
+    T operator()(std::vector<T> arg) const;
+
+    T get_deriv(std::vector<T> arg, int var_idx, int param_num) const;
+};
+
+template <typename T, typename G>
+class TorchFuncOnFunc : public GenericFuncOnFunc<T, G>
 {
     // Placeholder logic, TODO: implement interface to python's torch nn sequentials/lists
     using calltype = pyonfuncs::TorchNNFunc<T>;
 
-    const std::vector<char> vars;
-    const std::vector<int> deriv_orders;
+    // const std::vector<char> vars;
+    // const std::vector<int> deriv_orders;
 
     const calltype func;
     std::map<std::pair<char, int>, int> dfuncs;
@@ -58,7 +81,7 @@ class TorchFuncOnFunc : public AbstractFuncOnFunc<T, G>
 
     public:
 
-    bool is_identity = false;
+    // bool is_identity = false;
 
     TorchFuncOnFunc();
 
@@ -71,19 +94,19 @@ class TorchFuncOnFunc : public AbstractFuncOnFunc<T, G>
 };
 
 template <typename T, typename G>
-class BasicFuncOnFunc : public AbstractFuncOnFunc<T, G>
+class BasicFuncOnFunc : public GenericFuncOnFunc<T, G>
 {
     using calltype = std::function<T(std::vector<T>)>;
 
-    const std::vector<char> vars;
-    const std::vector<int> deriv_orders;
+    // const std::vector<char> vars;
+    // const std::vector<int> deriv_orders;
 
     const calltype func;
     const std::map<std::pair<char, int>, calltype> dfuncs;
 
     public:
 
-    bool is_identity;    
+    // bool is_identity;    
 
     BasicFuncOnFunc();
 
@@ -99,7 +122,7 @@ class BasicFuncOnFunc : public AbstractFuncOnFunc<T, G>
     T getDeriv(const std::vector<T> arg, const char var, const int param_idx) const;
 };
 
-template<typename T, typename G>
+template <typename T, typename G>
 BasicFuncOnFunc<T, G> identityMap(std::vector<char> vars, std::vector<int> deriv_orders);
 
 } // namespace gallite::onfunc
