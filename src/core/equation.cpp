@@ -40,7 +40,7 @@
 #define index2d std::tuple<int, int>
 #endif
 
-// #define param_triplet std::tuple<char, int, int>
+// #define param_triplet std::tuple<int, int, int>
 
 namespace gallite::equation{
 
@@ -94,7 +94,7 @@ std::vector<RangeType> cartesian_product(std::vector<RangeType> const &args)
 }
 
 template <typename T, typename G>
-ParamInitializer<T, G>::ParamInitializer(int param_count, char var_name, const prod::Domain1D<G>& domain,
+ParamInitializer<T, G>::ParamInitializer(int param_count, int var_name, const prod::Domain1D<G>& domain,
                                          const std::vector<operators::BoundaryCond<G, T>>& operators, int n_freq)
 : param_count(param_count), domain(domain)
 {
@@ -188,7 +188,7 @@ template <typename T, typename G>
 Factor<T, G>::Factor(){}
 
 template <typename T, typename G> 
-Factor<T, G>::Factor(std::vector<char> vars, std::vector<int> deriv_orders, int pow,// std::vector<int> pow, 
+Factor<T, G>::Factor(std::vector<int> vars, std::vector<int> deriv_orders, int pow,// std::vector<int> pow, 
                      onfunc::BasicFuncOnFunc<T, G> func_on_factor)
 : vars(vars), deriv_orders(deriv_orders), pow(pow), func_on_factor(func_on_factor)
 {
@@ -215,7 +215,7 @@ int Factor<T, G>::size() const
 template <typename T, typename G>
 int Factor<T, G>::combPower() const
 {
-    return pow; // std::reduce(pow.begin(), pow.end());
+    return this->pow;
 }
 
 template <typename T, typename G>
@@ -225,13 +225,13 @@ bool Factor<T, G>::allIdentity() const
 }
 
 template <typename T, typename G>
-bool Factor<T, G>::checkVarPresence(char d_var) const
+bool Factor<T, G>::checkVarPresence(int d_var) const
 {
     return std::any_of(vars.begin(), vars.end(), std::bind(std::equal_to<>(), std::placeholders::_1, d_var));    
 }
 
 template <typename T, typename G>
-std::vector<T> Factor<T, G>::createFuncArgs(G arg, std::map<char, fourier::CorrectedFourierSeries<T, G>> *series) const
+std::vector<T> Factor<T, G>::createFuncArgs(G arg, std::map<int, fourier::CorrectedFourierSeries<T, G>> *series) const
 {
     std::vector<T> args;
     args.reserve(this->size());
@@ -246,8 +246,8 @@ std::vector<T> Factor<T, G>::createFuncArgs(G arg, std::map<char, fourier::Corre
 } 
 
 template <typename T, typename G>
-T Factor<T, G>::operator()(G arg, std::map<char, fourier::CorrectedFourierSeries<T, G>> *series,
-                           int d_ord, int param_idx, char d_var) const
+T Factor<T, G>::operator()(G arg, std::map<int, fourier::CorrectedFourierSeries<T, G>> *series,
+                           int d_ord, int param_idx, int d_var) const
 {
     if (d_ord > 0)
     {
@@ -304,12 +304,12 @@ Term<T, G>::Term(std::vector<Factor<T, G>> factors,
 }
 
 template <typename T, typename G>
-std::pair<std::vector<char>, std::vector<int>> Term<T, G>::getFactorKeys() const
+std::pair<std::vector<int>, std::vector<int>> Term<T, G>::getFactorKeys() const
 {
 
     int key_count = std::accumulate(factors.begin(), factors.end(), 0,
                                     [](int prev, Factor<T, G> next){return prev + next.combPower();});
-    std::vector<char> resulting_factors(key_count);
+    std::vector<int> resulting_factors(key_count);
     std::vector<int> resulting_deriv_ords(key_count);
 
     int outer_idx = 0;
@@ -329,8 +329,8 @@ std::pair<std::vector<char>, std::vector<int>> Term<T, G>::getFactorKeys() const
 }
 
 template <typename T, typename G>
-T Term<T, G>::operator()(G arg, std::map<char, fourier::CorrectedFourierSeries<T, G>> *series, 
-                         int d_ord, int param_idx, char d_var) const
+T Term<T, G>::operator()(G arg, std::map<int, fourier::CorrectedFourierSeries<T, G>> *series, 
+                         int d_ord, int param_idx, int d_var) const
 {
     // Implement partial derivatives in relation to params
     if (d_ord > 0)
@@ -473,7 +473,7 @@ UnreducedPart<T, G>::UnreducedPart(){
 
 template <typename T, typename G>
 UnreducedPart<T, G>::UnreducedPart(std::vector<Term<T, G>> terms, 
-                                   std::map<char, fourier::CorrectedFourierSeries<T, G>> *series,
+                                   std::map<int, fourier::CorrectedFourierSeries<T, G>> *series,
                                    const prod::Domain1D<G> *domain,
                                    int n_freq)
 : terms(terms), series(series)
@@ -624,10 +624,10 @@ Equation<T, G>::Equation(std::vector<Term<T, G>> terms)
             continue;
         }
 
-        std::pair<std::vector<char>, std::vector<int>> term_vec = term.getFactorKeys();
+        std::pair<std::vector<int>, std::vector<int>> term_vec = term.getFactorKeys();
 
-        std::sort(term_vec.first.begin(), term_vec.first.end(),
-                    [](unsigned char c1, unsigned char c2){ return std::tolower(c1) < std::tolower(c2);});            
+        std::sort(term_vec.first.begin(), term_vec.first.end(), [](int c1, int c2){return c1 < c2;});
+                    // [](unsigned char c1, unsigned char c2){ return std::tolower(c1) < std::tolower(c2);});            
 
         
         if (std::find(params_occurence.begin(), params_occurence.end(), term_vec.first) == params_occurence.end())
@@ -640,7 +640,7 @@ Equation<T, G>::Equation(std::vector<Term<T, G>> terms)
 }
 
 template <typename T, typename G>
-void Equation<T, G>::setSeries(std::map<char, fourier::CorrectedFourierSeries<T, G>> *solution_series, 
+void Equation<T, G>::setSeries(std::map<int, fourier::CorrectedFourierSeries<T, G>> *solution_series, 
                                int n_freq, const prod::Domain1D<G>& domain)
 {
     this->solution_series = solution_series;
@@ -666,20 +666,20 @@ int Equation<T, G>::getParamCount()
 }
 
 template <typename T, typename G>
-std::vector<std::vector<std::pair<char, int>>> Equation<T, G>::getParametersKeys() const
+std::vector<std::vector<std::pair<int, int>>> Equation<T, G>::getParametersKeys() const
 {
     if (params_occurence.size() == 0)
         throw std::runtime_error("Vector of parameter occurence in equation has not been constructed yet.");
-    std::vector<std::vector<std::pair<char, int>>> keys;
-    for (std::vector<char> const& vec : params_occurence)
+    std::vector<std::vector<std::pair<int, int>>> keys;
+    for (std::vector<int> const& vec : params_occurence)
     {
-        std::vector<std::vector<std::pair<char, int>>> param_keys;
-        for (char var : vec)
+        std::vector<std::vector<std::pair<int, int>>> param_keys;
+        for (int var : vec)
         {
-            std::vector<std::pair<char, int>> var_param_keys;         
+            std::vector<std::pair<int, int>> var_param_keys;         
             for (int idx_coef = 0; idx_coef < (*solution_series).at(var).getParamCount(); idx_coef++)
             {
-                std::pair<char, int> pair = std::make_pair(var, idx_coef);
+                std::pair<int, int> pair = std::make_pair(var, idx_coef);
                 var_param_keys.push_back(pair);
             }
             param_keys.push_back(var_param_keys);
@@ -694,14 +694,14 @@ std::vector<std::vector<std::pair<char, int>>> Equation<T, G>::getParametersKeys
 template <typename T, typename G>
 std::pair<T, std::vector<T>> 
     Equation<T, G>::getODParamMultipliers(const basisfunc::Harmonic<T, G>& basis_exp, int exp_idx,
-                                          const std::map<char, fourier::CorrectedFourierSeries<T, G>>& series,
-                                          const std::vector<std::vector<std::pair<char, int>>>& keys, 
+                                          const std::map<int, fourier::CorrectedFourierSeries<T, G>>& series,
+                                          const std::vector<std::vector<std::pair<int, int>>>& keys, 
                                           const prod::Domain1D<G>& domain) const
 {
     std::vector<T> multipliers(keys.size(), static_cast <T> (0.));
 
     T additive_val = indep_part.getFourier(exp_idx); // TODO: investigate cause of "-" , domain
-    std::map<std::vector<std::pair<char, int>>, std::vector<std::tuple<std::vector<std::function<T(G)>>, T, int>>>
+    std::map<std::vector<std::pair<int, int>>, std::vector<std::tuple<std::vector<std::function<T(G)>>, T, int>>>
         multipl_calc_terms;
 
     for (Term<T, G> const& term : terms)
@@ -709,21 +709,21 @@ std::pair<T, std::vector<T>>
         if (term.nonhomogeneity)
             continue;
 
-        std::pair<std::vector<char>, std::vector<int>> term_info = term.getFactorKeys();
+        std::pair<std::vector<int>, std::vector<int>> term_info = term.getFactorKeys();
 
-        std::vector<std::vector<std::pair<char, int>>> mentioned_terms;
+        std::vector<std::vector<std::pair<int, int>>> mentioned_terms;
         mentioned_terms.reserve(term_info.first.size());
-        for (char key : term_info.first)
+        for (int key : term_info.first)
         {
             int params_num = series.at(key).getParamCount();
-            std::vector<std::pair<char, int>> term_params_keys_matched;
+            std::vector<std::pair<int, int>> term_params_keys_matched;
             term_params_keys_matched.reserve(params_num);
             for (int param_idx = 0; param_idx < params_num; param_idx++)
                 term_params_keys_matched.push_back(std::make_pair(key, param_idx));
             mentioned_terms.push_back(term_params_keys_matched);
         }
 
-        mentioned_terms = cartesian_product<std::vector<std::pair<char, int>>>(mentioned_terms);
+        mentioned_terms = cartesian_product<std::vector<std::pair<int, int>>>(mentioned_terms);
 
         // std::cout << "term.coeff_const_part: " << term.coeff_const_part << "\n";     
 
@@ -779,14 +779,14 @@ std::pair<T, std::vector<T>>
 
 template <typename T, typename G>
 std::pair<T, std::vector<T>> 
-    Equation<T, G>::getCParamMultipliers(const std::map<char, fourier::CorrectedFourierSeries<T, G>>& series,
-                                         const std::vector<std::vector<std::pair<char, int>>>& keys,
+    Equation<T, G>::getCParamMultipliers(const std::map<int, fourier::CorrectedFourierSeries<T, G>>& series,
+                                         const std::vector<std::vector<std::pair<int, int>>>& keys,
                                          G left, G right) const
 {
     // This method differs from the getODParamMultipliers only by absence of Fourier domain integration
     std::vector<T> multipliers(keys.size(), static_cast <T> (0.));
     T additive_val = indep_part.getCallable()(right) - indep_part.getCallable()(left);
-    std::map<std::vector<std::pair<char, int>>, std::vector<std::tuple<std::vector<std::function<T(G)>>, T, int>>>
+    std::map<std::vector<std::pair<int, int>>, std::vector<std::tuple<std::vector<std::function<T(G)>>, T, int>>>
         multipl_calc_terms;
 
 
@@ -795,21 +795,21 @@ std::pair<T, std::vector<T>>
         if (term.nonhomogeneity)
             continue;
 
-        std::pair<std::vector<char>, std::vector<int>> term_info = term.getFactorKeys();
+        std::pair<std::vector<int>, std::vector<int>> term_info = term.getFactorKeys();
         
-        std::vector<std::vector<std::pair<char, int>>> mentioned_terms;
+        std::vector<std::vector<std::pair<int, int>>> mentioned_terms;
         mentioned_terms.reserve(term_info.first.size());
-        for (char key : term_info.first)
+        for (int key : term_info.first)
         {
             int params_num = series.at(key).getParamCount();
-            std::vector<std::pair<char, int>> term_params_keys_matched;
+            std::vector<std::pair<int, int>> term_params_keys_matched;
             term_params_keys_matched.reserve(params_num);
             for (int param_idx = 0; param_idx < params_num; param_idx++)
                 term_params_keys_matched.push_back(std::make_pair(key, param_idx));
             mentioned_terms.push_back(term_params_keys_matched);
         }
 
-        mentioned_terms = cartesian_product<std::vector<std::pair<char, int>>>(mentioned_terms);
+        mentioned_terms = cartesian_product<std::vector<std::pair<int, int>>>(mentioned_terms);
         
         for (auto const& term_repr_for_parsing : mentioned_terms)
         {
@@ -860,12 +860,12 @@ std::pair<T, std::vector<T>>
 
 // Explicit instantiation
 
-template std::vector<std::vector<std::pair<char, int>>>
-    cartprod_by_elem<std::vector<std::pair<char, int>>>(std::vector<std::vector<std::pair<char, int>>> const &r1,
-                                                        std::vector<std::pair<char, int>> const &r2);
+template std::vector<std::vector<std::pair<int, int>>>
+    cartprod_by_elem<std::vector<std::pair<int, int>>>(std::vector<std::vector<std::pair<int, int>>> const &r1,
+                                                        std::vector<std::pair<int, int>> const &r2);
 
-template std::vector<std::vector<std::pair<char, int>>> 
-    cartesian_product<std::vector<std::pair<char, int>>>(std::vector<std::vector<std::pair<char, int>>> const &args);
+template std::vector<std::vector<std::pair<int, int>>> 
+    cartesian_product<std::vector<std::pair<int, int>>>(std::vector<std::vector<std::pair<int, int>>> const &args);
 
 // TODO: Implement other templates of cartesian product, if needed
 

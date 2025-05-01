@@ -50,22 +50,22 @@ std::vector<gallite::operators::BoundaryCond<G, T>> getMockBC1Ord(G pos = static
 template <typename T, typename G>
 std::vector<gallite::operators::BoundaryCond<G, T>> getMockBC_LV(G pos = static_cast<G> (0.))
 {
-    gallite::operators::BoundaryCond<G, T> bcond1('x', pos, static_cast<T> (2.), 
+    gallite::operators::BoundaryCond<G, T> bcond1(0, pos, static_cast<T> (2.), 
                                                   gallite::operators::CondType::Dirichlet);
     TEST_ASSERT(bcond1.type() == gallite::operators::CondType::Dirichlet);
 
-    gallite::operators::BoundaryCond<G, T> bcond2('y', pos, static_cast<T> (1.), 
+    gallite::operators::BoundaryCond<G, T> bcond2(1, pos, static_cast<T> (1.), 
                                                   gallite::operators::CondType::Dirichlet);
     std::vector<gallite::operators::BoundaryCond<G, T>> bconds{bcond1, bcond2};
     return bconds;
 }
 
 template <typename T, typename G>
-Equation<T, G> getMockEqSimplest() // std::map<char, gallite::fourier::CorrectedFourierSeries<T, G>> *solution_series
+Equation<T, G> getMockEqSimplest() // std::map<int, gallite::fourier::CorrectedFourierSeries<T, G>> *solution_series
 {
     using gallite::onfunc::identityMap;
     
-    std::vector<std::vector<std::vector<char>>> term_vars {{{'u'}}, {{'u'}}};
+    std::vector<std::vector<std::vector<int>>> term_vars {{{'u'}}, {{'u'}}};
     std::vector<std::vector<std::vector<int>>> term_deriv_axes {{{1}}, {{0}}};
     std::vector<std::vector<std::vector<int>>> pow {{{1}}, {{1}}};
 
@@ -97,11 +97,11 @@ Equation<T, G> getMockEqSimplest() // std::map<char, gallite::fourier::Corrected
 }
 
 template <typename T, typename G>
-Equation<T, G> getMockEq1() // std::map<char, gallite::fourier::CorrectedFourierSeries<T, G>> *solution_series
+Equation<T, G> getMockEq1() // std::map<int, gallite::fourier::CorrectedFourierSeries<T, G>> *solution_series
 {
     using gallite::onfunc::identityMap;
     
-    std::vector<std::vector<std::vector<char>>> term_vars {{{'u'}, {'u'}}, {{'u'}}};
+    std::vector<std::vector<std::vector<int>>> term_vars {{{'u'}, {'u'}}, {{'u'}}};
     std::vector<std::vector<std::vector<int>>> term_deriv_axes {{{0}, {1}}, {{2}}};
     std::vector<std::vector<std::vector<int>>> pow {{{1}, {1}}, {{1}}};
 
@@ -133,11 +133,11 @@ Equation<T, G> getMockEq1() // std::map<char, gallite::fourier::CorrectedFourier
 }
 
 template <typename T, typename G>
-Equation<T, G> getMockEq2() // std::map<char, gallite::fourier::CorrectedFourierSeries<T, G>> *solution_series
+Equation<T, G> getMockEq2() // std::map<int, gallite::fourier::CorrectedFourierSeries<T, G>> *solution_series
 {
     using gallite::onfunc::identityMap;
 
-    std::vector<std::vector<std::vector<char>>> term_vars {{{'u'}, {'u'}}, {{'u'}}, {{'u'}}};
+    std::vector<std::vector<std::vector<int>>> term_vars {{{'u'}, {'u'}}, {{'u'}}, {{'u'}}};
     std::vector<std::vector<std::vector<int>>> term_deriv_axes {{{0}, {1}}, {{2}}, {{0}}};
     std::vector<std::vector<std::vector<int>>> pow {{{1}, {1}}, {{1}}, {{0}}};
 
@@ -170,11 +170,11 @@ Equation<T, G> getMockEq2() // std::map<char, gallite::fourier::CorrectedFourier
 }
 
 template <typename T, typename G>
-Equation<T, G> getMockEq3() // std::map<char, gallite::fourier::CorrectedFourierSeries<T, G>> *solution_series
+Equation<T, G> getMockEq3() // std::map<int, gallite::fourier::CorrectedFourierSeries<T, G>> *solution_series
 {
     using gallite::onfunc::identityMap;
 
-    std::vector<std::vector<std::vector<char>>> term_vars {{{'u'}, {'u'}}, {{'u'}}, {{'u'}}};
+    std::vector<std::vector<std::vector<int>>> term_vars {{{'u'}, {'u'}}, {{'u'}}, {{'u'}}};
     std::vector<std::vector<std::vector<int>>> term_deriv_axes {{{0}, {1}}, {{2}}, {{0}}};
     std::vector<std::vector<std::vector<int>>> pow {{{1}, {1}}, {{1}}, {{0}}};
 
@@ -208,13 +208,13 @@ Equation<T, G> getMockEq3() // std::map<char, gallite::fourier::CorrectedFourier
 }
 
 template <typename T, typename G>
-std::vector<Equation<T, G>> getMockEqLV() // std::map<char, gallite::fourier::CorrectedFourierSeries<T, G>> *solution_series
+std::vector<Equation<T, G>> getMockEqLV() // std::map<int, gallite::fourier::CorrectedFourierSeries<T, G>> *solution_series
 {
     using gallite::onfunc::identityMap;
 
     T alpha = T(1.), beta = T(-1.), gamma = T(1.), delta = T(-1.); 
 
-    std::vector<std::vector<std::vector<char>>> term_vars_u {{{'x'}}, {{'x'}}, {{'x'}, {'y'}}};
+    std::vector<std::vector<std::vector<int>>> term_vars_u {{{0}}, {{0}}, {{0}, {1}}};
     std::vector<std::vector<std::vector<int>>> term_deriv_axes_u {{{1}}, {{0}}, {{0}, {0}}};
     std::vector<std::vector<std::vector<int>>> pow_u {{{1}}, {{1}}, {{1}, {1}}};
 
@@ -246,7 +246,7 @@ std::vector<Equation<T, G>> getMockEqLV() // std::map<char, gallite::fourier::Co
     }
 
 
-    std::vector<std::vector<std::vector<char>>> term_vars_v {{{'y'}}, {{'x'}, {'y'}}, {{'y'}}};
+    std::vector<std::vector<std::vector<int>>> term_vars_v {{{1}}, {{0}, {1}}, {{1}}};
     std::vector<std::vector<std::vector<int>>> term_deriv_axes_v {{{1}}, {{0}, {0}}, {{0}}};
     std::vector<std::vector<std::vector<int>>> pow_v {{{1}}, {{1}, {1}}, {{1}}};
 
@@ -287,7 +287,7 @@ std::vector<Equation<T, G>> getMockEqLV() // std::map<char, gallite::fourier::Co
 // {
 //     std::function<T(T)> identity_func([](T arg){return arg;});
 
-//     std::vector<std::vector<char>> term_vars_u {{'u'}, {'u', 'v'}};
+//     std::vector<std::vector<int>> term_vars_u {{'u'}, {'u', 'v'}};
 //     std::vector<std::vector<int>> term_deriv_axes_u {{1}, {0, 0}};
 //     std::vector<std::vector<int>> pow_u {{1}, {1, 1}};
 //     std::vector<std::vector<std::function<T(T)>>> funcs_on_factors_u{{identity_func}, 
@@ -305,7 +305,7 @@ std::vector<Equation<T, G>> getMockEqLV() // std::map<char, gallite::fourier::Co
 //     }
 
 
-//     std::vector<std::vector<char>> term_vars_v {{'v'}, {'u', 'v'}};
+//     std::vector<std::vector<int>> term_vars_v {{'v'}, {'u', 'v'}};
 //     std::vector<std::vector<int>> term_deriv_axes_v {{1}, {0, 0}};
 //     std::vector<std::vector<int>> pow_v {{1}, {1, 1}};
 //     std::vector<std::vector<std::function<T(T)>>> funcs_on_factors_v{{identity_func}, 
@@ -331,14 +331,14 @@ void runTermTest()
 {
     std::function<T(T)> identity_func([](T arg){return arg;});
 
-    std::vector<char> term_vars {'u', 'u'};
+    std::vector<int> term_vars {'u', 'u'};
     std::vector<int> term_deriv_keys {0, 1};
     std::vector<int> term_pows {2, 1};
     std::vector<std::function<T(T)>> term_func_on_factors {identity_func, identity_func};
 
     Term<T, G> term(term_vars, term_deriv_keys, term_pows, term_func_on_factors);
 
-    std::pair<std::vector<char>, std::vector<int>> term_info = term.getFactorKeys();
+    std::pair<std::vector<int>, std::vector<int>> term_info = term.getFactorKeys();
     TEST_ASSERT(std::get<0>(term_info).size() == std::get<1>(term_info).size());
 }
 
@@ -361,7 +361,7 @@ void runParamInitTest()
 //     gallite::prod::Domain1D<G> domain(grid, 3);
 
 //     gallite::array::Array<G> freqs = gallite::fourier::fftfreq<G>(grid.size(), grid.at(1) - grid.at(0));
-//     std::map<char, gallite::fourier::CorrectedFourierSeries<T, G>> series;
+//     std::map<int, gallite::fourier::CorrectedFourierSeries<T, G>> series;
 //     gallite::fourier::CorrectedFourierSeries<T, G> series_x('u', 2, domain, freqs.vals);
 
 //     std::vector<gallite::operators::BoundaryCond<G, T>> bconds = getMockBC<T, G>();
@@ -377,7 +377,7 @@ void runParamInitTest()
 
 //     std::cout << ((*eq.solution_series).at('u')).getParamCount() << '\n';
 
-//     std::vector<std::vector<std::pair<char, int>>> parameters_keys = eq.getParametersKeys();
+//     std::vector<std::vector<std::pair<int, int>>> parameters_keys = eq.getParametersKeys();
 //     for (auto const& pair : parameters_keys.at(0))
 //         std::cout << pair.first << ' ' << pair.second << " | " << '\n';
     
@@ -411,7 +411,7 @@ void runIntegrateSimplestODETest() // Testing Integrate class & its functionalit
     gallite::array::Array<G> freqs_init = gallite::fourier::fftfreq<G>(domain.size(), 
                                                                        (domain.right() - domain.left()) / domain.size());
 
-    std::map<char, gallite::fourier::CorrectedFourierSeries<T, G>> series;
+    std::map<int, gallite::fourier::CorrectedFourierSeries<T, G>> series;
 
     std::vector<gallite::operators::BoundaryCond<G, T>> bconds = getMockBC1Ord<T, G>(static_cast<G>(-gallite::basisfunc::getPI<G>()));
 
@@ -424,7 +424,7 @@ void runIntegrateSimplestODETest() // Testing Integrate class & its functionalit
 
     std::cout << "Before running test: domain size is " << domain.grid.size() << '\n';
 
-    std::vector<char> vars{'u'}; std::vector<int> orders{1};
+    std::vector<int> vars{'u'}; std::vector<int> orders{1};
     Integrate<T, G> integrator(system, domain, vars, orders, bconds, n_freq, true);
 
     integrator.solve(15);
@@ -463,7 +463,7 @@ void runIntegrateLVTest() // Testing Integrate class & its functionality, not th
     gallite::array::Array<G> freqs_init = gallite::fourier::fftfreq<G>(domain.size(), 
                                                                        (domain.right() - domain.left()) / domain.size());
 
-    std::map<char, gallite::fourier::CorrectedFourierSeries<T, G>> series;
+    std::map<int, gallite::fourier::CorrectedFourierSeries<T, G>> series;
 
     std::vector<gallite::operators::BoundaryCond<G, T>> bconds = getMockBC<T, G>(static_cast<G>(0.));
 
@@ -476,7 +476,7 @@ void runIntegrateLVTest() // Testing Integrate class & its functionality, not th
 
     std::cout << "Before running test: domain size is " << domain.grid.size() << '\n';
 
-    std::vector<char> vars{'u'}; std::vector<int> orders{2};
+    std::vector<int> vars{'u'}; std::vector<int> orders{2};
     Integrate<T, G> integrator(system, domain, vars, orders, bconds, n_freq, false);
 
     integrator.solve(15);
@@ -516,7 +516,7 @@ void runIntegrateNonHomODETest() // Testing Integrate class & its functionality,
     gallite::array::Array<G> freqs_init = gallite::fourier::fftfreq<G>(domain.size(), 
                                                                        (domain.right() - domain.left()) / domain.size());
 
-    std::map<char, gallite::fourier::CorrectedFourierSeries<T, G>> series;
+    std::map<int, gallite::fourier::CorrectedFourierSeries<T, G>> series;
 
     std::vector<gallite::operators::BoundaryCond<G, T>> bconds = getMockBC<T, G>(static_cast<G>(-gallite::basisfunc::getPI<G>()));
 
@@ -529,7 +529,7 @@ void runIntegrateNonHomODETest() // Testing Integrate class & its functionality,
 
     std::cout << "Before running test: domain size is " << domain.grid.size() << '\n';
 
-    std::vector<char> vars{'u'}; std::vector<int> orders{2};
+    std::vector<int> vars{'u'}; std::vector<int> orders{2};
     Integrate<T, G> integrator(system, domain, vars, orders, bconds, n_freq, false);
 
     integrator.solve(15);
@@ -568,7 +568,7 @@ void runIntegrateODESystemTest() // Testing Integrate class & its functionality,
     gallite::array::Array<G> freqs_init = gallite::fourier::fftfreq<G>(domain.size(), 
                                                                        (domain.right() - domain.left()) / domain.size());
 
-    std::map<char, gallite::fourier::CorrectedFourierSeries<T, G>> series;
+    std::map<int, gallite::fourier::CorrectedFourierSeries<T, G>> series;
 
     std::vector<gallite::operators::BoundaryCond<G, T>> bconds = getMockBC_LV<T, G>(static_cast<G>(0));
 
@@ -580,7 +580,7 @@ void runIntegrateODESystemTest() // Testing Integrate class & its functionality,
 
     std::cout << "Before running test: domain size is " << domain.grid.size() << '\n';
 
-    std::vector<char> vars{'x', 'y'}; std::vector<int> orders{1, 1};
+    std::vector<int> vars{0, 1}; std::vector<int> orders{1, 1};
     Integrate<T, G> integrator(system, domain, vars, orders, bconds, n_freq, false);
 
     integrator.solve(20);
@@ -590,29 +590,29 @@ void runIntegrateODESystemTest() // Testing Integrate class & its functionality,
     T rightval(3.877);
     T eps(0.01);
 
-    std::cout << "value at left: " << domain.left() << ' ' << series.at('y')(domain.left()) << '\n';
-    std::cout << (series.at('y')(domain.grid.at(1)) - series.at('y')(domain.grid.at(0)))/(domain.grid.at(1) - domain.grid.at(0)) << '\n';
-    std::cout << "value at right: " << domain.right() << ' ' << series.at('y')(domain.right()) << '\n';
+    std::cout << "value at left: " << domain.left() << ' ' << series.at(1)(domain.left()) << '\n';
+    std::cout << (series.at(1)(domain.grid.at(1)) - series.at(1)(domain.grid.at(0)))/(domain.grid.at(1) - domain.grid.at(0)) << '\n';
+    std::cout << "value at right: " << domain.right() << ' ' << series.at(1)(domain.right()) << '\n';
     std::cout << "Inside the domain: \n";
     
     std::cout << "A_n: np.array([";
-    for (auto const& coeff_fourier : series.at('x').A_n)
+    for (auto const& coeff_fourier : series.at(0).A_n)
         std::cout << "complex" << coeff_fourier.get() << ", ";
     std::cout << "])\n";
 
     std::cout << "a_n: ";
-    for (auto const& coeff_fourier : series.at('x').a_n)
+    for (auto const& coeff_fourier : series.at(0).a_n)
         std::cout << coeff_fourier.get() << " | "; 
     std::cout << "\n\n";
 
     std::cout << "x: np.array([";
     for (auto const& point : domain.grid)
-        std::cout << series.at('x')(point).real() << ", ";
+        std::cout << series.at(0)(point).real() << ", ";
     std::cout << "])\n\n";
 
     std::cout << "y: np.array([";
     for (auto const& point : domain.grid)
-        std::cout << series.at('y')(point).real() << ", ";
+        std::cout << series.at(1)(point).real() << ", ";
     std::cout << "])\n";
 }
 

@@ -26,7 +26,7 @@ namespace gallite::integrate{
 
 template <typename T, typename G>
 Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>> equations, prod::Domain1D<G> domain, 
-                           std::vector<char> variables, std::vector<int> orders,
+                           std::vector<int> variables, std::vector<int> orders,
                            std::vector<operators::BoundaryCond<G, T>> bconds, 
                            int n_freq, bool include_heaviside)
 : variables(variables), domain(domain)
@@ -110,7 +110,7 @@ Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>> equations, prod
 }
 
 template <typename T, typename G>
-std::map<char, fourier::CorrectedFourierSeries<T, G>> Integrate<T, G>::solve(int epochs)
+std::map<int, fourier::CorrectedFourierSeries<T, G>> Integrate<T, G>::solve(int epochs)
 {
     // In the further reworks after tests: merge logic with constructor's one and split into multiple methods.
     newton_raphson_solve(T(1E-11), epochs); // Run multiple solutions with different initializer params, 
@@ -242,7 +242,7 @@ PARAMARR(T)& Integrate<T, G>::getParams()
 }
 
 template <typename T, typename G>
-std::map<char, fourier::CorrectedFourierSeries<T, G>>& Integrate<T, G>::getSeries()
+std::map<int, fourier::CorrectedFourierSeries<T, G>>& Integrate<T, G>::getSeries()
 {
     return this->series;
 }

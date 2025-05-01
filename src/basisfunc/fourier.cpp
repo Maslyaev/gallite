@@ -324,7 +324,7 @@ template <typename T, typename G>
 CorrectedFourierSeries<T, G>::CorrectedFourierSeries(){}
 
 template <typename T, typename G>
-CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::Domain1D<G> domain,
+CorrectedFourierSeries<T, G>::CorrectedFourierSeries(int var, int order, prod::Domain1D<G> domain,
                                                      int fourier_trunk_num, bool include_heaviside,
                                                      std::vector<basisfunc::Monomial<T, G>> polynomial_comp,
                                                      std::vector<basisfunc::Monomial<T, G>> heaviside_comp
@@ -350,7 +350,7 @@ CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::
 
 
 template <typename T, typename G>
-CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::Domain1D<G> domain,
+CorrectedFourierSeries<T, G>::CorrectedFourierSeries(int var, int order, prod::Domain1D<G> domain,
                                                      std::vector<G> freq, bool include_heaviside,
                                                      std::vector<basisfunc::Monomial<T, G>> polynomial_comp, // = {}
                                                      std::vector<basisfunc::Monomial<T, G>> heaviside_comp   // = {}
@@ -374,7 +374,7 @@ CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::
     }
 
 template <typename T, typename G>
-CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::Domain1D<G> domain,
+CorrectedFourierSeries<T, G>::CorrectedFourierSeries(int var, int order, prod::Domain1D<G> domain,
                                                      array::Array<G> freq, bool include_heaviside,
                                                      std::vector<basisfunc::Monomial<T, G>> polynomial_comp, // = {}
                                                      std::vector<basisfunc::Monomial<T, G>> heaviside_comp   // = {}
@@ -398,7 +398,7 @@ CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::
 
 
 template <typename T, typename G>
-CorrectedFourierSeries<T, G>::CorrectedFourierSeries(char var, int order, prod::Domain1D<G> domain,
+CorrectedFourierSeries<T, G>::CorrectedFourierSeries(int var, int order, prod::Domain1D<G> domain,
                                                      std::vector<basisfunc::Harmonic<T, G>> harmonic_comp, 
                                                      bool include_heaviside,
                                                      std::vector<basisfunc::Monomial<T, G>> polynomial_comp,
@@ -807,40 +807,40 @@ template class CorrectedFourierSeries<complexdd, complexdd>;
 
 // template float term_deriv<float, float>(std::vector<CorrectedFourierSeries<float, float>> terms, 
 //                                            std::tuple<PARAMREF(float), PARAMREF(float), PARAMREF(float)> params,
-//                                            float arg, char var, int param_idx);
+//                                            float arg, int var, int param_idx);
 
 // template double term_deriv<double, double>(std::vector<CorrectedFourierSeries<double, double>> terms, 
 //                                      std::tuple<PARAMREF(double), PARAMREF(double), PARAMREF(double)> params,
-//                                      double arg, char var, int param_idx);
+//                                      double arg, int var, int param_idx);
 
 // template long double term_deriv<long double, long double>(std::vector<CorrectedFourierSeries<long double, long double>> terms,
 //                                                     std::tuple<PARAMREF(long double), PARAMREF(long double), 
 //                                                                PARAMREF(long double)> params,
-//                                                     long double arg, char var, int param_idx);
+//                                                     long double arg, int var, int param_idx);
 
 // template complexf term_deriv<complexf, float>(std::vector<CorrectedFourierSeries<complexf, float>> terms, 
 //                                               PARAMREF(complexf) params,
-//                                               complexf arg, char var, int param_idx);
+//                                               complexf arg, int var, int param_idx);
 
 // template complexf term_deriv<complexf, complexf>(std::vector<CorrectedFourierSeries<complexf, complexf>> terms, 
 //                                                  PARAMREF(complexf) params,
-//                                                  complexf arg, char var, int param_idx);
+//                                                  complexf arg, int var, int param_idx);
 
 // template complexd term_deriv<complexd, double>(std::vector<CorrectedFourierSeries<complexd, double>> terms, 
 //                                                PARAMREF(complexd) params,
-//                                                complexd arg, char var, int param_idx);
+//                                                complexd arg, int var, int param_idx);
 
 // template complexd term_deriv<complexd, complexd>(std::vector<CorrectedFourierSeries<complexd, complexd>> terms, 
 //                                                  PARAMREF(complexd) params,
-//                                                  complexd arg, char var, int param_idx);
+//                                                  complexd arg, int var, int param_idx);
 
 // template complexdd term_deriv<complexdd, long double>(std::vector<CorrectedFourierSeries<complexdd, long double>> terms, 
 //                                                       PARAMREF(complexdd) params,
-//                                                       complexdd arg, char var, int param_idx);
+//                                                       complexdd arg, int var, int param_idx);
 
 // template complexdd term_deriv<complexdd, complexdd>(std::vector<CorrectedFourierSeries<complexdd, complexdd>> terms, 
 //                                                     PARAMREF(complexdd) params,
-//                                                     complexdd arg, char var, int param_idx);
+//                                                     complexdd arg, int var, int param_idx);
 
 
 } // namespace gallite::basisfunc

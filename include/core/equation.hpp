@@ -68,7 +68,7 @@ struct Factor
 {
     bool nonhomogeneous;
 
-    const std::vector<char> vars;
+    const std::vector<int> vars;
     const std::vector<int> deriv_orders; // Diff for ODE only
     int pow;
     
@@ -76,7 +76,7 @@ struct Factor
 
     Factor();
 
-    Factor(std::vector<char> vars, std::vector<int> deriv_orders, int pow, 
+    Factor(std::vector<int> vars, std::vector<int> deriv_orders, int pow, 
            onfunc::BasicFuncOnFunc<T, G> func_on_factor);
 
     void checkSize() const;
@@ -87,12 +87,12 @@ struct Factor
     
     bool allIdentity() const;
 
-    bool checkVarPresence(char d_var) const;
+    bool checkVarPresence(int d_var) const;
 
-    std::vector<T> createFuncArgs(G arg, std::map<char, fourier::CorrectedFourierSeries<T, G>> *series) const;
+    std::vector<T> createFuncArgs(G arg, std::map<int, fourier::CorrectedFourierSeries<T, G>> *series) const;
 
-    T operator()(G arg, std::map<char, fourier::CorrectedFourierSeries<T, G>> *series,
-                 int d_ord = 0, int param_idx = 0, char var = 'x') const;
+    T operator()(G arg, std::map<int, fourier::CorrectedFourierSeries<T, G>> *series,
+                 int d_ord = 0, int param_idx = 0, int var = 0) const;
 };
 
 
@@ -109,10 +109,10 @@ struct Term
     Term(std::vector<Factor<T, G>> factors,
          std::pair<T, std::function<T(G)>> coeff = std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})));
 
-    std::pair<std::vector<char>, std::vector<int>> getFactorKeys() const;
+    std::pair<std::vector<int>, std::vector<int>> getFactorKeys() const;
 
-    T operator()(G arg, std::map<char, fourier::CorrectedFourierSeries<T, G>> *series,
-                 int d_ord = 0, int param_idx = 0, char var = 'x') const;
+    T operator()(G arg, std::map<int, fourier::CorrectedFourierSeries<T, G>> *series,
+                 int d_ord = 0, int param_idx = 0, int var = 0) const;
 
     int size() const;
 
@@ -132,7 +132,7 @@ class ParamInitializer
 
     public:
 
-    ParamInitializer(int param_count, char var_name, const prod::Domain1D<G>& domain, 
+    ParamInitializer(int param_count, int var_name, const prod::Domain1D<G>& domain, 
                      const std::vector<operators::BoundaryCond<G, T>>& operators, int n_freq = 0);
 
     PARAMARR(T)& getParams();
@@ -178,7 +178,7 @@ class UnreducedPart // : UpdatableObj // : public optimize::UpdatableObj //<T, G
     const prod::Domain1D<G> *domain;
 
     std::vector<Term<T, G>> terms;
-    std::map<char, fourier::CorrectedFourierSeries<T, G>> *series;
+    std::map<int, fourier::CorrectedFourierSeries<T, G>> *series;
 
     std::function<T(G)> eval_func;
     std::vector<std::function<T(G)>> grad_funcs;
@@ -190,7 +190,7 @@ class UnreducedPart // : UpdatableObj // : public optimize::UpdatableObj //<T, G
 
     UnreducedPart();
 
-    UnreducedPart(std::vector<Term<T, G>> terms, std::map<char, fourier::CorrectedFourierSeries<T, G>> *series,
+    UnreducedPart(std::vector<Term<T, G>> terms, std::map<int, fourier::CorrectedFourierSeries<T, G>> *series,
                   const prod::Domain1D<G> *domain, int n_freq = 0);
 
     // void setSeries();
@@ -219,10 +219,9 @@ class Equation
     
     EquationIndepPart<T, G> indep_part;
     UnreducedPart<T, G> unreduced_part;
-    std::vector<std::vector<char>> params_occurence;
+    std::vector<std::vector<int>> params_occurence;
 
-
-    std::map<char, fourier::CorrectedFourierSeries<T, G>> *solution_series;
+    std::map<int, fourier::CorrectedFourierSeries<T, G>> *solution_series;
 
     using iterator = Term<T, G>*;
     iterator begin() {return terms.data();}
@@ -234,24 +233,24 @@ class Equation
 
     Equation(std::vector<Term<T, G>> terms);
 
-    void setSeries(std::map<char, fourier::CorrectedFourierSeries<T, G>> *solution_series, int n_freq, const prod::Domain1D<G>& domain);
+    void setSeries(std::map<int, fourier::CorrectedFourierSeries<T, G>> *solution_series, int n_freq, const prod::Domain1D<G>& domain);
 
     int getParamCount();
 
-    std::vector<std::vector<std::pair<char, int>>> getParametersKeys() const; // int param_num
+    std::vector<std::vector<std::pair<int, int>>> getParametersKeys() const; // int param_num
 
     std::pair<T, std::vector<T>> getODParamMultipliers(const basisfunc::Harmonic<T, G>& basis_exp, int exp_idx, // Any benefit in returning references? 
-                                                       const std::map<char, 
+                                                       const std::map<int, 
                                                                       fourier::CorrectedFourierSeries<T,
                                                                                                       G>>& series,
-                                                       const std::vector<std::vector<std::pair<char, int>>>& keys,
+                                                       const std::vector<std::vector<std::pair<int, int>>>& keys,
                                                        const prod::Domain1D<G>& domain
                                                        ) const;
 
-    std::pair<T, std::vector<T>> getCParamMultipliers(const std::map<char, 
+    std::pair<T, std::vector<T>> getCParamMultipliers(const std::map<int, 
                                                                      fourier::CorrectedFourierSeries<T,
                                                                                                      G>>& series,
-                                                      const std::vector<std::vector<std::pair<char, int>>>& keys,
+                                                      const std::vector<std::vector<std::pair<int, int>>>& keys,
                                                       G left, G right
                                                       ) const;
 };

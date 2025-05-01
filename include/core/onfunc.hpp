@@ -23,11 +23,11 @@ class GenericFuncOnFunc
     protected:
     using calltype = std::function<T(std::vector<T>)>;
 
-    const std::vector<char> vars;
+    const std::vector<int> vars;
     const std::vector<int> deriv_orders;
 
     // const calltype func;
-    // std::map<std::pair<char, int>, calltype> dfuncs;
+    // std::map<std::pair<int, int>, calltype> dfuncs;
 
     public:
 
@@ -35,7 +35,7 @@ class GenericFuncOnFunc
 
     GenericFuncOnFunc();
 
-    GenericFuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders,bool is_identity = false); //  = 0 virtual ~
+    GenericFuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders,bool is_identity = false); //  = 0 virtual ~
     //  calltype func, std::vector<calltype> dfuncs, 
 
     void checkIntegrity(int dfuncs_size); // virtual  = 0
@@ -50,15 +50,15 @@ class NumpyUfuncOnFunc : public GenericFuncOnFunc<T, G>
 {
     using calltype = std::function<T(T)>;
 
-    // const std::vector<char> vars;
+    // const std::vector<int> vars;
     // const std::vector<int> deriv_orders;
 
     calltype func;
-    std::map<std::pair<char, int>, calltype> dfuncs;
+    std::map<std::pair<int, int>, calltype> dfuncs;
 
     NumpyUfuncOnFunc();
 
-    NumpyUfuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, PyObject* func, 
+    NumpyUfuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, PyObject* func, 
                      PyObject* numpy, bool is_identity = false);
 
     T operator()(std::vector<T> arg) const;
@@ -72,11 +72,11 @@ class TorchFuncOnFunc : public GenericFuncOnFunc<T, G>
     // Placeholder logic, TODO: implement interface to python's torch nn sequentials/lists
     using calltype = pyonfuncs::TorchNNFunc<T>;
 
-    // const std::vector<char> vars;
+    // const std::vector<int> vars;
     // const std::vector<int> deriv_orders;
 
     const calltype func;
-    std::map<std::pair<char, int>, int> dfuncs;
+    std::map<std::pair<int, int>, int> dfuncs;
     const int nn_output_idx;
 
     public:
@@ -85,7 +85,7 @@ class TorchFuncOnFunc : public GenericFuncOnFunc<T, G>
 
     TorchFuncOnFunc();
 
-    TorchFuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, calltype func, 
+    TorchFuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, calltype func, 
                     int nn_output_idx, bool is_identity = false); //   std::vector<calltype> dfuncs
 
     T operator()(std::vector<T> arg) const;
@@ -98,11 +98,11 @@ class BasicFuncOnFunc : public GenericFuncOnFunc<T, G>
 {
     using calltype = std::function<T(std::vector<T>)>;
 
-    // const std::vector<char> vars;
+    // const std::vector<int> vars;
     // const std::vector<int> deriv_orders;
 
     const calltype func;
-    const std::map<std::pair<char, int>, calltype> dfuncs;
+    const std::map<std::pair<int, int>, calltype> dfuncs;
 
     public:
 
@@ -110,19 +110,19 @@ class BasicFuncOnFunc : public GenericFuncOnFunc<T, G>
 
     BasicFuncOnFunc();
 
-    BasicFuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, calltype func,
+    BasicFuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, calltype func,
                     std::vector<calltype> dfuncs, bool is_identity = false);
 
     // void checkIntegrity();
 
-    // void setSeries(std::map<char, fourier::CorrectedFourierSeries<T, G>> *series);
+    // void setSeries(std::map<int, fourier::CorrectedFourierSeries<T, G>> *series);
 
     T operator()(const std::vector<T> arg) const;
 
-    T getDeriv(const std::vector<T> arg, const char var, const int param_idx) const;
+    T getDeriv(const std::vector<T> arg, const int var, const int param_idx) const;
 };
 
 template <typename T, typename G>
-BasicFuncOnFunc<T, G> identityMap(std::vector<char> vars, std::vector<int> deriv_orders);
+BasicFuncOnFunc<T, G> identityMap(std::vector<int> vars, std::vector<int> deriv_orders);
 
 } // namespace gallite::onfunc

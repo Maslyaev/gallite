@@ -23,16 +23,16 @@ struct BoundaryCond{
     bool condset;
     CondType bctype;
 
-    char var;
+    int var;
     std::vector<int> diff_axes;    
     GridType loc;
     ValType value;
 
     BoundaryCond();
     
-    BoundaryCond(char var, GridType loc, ValType value, CondType type);
+    BoundaryCond(int var, GridType loc, ValType value, CondType type);
 
-    BoundaryCond(char var, std::vector<int> diff_axes, ValType value, CondType type);
+    BoundaryCond(int var, std::vector<int> diff_axes, ValType value, CondType type);
 
     CondType type() const; 
 };

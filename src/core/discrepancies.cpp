@@ -47,9 +47,9 @@ EvalFunc<T, G>::EvalFunc(){}
 
 template <typename T, typename G>
 EvalFunc<T, G>::EvalFunc(const T *precalculated_additive, const std::vector<T> *precalculated_multipliers, 
-                         const std::vector<std::vector<std::pair<char, int>>> *parameters_keys, 
+                         const std::vector<std::vector<std::pair<int, int>>> *parameters_keys, 
                          const equation::UnreducedPart<T, G> *unreducible_parts,
-                         const std::map<std::pair<char, int>, int> *param_idxs,
+                         const std::map<std::pair<int, int>, int> *param_idxs,
                          unred_info_tuple(G) unred_part_info)
 : precalculated_additive(precalculated_additive), 
   precalculated_multipliers(precalculated_multipliers),
@@ -90,9 +90,9 @@ EvalJacob<T, G>::EvalJacob(){}
 
 template <typename T, typename G>
 EvalJacob<T, G>::EvalJacob(const T *precalculated_additive, const std::vector<T> *precalculated_multipliers,
-                           const std::vector<std::vector<std::pair<char, int>>> *parameters_keys,
-                           const equation::UnreducedPart<T, G> *unreducible_parts, // std::function<T(std::map<char, PARAMARR(T)>)>
-                           const std::map<std::pair<char, int>, int> *param_idxs, int deriv_param_idx,
+                           const std::vector<std::vector<std::pair<int, int>>> *parameters_keys,
+                           const equation::UnreducedPart<T, G> *unreducible_parts, // std::function<T(std::map<int, PARAMARR(T)>)>
+                           const std::map<std::pair<int, int>, int> *param_idxs, int deriv_param_idx,
                            unred_info_tuple(G) unred_part_info)
 : precalculated_additive(precalculated_additive),
   precalculated_multipliers(precalculated_multipliers),
@@ -114,7 +114,7 @@ T EvalJacob<T, G>::operator()(PARAMARR(T) parameters) const
         T multipler_based_sum = static_cast <T> (0.);
         for (int param_idx = 0; param_idx < (*parameters_keys)[multipl_idx].size(); param_idx++)
         {
-            std::pair<char, int> param_pair_idx;
+            std::pair<int, int> param_pair_idx;
             for (auto const& [param_pair_idx_internal, param_idx_internal] : *param_idxs)
             {
                 if (param_idx_internal == dpi)
@@ -159,9 +159,9 @@ Discrepancy<T, G>::Discrepancy(){}
 
 
 template <typename T, typename G>
-void Discrepancy<T, G>::constructParamIdxs(std::map<char, fourier::CorrectedFourierSeries<T, G>> solution_series)
+void Discrepancy<T, G>::constructParamIdxs(std::map<int, fourier::CorrectedFourierSeries<T, G>> solution_series)
 {
-    this->param_idxs = std::map<std::pair<char, int>, int>();
+    this->param_idxs = std::map<std::pair<int, int>, int>();
     int global_idx = 0;
     for (auto const& [key, series] : solution_series)
     {
@@ -253,7 +253,7 @@ OperatorDiscrepancy<T, G>::OperatorDiscrepancy(){}
 
 template <typename T, typename G>
 OperatorDiscrepancy<T, G>::OperatorDiscrepancy(const basisfunc::Harmonic<T, G>& basis_exp, int harmonic_idx,
-                                               const std::map<char, fourier::CorrectedFourierSeries<T, G>>& series,
+                                               const std::map<int, fourier::CorrectedFourierSeries<T, G>>& series,
                                                const equation::Equation<T, G>& input_equation, const prod::Domain1D<G>& domain)
 {
     this->constructParamIdxs(series);
@@ -271,12 +271,12 @@ template <typename T, typename G>
 ConsistencyDiscrepancy<T, G>::ConsistencyDiscrepancy(){}
 
 template <typename T, typename G>
-ConsistencyDiscrepancy<T, G>::ConsistencyDiscrepancy(const std::map<char, fourier::CorrectedFourierSeries<T, G>>& series,
+ConsistencyDiscrepancy<T, G>::ConsistencyDiscrepancy(const std::map<int, fourier::CorrectedFourierSeries<T, G>>& series,
                                                      const equation::Equation<T, G>& input_equation, std::pair<G, G> loc)
 {
     this->constructParamIdxs(series);
 
-    this->parameters_keys = input_equation.getParametersKeys(); // std::vector<std::vector<std::pair<char, int>>> 
+    this->parameters_keys = input_equation.getParametersKeys(); // std::vector<std::vector<std::pair<int, int>>> 
     auto precalc = input_equation.getCParamMultipliers(series, this->parameters_keys, loc.first, loc.second);
 
     this->precalculated_additive     = precalc.first;
@@ -290,8 +290,8 @@ template <typename T, typename G>
 InitialCondDiscrepancy<T, G>::InitialCondDiscrepancy(){}
 
 template <typename T, typename G>
-InitialCondDiscrepancy<T, G>::InitialCondDiscrepancy(const std::map<char, fourier::CorrectedFourierSeries<T, G>>& series,
-                                                     char var, int ord, G loc, T val) // TODO: implement arbitrary operator form
+InitialCondDiscrepancy<T, G>::InitialCondDiscrepancy(const std::map<int, fourier::CorrectedFourierSeries<T, G>>& series,
+                                                     int var, int ord, G loc, T val) // TODO: implement arbitrary operator form
 {
     int condition_param_count = series.at(var).getParamCount();
     this->parameters_keys.reserve(condition_param_count);
@@ -311,7 +311,7 @@ InitialCondDiscrepancy<T, G>::InitialCondDiscrepancy(const std::map<char, fourie
             this->precalculated_multipliers.push_back(std::get<0>(factor_comp)(loc) *
                                                       static_cast<T>(std::pow(loc, std::get<2>(factor_comp))));
 
-        this->parameters_keys.push_back(std::vector<std::pair<char, int>>{std::make_pair(var, param_idx)});
+        this->parameters_keys.push_back(std::vector<std::pair<int, int>>{std::make_pair(var, param_idx)});
     }
 }
 

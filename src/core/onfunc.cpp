@@ -55,12 +55,12 @@ template <typename T, typename G>
 GenericFuncOnFunc<T, G>::GenericFuncOnFunc(){}
 
 template <typename T, typename G>
-GenericFuncOnFunc<T, G>::GenericFuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, bool is_identity) // , calltype func, std::vector<calltype> dfuncs
+GenericFuncOnFunc<T, G>::GenericFuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, bool is_identity) // , calltype func, std::vector<calltype> dfuncs
 : vars(vars), deriv_orders(deriv_orders), is_identity(is_identity) // func(func), 
 {
     // for (unsigned int arg_idx = 0; arg_idx < vars.size(); arg_idx++)
     // {
-    //     std::pair<char, int> key = std::make_pair(vars[arg_idx], deriv_orders[arg_idx]);
+    //     std::pair<int, int> key = std::make_pair(vars[arg_idx], deriv_orders[arg_idx]);
     //     this->dfuncs.emplace(std::make_pair(key, dfuncs[arg_idx]));
     // }
 
@@ -109,7 +109,7 @@ NumpyUfuncOnFunc<T, G>::NumpyUfuncOnFunc()
 {}
 
 template <typename T, typename G>
-NumpyUfuncOnFunc<T, G>::NumpyUfuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, PyObject* func, 
+NumpyUfuncOnFunc<T, G>::NumpyUfuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, PyObject* func, 
                                          PyObject* numpy, bool is_identity)
 : GenericFuncOnFunc(vars, deriv_orders, is_identity)
 {
@@ -131,13 +131,13 @@ TorchFuncOnFunc<T, G>::TorchFuncOnFunc()
 {}
 
 template <typename T, typename G>
-TorchFuncOnFunc<T, G>::TorchFuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, pyonfuncs::TorchNNFunc<T> func,
+TorchFuncOnFunc<T, G>::TorchFuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, pyonfuncs::TorchNNFunc<T> func,
                                        int nn_output_idx, bool is_identity = false)
 : func(func), nn_output_idx(nn_output_idx), GenericFuncOnFunc(vars, deriv_orders, is_identity) // , deriv_orders(deriv_orders), is_identity(is_identity), vars(vars), 
 {
     for (unsigned int arg_idx = 0; arg_idx < vars.size(); arg_idx++)
     {
-        std::pair<char, int> key = std::make_pair(vars[arg_idx], deriv_orders[arg_idx]);
+        std::pair<int, int> key = std::make_pair(vars[arg_idx], deriv_orders[arg_idx]);
         this->dfuncs.emplace(std::make_pair(key, arg_idx));
     }
 
@@ -154,7 +154,7 @@ T TorchFuncOnFunc<T, G>::operator()(std::vector<T> arg) const
 }
 
 template <typename T, typename G>
-T BasicFuncOnFunc<T, G>::getDeriv(std::vector<T> arg, char var, int deriv_key) const
+T BasicFuncOnFunc<T, G>::getDeriv(std::vector<T> arg, int var, int deriv_key) const
 {
     if (arg.size() != vars.size())
         throw std::invalid_argument("Incorrect number of arguments, passed into grad operator of BasicFuncOnFunc.");
@@ -168,7 +168,7 @@ BasicFuncOnFunc<T, G>::BasicFuncOnFunc()
 {}
 
 template <typename T, typename G>
-BasicFuncOnFunc<T, G>::BasicFuncOnFunc(std::vector<char> vars, std::vector<int> deriv_orders, 
+BasicFuncOnFunc<T, G>::BasicFuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, 
                                        std::function<T(std::vector<T>)> func,
                                        std::vector<std::function<T(std::vector<T>)>> dfuncs,
                                        bool is_identity) 
@@ -176,7 +176,7 @@ BasicFuncOnFunc<T, G>::BasicFuncOnFunc(std::vector<char> vars, std::vector<int> 
 {
     for (unsigned int arg_idx = 0; arg_idx < vars.size(); arg_idx++)
     {
-        std::pair<char, int> key = std::make_pair(vars[arg_idx], deriv_orders[arg_idx]);
+        std::pair<int, int> key = std::make_pair(vars[arg_idx], deriv_orders[arg_idx]);
         this->dfuncs.emplace(sdt::make_pair(key, dfuncs[arg_idx]));
     }
 
@@ -193,14 +193,14 @@ T BasicFuncOnFunc<T, G>::operator()(std::vector<T> arg) const
 }
 
 template <typename T, typename G>
-T BasicFuncOnFunc<T, G>::getDeriv(std::vector<T> arg, char var, int deriv_key) const
+T BasicFuncOnFunc<T, G>::getDeriv(std::vector<T> arg, int var, int deriv_key) const
 {
     return dfuncs.at(std::make_pair(var, deriv_key))(arg);
 }
 
 
 template<typename T, typename G>
-BasicFuncOnFunc<T, G> identityMap(std::vector<char> vars, std::vector<int> deriv_orders)
+BasicFuncOnFunc<T, G> identityMap(std::vector<int> vars, std::vector<int> deriv_orders)
 {
     if (vars.size() != deriv_orders.size())
         throw std::invalid_argument("Arguments indep functions and derivative orders must match in length.");
@@ -258,12 +258,12 @@ template class BasicFuncOnFunc<complexdd, complexdd>;
 // identityMap instantations
 // TODO: consider implementing if other mapping are needed, or not
 
-template BasicFuncOnFunc<complexf, float> identityMap<complexf, float>(std::vector<char> vars, std::vector<int> deriv_orders);
+template BasicFuncOnFunc<complexf, float> identityMap<complexf, float>(std::vector<int> vars, std::vector<int> deriv_orders);
 
 template BasicFuncOnFunc<complexd, double> 
-    identityMap<complexd, double>(std::vector<char> vars, std::vector<int> deriv_orders);
+    identityMap<complexd, double>(std::vector<int> vars, std::vector<int> deriv_orders);
 
 template BasicFuncOnFunc<complexdd, long double> 
-    identityMap<complexdd, long double>(std::vector<char> vars, std::vector<int> deriv_orders);
+    identityMap<complexdd, long double>(std::vector<int> vars, std::vector<int> deriv_orders);
 
 }

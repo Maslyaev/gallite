@@ -74,29 +74,29 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
                             std::vector<basisfunc::Monomial<T, G>> heaviside_comp = {});
 
     std::tuple<int, int, int> comp_num;
-    char var;
+    int var;
 
     CorrectedFourierSeries();
 
-    CorrectedFourierSeries(char var, int order, prod::Domain1D<G> domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
+    CorrectedFourierSeries(int var, int order, prod::Domain1D<G> domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
                            int fourier_trunk_num = 0, bool include_heaviside = true,
                            std::vector<basisfunc::Monomial<T, G>> polynomial_comp = {},
                            std::vector<basisfunc::Monomial<T, G>> heaviside_comp = {}
                            );
 
-    CorrectedFourierSeries(char var, int order, prod::Domain1D<G> domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
+    CorrectedFourierSeries(int var, int order, prod::Domain1D<G> domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
                            std::vector<G> freq, bool include_heaviside = true,
                            std::vector<basisfunc::Monomial<T, G>> polynomial_comp = {},
                            std::vector<basisfunc::Monomial<T, G>> heaviside_comp = {}
                            );
 
-    CorrectedFourierSeries(char var, int order, prod::Domain1D<G> domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
+    CorrectedFourierSeries(int var, int order, prod::Domain1D<G> domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
                            array::Array<G> freq, bool include_heaviside = true,
                            std::vector<basisfunc::Monomial<T, G>> polynomial_comp = {},
                            std::vector<basisfunc::Monomial<T, G>> heaviside_comp = {}
                            );
 
-    CorrectedFourierSeries(char var, int order, prod::Domain1D<G> domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
+    CorrectedFourierSeries(int var, int order, prod::Domain1D<G> domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
                            std::vector<basisfunc::Harmonic<T, G>> harmonic_comp, //G domain_right = static_cast<G> (1.),
                            bool include_heaviside = true,
                            std::vector<basisfunc::Monomial<T, G>> polynomial_comp = {},
@@ -128,6 +128,6 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
 // template <typename T, typename G>
 // T term_deriv(std::vector<CorrectedFourierSeries<T, G>> terms, 
 //              std::tuple<PARAMREF(T), PARAMREF(T), PARAMREF(T)> params,
-//              T arg, char var, int param_idx);
+//              T arg, int var, int param_idx);
 
 } // namespace gallite::basisfun

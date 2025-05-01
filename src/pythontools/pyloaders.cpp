@@ -307,7 +307,7 @@ Return is in form of tuple as <variable (as char), location (as type G), value (
 condition type (as char, 'd' for Diriclet, 'n' for von Neumann)>.
 */
 template <typename T, typename G>
-std::tuple<char, G, T, char> parseBC(PyObject* pyobj)
+std::tuple<int, G, T, char> parseBC(PyObject* pyobj)
 {
     if (!PyTuple_Check(pyobj))
     {
@@ -316,9 +316,10 @@ std::tuple<char, G, T, char> parseBC(PyObject* pyobj)
     }
 
     PyObject* temp;
-    char var, bc_type;
+    int var; 
     G loc;
     T value;
+    char bc_type;
 
     // TODO: implement necessary checks
 

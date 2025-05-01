@@ -30,9 +30,9 @@ class EvalFunc
 
     const std::vector<T> *precalculated_multipliers;
     const T *precalculated_additive;
-    const std::map<std::pair<char, int>, int> *param_idxs;
+    const std::map<std::pair<int, int>, int> *param_idxs;
 
-    const std::vector<std::vector<std::pair<char, int>>> *parameters_keys;
+    const std::vector<std::vector<std::pair<int, int>>> *parameters_keys;
     const equation::UnreducedPart<T, G> *unreducible_parts;
     unred_info_tuple(G) unred_part_info;
 
@@ -41,9 +41,9 @@ class EvalFunc
     EvalFunc();
 
     EvalFunc(const T *precalculated_additive, const std::vector<T> *precalculated_multipliers,
-             const std::vector<std::vector<std::pair<char, int>>> *parameters_keys,
+             const std::vector<std::vector<std::pair<int, int>>> *parameters_keys,
              const equation::UnreducedPart<T, G> *unreducible_parts,
-             const std::map<std::pair<char, int>, int> *param_idxs,
+             const std::map<std::pair<int, int>, int> *param_idxs,
              unred_info_tuple(G) unred_part_info = std::make_tuple<bool, bool, int, std::pair<G, G>>(false, false, 0, 
                                                                                                      std::make_pair<G(0.),
                                                                                                                     G(0.)>));
@@ -61,9 +61,9 @@ class EvalJacob
 
     const std::vector<T> *precalculated_multipliers;
     const T *precalculated_additive;
-    const std::map<std::pair<char, int>, int> *param_idxs;
+    const std::map<std::pair<int, int>, int> *param_idxs;
 
-    const std::vector<std::vector<std::pair<char, int>>> *parameters_keys;
+    const std::vector<std::vector<std::pair<int, int>>> *parameters_keys;
     const equation::UnreducedPart<T, G> *unreducible_parts;
     unred_info_tuple(G) unred_part_info;    
 
@@ -72,9 +72,9 @@ class EvalJacob
     EvalJacob();
 
     EvalJacob(const T *precalculated_additive, const std::vector<T> *precalculated_multipliers,
-              const std::vector<std::vector<std::pair<char, int>>> *parameters_keys,
+              const std::vector<std::vector<std::pair<int, int>>> *parameters_keys,
               const equation::UnreducedPart<T, G> *unreducible_parts,
-              const std::map<std::pair<char, int>, int> *param_idxs, int deriv_param_idx,
+              const std::map<std::pair<int, int>, int> *param_idxs, int deriv_param_idx,
               unred_info_tuple(G) unred_part_info = std::make_tuple<bool, bool, int, std::pair<G, G>>(false, false, 0, 
                                                                                                       std::make_pair<G(0.),
                                                                                                                      G(0.)>));
@@ -97,9 +97,9 @@ class Discrepancy{
 
     std::vector<T> precalculated_multipliers;     
     T precalculated_additive = static_cast <T> (0);
-    std::map<std::pair<char, int>, int> param_idxs;
+    std::map<std::pair<int, int>, int> param_idxs;
 
-    std::vector<std::vector<std::pair<char, int>>> parameters_keys;
+    std::vector<std::vector<std::pair<int, int>>> parameters_keys;
     const equation::UnreducedPart<T, G> *unreducible_parts; // Unreducible parts have to be separated from equations.
     unred_info_tuple(G) unred_part_info;
 
@@ -108,7 +108,7 @@ class Discrepancy{
 
     Discrepancy();
 
-    void constructParamIdxs(std::map<char, fourier::CorrectedFourierSeries<T, G>> solution_series);
+    void constructParamIdxs(std::map<int, fourier::CorrectedFourierSeries<T, G>> solution_series);
 
     T eval(PARAMARR(T) parameters);
 
@@ -128,7 +128,7 @@ class OperatorDiscrepancy : public Discrepancy<T, G>{
     OperatorDiscrepancy();
 
     OperatorDiscrepancy(const basisfunc::Harmonic<T, G>& basis_exp, int harmonic_idx,
-                        const std::map<char, fourier::CorrectedFourierSeries<T, G>>& series,
+                        const std::map<int, fourier::CorrectedFourierSeries<T, G>>& series,
                         const equation::Equation<T, G>& input_equation,
                         const prod::Domain1D<G>& domain);
 };
@@ -141,7 +141,7 @@ class ConsistencyDiscrepancy : public Discrepancy<T, G>{
     public:
     ConsistencyDiscrepancy();
 
-    ConsistencyDiscrepancy(const std::map<char, fourier::CorrectedFourierSeries<T, G>>& series,
+    ConsistencyDiscrepancy(const std::map<int, fourier::CorrectedFourierSeries<T, G>>& series,
                            const equation::Equation<T, G>& input_equation,
                            std::pair<G, G> loc);
 };
@@ -155,8 +155,8 @@ class InitialCondDiscrepancy : public Discrepancy<T, G>{
     public:
     InitialCondDiscrepancy();
 
-    InitialCondDiscrepancy(const std::map<char, fourier::CorrectedFourierSeries<T, G>>& series,
-                           char var, int ord, G loc, T val
+    InitialCondDiscrepancy(const std::map<int, fourier::CorrectedFourierSeries<T, G>>& series,
+                           int var, int ord, G loc, T val
                            );
 };
 

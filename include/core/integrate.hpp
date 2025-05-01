@@ -51,14 +51,14 @@ template <typename T, typename G>
 class Integrate
 {
     private:
-    std::vector<char> variables;
-    std::map<char, fourier::CorrectedFourierSeries<T, G>> series;
+    std::vector<int> variables;
+    std::map<int, fourier::CorrectedFourierSeries<T, G>> series;
 
     PARAMARR(T) parameters = PARAMARR(T)(0);
     
     prod::Domain1D<G> domain;
     std::vector<equation::Equation<T, G>> equations;
-    std::map<char, int> orders;
+    std::map<int, int> orders;
 
     std::vector<basisfunc::Harmonic<T, G>> harmonic_basis;
 
@@ -71,10 +71,10 @@ class Integrate
     public:
 
     Integrate(std::vector<equation::Equation<T, G>> equations, prod::Domain1D<G> domain,
-              std::vector<char> variables, std::vector<int> orders,
+              std::vector<int> variables, std::vector<int> orders,
               std::vector<operators::BoundaryCond<G, T>> bconds, int n_freq = 0, bool include_heaviside = true);
 
-    std::map<char, fourier::CorrectedFourierSeries<T, G>> solve(int epochs);
+    std::map<int, fourier::CorrectedFourierSeries<T, G>> solve(int epochs);
 
     void setDisrepancies(int total_params, std::vector<operators::BoundaryCond<G, T>> bconds,
                          std::vector<equation::Equation<T, G>> equations,
@@ -85,7 +85,7 @@ class Integrate
 
     PARAMARR(T)& getParams();
 
-    std::map<char, fourier::CorrectedFourierSeries<T, G>>& getSeries();
+    std::map<int, fourier::CorrectedFourierSeries<T, G>>& getSeries();
 };
 
 } // namespace gallite
