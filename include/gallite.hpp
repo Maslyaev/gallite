@@ -41,9 +41,19 @@ static int import_pyGallite(void);
 }
 #endif
 
+// template <typename T, typename G, template >
+// class 
 
-void parseTermDictElem(PyObject* pylist, std::vector<std::vector<int>>& term_info); // maybe, switch to unsigned int?
+template <typename T, typename G>
+class SolObject
+{
+    SolObject();
+}
 
+template <typename T, typename G>
+static PyTypeObject solutionType;
+
+void parseTermDictElem(PyObject* pylist, std::pair<int, std::vector<std::vector<int>>>& term_info) // maybe, switch to unsigned int?
 
 template <typename T, typename G>
 std::vector<equation::Factor<T, G>> formFactors(std::vector<std::vector<int>> vars, // Switch elsewhere to int?
@@ -54,7 +64,9 @@ std::vector<equation::Factor<T, G>> formFactors(std::vector<std::vector<int>> va
 std::pair<int, int> getANNCounts(PyObject* ann);
 
 template <typename T, typename G>
-equation::Term<T, G> termFromPythonic(const PyObject* term_pydict, const PyObject* numpy, const PyObject* torch);
+std::pair<int, equation::Term<T, G>> termFromPythonic termFromPythonic(const PyObject* term_pydict,
+                                                                       const PyObject* numpy,
+                                                                       const PyObject* torch);
 
 template <typename T, typename G>
 static constexpr std::pair<int, array::Array<T>> errorTermCreation();

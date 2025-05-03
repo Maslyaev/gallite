@@ -41,11 +41,18 @@ static int import_pyGallite(void)
 }
 #endif
 
+template <typename T, typename G>
+static PyTypeObject solutionType = {
+    PyVarObject_HEAD_INIT(&PyType_Type, 0), // IS COMA NEEDED HERE?
+    sizeof()
+};
 
-void parseTermDictElem(PyObject* pylist, std::vector<std::vector<int>>& term_info) // maybe, switch to unsigned int?
+
+void parseTermDictElem(PyObject* pylist, std::pair<int, std::vector<std::vector<int>>>& term_info) // maybe, switch to unsigned int?
 {
     Py_ssize_t psize = PyList_Size(pylist);
-    term_info.reserve(int(psize));
+    term_info.second.clear();
+    term_info.second.reserve(int(psize));
 
     PyObject *factor_list, *arg_val;
 
@@ -54,9 +61,10 @@ void parseTermDictElem(PyObject* pylist, std::vector<std::vector<int>>& term_inf
         factor_list = PyList_GetItem(pylist, tidx);
         if (!factor_list || !PyList_Check(factor_list))
         {
-            Py_DecRef(factor_list);
-            Py_DecRef(pylist);
-            throw std::runtime_error("Incorrect format of equations lists.");
+            Py_DecRef(factor_list); Py_DecRef(arg_val);
+
+            term_info = std::make_pair(0, std::vector<std::vector<int>>());
+            return void();
         }
 
         Py_ssize_t factor_psize = PyList_Size(factor_list);
@@ -68,25 +76,24 @@ void parseTermDictElem(PyObject* pylist, std::vector<std::vector<int>>& term_inf
             arg_val = PyList_GetItem(factor_list, fidx);
             if (!factor_list || !PyLong_Check(arg_val))
             {
-                Py_DecRef(arg_val);
-                Py_DecRef(factor_list);
-                Py_DecRef(pylist);
-                throw std::runtime_error("Incorrect format of a factor in equations lists.");
+                Py_DecRef(arg_val); Py_DecRef(factor_list);
+                term_info = std::make_pair(0, std::vector<std::vector<int>>());
+                return void();
             }
             factor_info.push_back(static_cast <int> (PyLong_AsLong(arg_val)));
         }
+        term_info.second.push_back(factor_info);
     }
 
-    Py_DecRef(arg_val);
-    Py_DecRef(factor_list);
+    Py_DecRef(arg_val); Py_DecRef(factor_list);
 }
 
 
 template <typename T, typename G>
-std::vector<equation::Factor<T, G>> formFactors(std::vector<std::vector<int>> vars, // Switch elsewhere to int?
-                                                std::vector<std::vector<int>> term_deriv_axes,
-                                                std::vector<int> powers,
-                                                std::vector<onfunc::GenericFuncOnFunc<T, G>> funcs_on_funcs)
+std::pair<int, std::vector<equation::Factor<T, G>>> formFactors(std::vector<std::vector<int>> vars, // Switch elsewhere to int?
+                                                                std::vector<std::vector<int>> term_deriv_axes,
+                                                                std::vector<int> powers,
+                                                                std::vector<onfunc::GenericFuncOnFunc<T, G>> funcs_on_funcs)
 {
     int vsize = vars.size();
     if (vsize != term_deriv_axes.size() || vsize != powers.size() || vsize != funcs_on_funcs.size())
@@ -122,14 +129,16 @@ std::pair<int, int> getANNCounts(PyObject* ann)
 
 
 template <typename T, typename G>
-equation::Term<T, G> termFromPythonic(const PyObject* term_pydict, const PyObject* numpy, const PyObject* torch)
+std::pair<int, equation::Term<T, G>> termFromPythonic(const PyObject* term_pydict, 
+                                                      const PyObject* numpy,
+                                                      const PyObject* torch)
 {
     using gallite::onfunc::identityMap;
 
-    std::vector<std::vector<int>> vars;
-    std::vector<std::vector<int>> term_deriv_axes;
-    std::vector<int> powers;
-    std::vector<onfunc::GenericFuncOnFunc<T, G>> funcs_on_funcs;
+    std::pair<int, std::vector<std::vector<int>>> vars;
+    std::pair<int, std::vector<std::vector<int>>> term_deriv_axes;
+    std::pair<int, std::vector<int>> powers;
+    std::pair<int, std::vector<onfunc::GenericFuncOnFunc<T, G>>> funcs_on_funcs;
 
     std::pair<T, std::function<T(G)>> coeff;
 
@@ -163,12 +172,14 @@ equation::Term<T, G> termFromPythonic(const PyObject* term_pydict, const PyObjec
             else
             {
                 std::cout << "Incorrect form of coefficients, set coeff as ones." << '\n';
-                coeff = std::make_pair( T(1.), ones_func);
+                coeff = std::make_pair( T(1.), ones_func );
             }
         }
         else if (!strcmp(key, (const char*) "var"))
         {
-            parseTermDictElem<int>(value, vars);
+            parseTermDictElem(value, vars);
+            if (!vars.first)
+                return std::make_pair(0, equation::Term<T, G>());
         }
         else if (!strcmp(key, (const char*) "pow"))
         {
@@ -176,7 +187,9 @@ equation::Term<T, G> termFromPythonic(const PyObject* term_pydict, const PyObjec
         }
         else
         {
-            parseTermDictElem<int>(value, term_deriv_axes);
+            parseTermDictElem(value, term_deriv_axes);
+            if (!term_deriv_axes.first)
+                return std::make_pair(0, equation::Term<T, G>());
         }
     }
     Py_DecRef(key); Py_DecRef(value);
@@ -200,7 +213,8 @@ equation::Term<T, G> termFromPythonic(const PyObject* term_pydict, const PyObjec
             Py_DecRef(term_pows); Py_DecRef(separate_pow);
             Py_DecRef(term_pydict); Py_DecRef(pyvars);
             Py_DecRef(torch_sequential); Py_DecRef(torch_modulelist); Py_DecRef(numpy_ufunc);
-            throw std::invalid_argument("Empty power argument, needs fixing.")
+            std::cout << "ERROR in getting power objects (funcs or constants from a term), returning empty factor object."
+            return std::make_pair(0, equation::Term<T, G>());
         }
 
         if (PyLong_Check(separate_pow))
@@ -228,19 +242,26 @@ equation::Term<T, G> termFromPythonic(const PyObject* term_pydict, const PyObjec
         }
     }
 
-    std::vector<equation::Factor<T, G>> factors = formFactors(vars, term_deriv_axes, powers, funcs_on_funcs);
+    std::pair<int, std::vector<equation::Factor<T, G>>> factors = formFactors(vars.second, term_deriv_axes.second, 
+                                                                              powers.second, funcs_on_funcs.second);
+    if (factors.first)
+        return std::make_pair(1, equation::Term<T, G>(factors.second, coeff));
+    else
+        return std::make_pair(0, equation::Term<T, G>());
 
-    return equation::Term<T, G>(factors, coeff);
 }
 
 
 template <typename T, typename G>
-std::pair<int, std::vector<equation::Equation<T, G>>> equationsFromPythonic(const PyObject* system_pylist)
+std::pair<int, std::vector<equation::Equation<T, G>>> prepareEquations(const PyObject* system_pylist,
+                                                                       const PyObject* numpy, 
+                                                                       const PyObject* torch)
 {
     if (!PyList_Check(system_pylist))
     {
         Py_DecRef(system_pylist);
-        throw std::invalid_argument("Equations must be passed as Python list objects.");
+        std::cout << "Error occured during term parsing stage, got no python equation object.\n";
+        return std::make_pair(0, std::vector<equation::Equation<T, G>>());
     }
 
     Py_ssize_t psize = PyList_Size(system_pylist);
@@ -259,29 +280,40 @@ std::pair<int, std::vector<equation::Equation<T, G>>> equationsFromPythonic(cons
         {
             Py_DecRef(equation_dict);
             Py_DecRef(system_pylist);
-            throw std::invalid_argument("Equations must be passed as Python list objects.");
+            std::cout << "Error occured during term parsing stage, expected dict, got other (or no) object.\n";
+            return std::make_pair(0, std::vector<equation::Equation<T, G>>());
         }
 
         // Looping over terms of the equation
         PyObject *tkey, *tdict;
         Py_ssize_t pos = 0;
-        std::vector<equation::Term<T,G>> terms;
+
+        int success;
+        std::vector<equation::Term<T,G>> terms; equation::Term<T, G> generated_term;
         terms.reserve(PyLong_AsLong( PyDict_Size(equation_dict) ));
 
         while (PyDict_Next(equation_dict, &pos, &tkey, &tdict)) 
         {
             if (!PyDict_Check(tdict))
             {
-                Py_DecRef(tdict); Py_DecRef(pos); Py_DecRef(tkey);
+                Py_DecRef(tdict); Py_DecRef(tkey);
                 Py_DecRef(equation_dict); Py_DecRef(system_pylist);
-                throw std::runtime_error("Input term is not stored in a Pydict format.");
+                return std::make_pair(0, std::vector<equation::Equation<T, G>>());
             }
 
-            terms.push_back(parseTermDictElem(tdict));
+            std::tie(success, generated_term) = termFromPythonic(tdict, numpy, torch);
+            if (!success)
+            {
+                Py_DecRef(tdict); Py_DecRef(tkey);
+                Py_DecRef(equation_dict); Py_DecRef(system_pylist);
+                std::cout << "Error occured during term parsing stage, returning empty equation.\n";
+                return std::make_pair(0, std::vector<equation::Equation<T, G>>());
+            }
+            terms.push_back(generated_term); // TODO: check, if the correct method is called!
         }
         equations.push_back(equation::Equation(terms));
     }
-    return equations;
+    return std::make_pair(1, equations);
 }
 
 
@@ -393,11 +425,11 @@ static PyObject* solve(PyObject *self, PyObject *args) // PyListObject* equation
     numpy = pyloaders::numpyInit();
     torch = pyloaders::torchInit();
 
-    int grid_parse_status, eq_parse_status, cond_parse_status;
+    int parse_status;
 
     array::Array<G> grid;
-    std::tie(grid_parse_status, grid) = prepareGrid<G>(pygrid, numpy, torch);
-    if (!grid_parse_status)
+    std::tie(parse_status, grid) = prepareGrid<G>(pygrid, numpy, torch);
+    if (!parse_status)
     {
         Py_DecRef(numpy); Py_DecRef(torch);
         Py_DecRef(sys); Py_DecRef(sys_path); Py_DecRef(folder_path);
@@ -407,8 +439,8 @@ static PyObject* solve(PyObject *self, PyObject *args) // PyListObject* equation
     }
 
     std::vector<equation::Equation<T, G>> equations;
-    std::tie(grid_parse_status, grid) = prepareGrid<G>(pygrid, numpy, torch);
-    if (!grid_parse_status)
+    std::tie(parse_status, equations) = prepareEquations<T, G>(pygrid, numpy, torch);
+    if (!parse_status)
     {
         Py_DecRef(numpy); Py_DecRef(torch);
         Py_DecRef(sys); Py_DecRef(sys_path); Py_DecRef(folder_path);
@@ -418,8 +450,17 @@ static PyObject* solve(PyObject *self, PyObject *args) // PyListObject* equation
     }
 
     std::vector<operators::BoundaryCond<G, T>> conditions;
+    std::tie(parse_status, conditions) = prepareConditions<T, G>(pycond, numpy, torch);
+    if (!parse_status)
+    {
+        Py_DecRef(numpy); Py_DecRef(torch);
+        Py_DecRef(sys); Py_DecRef(sys_path); Py_DecRef(folder_path);
+        Py_DecRef(pyequation); Py_DecRef(pygrid); Py_DecRef(pyconditions);
+        std::cout << "Warning! Solver did not manage to parse conditions. Returning null solution object.\n";
+        return NULL;
+    }
 
-
+    
     // gridsize = static_cast<unsigned int>(PyLong_AsLong(PyObject_CallMethodNoArgs(pygrid, (const char*) "size")));
 
 
