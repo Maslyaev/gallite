@@ -400,6 +400,24 @@ std::pair<int, std::vector<operators::BoundaryCond<G, T>>> prepareCond(const PyO
     }
 }
 
+int parse_parameter(PyObject* parameter_dict, const char* parameter_name, const long base_value)
+{
+    PyObject* temp = PyDict_GetItemString(parameter_dict, parameter_name);
+    if (!temp)
+        return base_value;
+    else
+        return PyLong_AsLong(temp);
+}
+
+float parse_parameter(PyObject* parameter_dict, const char* parameter_name, const double base_value)
+{
+    PyObject* temp = PyDict_GetItemString(parameter_dict, parameter_name);
+    if (!temp)
+        return base_value; // BASE VAL
+    else
+        return PyFloat_AsDouble(temp);
+}
+
 static PyObject* solve(PyObject *self, PyObject *args) // PyListObject* equation, PyObject* grid, PyObject* conditions
 {
     Py_Initialize();
@@ -411,13 +429,13 @@ static PyObject* solve(PyObject *self, PyObject *args) // PyListObject* equation
 
     using G = long double;
     using T = std::complex<G>;
-    PyObject *pyequation, *pygrid, *pyconditions;
+    PyObject *pyequation, *pygrid, *pyconditions, *parameter_dict;
     char gridf;
 
-    if (!PyArg_ParseTuple(args, "OOO", &pyequation, &pygrid, &pyconditions))
+    if (!PyArg_ParseTuple(args, "OOO", &pyequation, &pygrid, &pyconditions, &parameter_dict))
     {
         Py_DecRef(sys); Py_DecRef(sys_path); Py_DecRef(folder_path);
-        Py_DecRef(pyequation); Py_DecRef(pygrid); Py_DecRef(pyconditions);
+        Py_DecRef(pyequation); Py_DecRef(pygrid); Py_DecRef(pyconditions); Py_DecRef(parameter_dict);
         return NULL;
     }
 
@@ -450,7 +468,7 @@ static PyObject* solve(PyObject *self, PyObject *args) // PyListObject* equation
     }
 
     std::vector<operators::BoundaryCond<G, T>> conditions;
-    std::tie(parse_status, conditions) = prepareConditions<T, G>(pycond, numpy, torch);
+    std::tie(parse_status, conditions) = prepareCond<T, G>(pyconditions, numpy, torch);
     if (!parse_status)
     {
         Py_DecRef(numpy); Py_DecRef(torch);
@@ -460,10 +478,28 @@ static PyObject* solve(PyObject *self, PyObject *args) // PyListObject* equation
         return NULL;
     }
 
+    // Solver parameter specification. TODO: consider separating into a new function
+    int legendre_poly_ord = parse_parameter(parameter_dict, (const char*) "legendre_poly_ord", long(3));
+    int n_freq = parse_parameter(parameter_dict, (const char*) "n_frequencies", long(0));
+    int include_heaviside = parse_parameter(parameter_dict, (const char*) "heaviside_components", long(0));
+    int epochs_max = parse_parameter(parameter_dict, (const char*) "epochs_max", long(1E5));
+
+
+    gallite::prod::Domain1D<G> domain(grid, legendre_poly_ord);
+
+    std::vector<int> variables, orders; // Add logic of parsing equations to detect highest derivative orders in equation objects
+
+    integrate::Integrate<T, G> integrator(equations, domain, variables, orders, conditions, n_freq, include_heaviside);
+    integrator.solve(epochs_max); // Maybe, use N-R solve method to set custom termination precision
     
-    // gridsize = static_cast<unsigned int>(PyLong_AsLong(PyObject_CallMethodNoArgs(pygrid, (const char*) "size")));
+    std::map<int, array::Array<T>> solution_arrays = integrator.get_solutions(domain.grid);
 
-
+    Py_ssize_t solutions_components = solution_arrays.size(); 
+    PyObject* solution = PyList_New(solutions_components);
+    for (Py_ssize_t idx = 0; idx < solutions_components; idx++)
+        PyList_SetItem(solution, idx, solution_arrays.at(int(idx)).to_numpy(numpy));
+    
+    return solution;
 }
 
 } // namespace gallite

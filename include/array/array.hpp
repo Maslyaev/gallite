@@ -55,6 +55,8 @@ class Array{
 
     std::vector<T> to_vector();
 
+    PyObject* to_numpy(PyObject* numpy);
+
     Array<std::complex<T>> to_complex();
 
     void swap(int first, int second, int axis = 0);    

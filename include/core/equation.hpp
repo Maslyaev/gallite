@@ -235,6 +235,10 @@ class Equation
 
     void setSeries(std::map<int, fourier::CorrectedFourierSeries<T, G>> *solution_series, int n_freq, const prod::Domain1D<G>& domain);
 
+    std::vector<int> orders();
+
+    std::vector<int> variables();
+
     int getParamCount();
 
     std::vector<std::vector<std::pair<int, int>>> getParametersKeys() const; // int param_num

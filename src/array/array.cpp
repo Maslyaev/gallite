@@ -100,18 +100,17 @@ int Array<T>::get_flat_idx(index2d idx) const
     if (std::get<0>(idx) >= this->shape[0])
     {
         std::cout << std::get<0>(idx) << " of " << this->shape[0] << '\n';
-        throw std::runtime_error("Accessing element out of allocated range.");    
+        throw std::runtime_error("Accessing element out of allocated range.");
     }
-    
     
     if (std::get<1>(idx) >= this->shape[1])
     {
-        std::cout << std::get<1>(idx) << " of " << this->shape[1] << '\n';        
+        std::cout << std::get<1>(idx) << " of " << this->shape[1] << '\n';
         throw std::runtime_error("Accessing element out of allocated range.");  
     }
       
     int flat_idx = std::get<1>(idx) + std::get<0>(idx) * this->shape[0];
-    // std::cout << "flat idx " << flat_idx << '\n';    
+    // std::cout << "flat idx " << flat_idx << '\n';
     return flat_idx;
 }
 
@@ -136,6 +135,24 @@ template <typename T>
 std::vector<T> Array<T>::to_vector()
 {
     return vals;
+}
+
+template <typename T>
+PyObject* Array<T>::to_numpy(PyObject* numpy)
+{
+    PyObject *transformed, *nparray_constructor, *arr_elem;
+    
+    nparray_constructor = PyDict_GetItemString(numpy, (const char *) "empty");
+    transformed = PyObject_CallFunction(nparray_constructor, (const char *) "i", this->size());
+
+    int psize = this->size();
+    for (int idx = 0; idx < psize; idx++)
+    {
+        arr_elem = PyFloat_FromDouble(this->at(idx));
+        PyObject_SetItem(transformed, PyLong_FromLong(idx), arr_elem);
+    }
+
+    return transformed;
 }
 
 

@@ -86,6 +86,8 @@ class Integrate
     PARAMARR(T)& getParams();
 
     std::map<int, fourier::CorrectedFourierSeries<T, G>>& getSeries();
+
+    std::map<int, array::Array<T>> get_solutions(const array::Array<G>& grid);
 };
 
 } // namespace gallite

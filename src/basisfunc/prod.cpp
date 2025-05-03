@@ -90,7 +90,7 @@ int combnum(int n, int k)
     double combs = 1.0 * factorial_straight(n) /
                    (factorial_straight(k) * factorial_straight(n-k));
     int res = static_cast <int> (std::round(combs));
-    return  res;
+    return res;
 }
 
 
