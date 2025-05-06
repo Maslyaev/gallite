@@ -13,6 +13,18 @@
 
 #include "pythontools/pyloaders.hpp"
 
+#ifndef complexf
+#define complexf std::complex<float>
+#endif
+
+#ifndef complexd
+#define complexd std::complex<double>
+#endif
+
+#ifndef complexdd
+#define complexdd std::complex<long double>
+#endif
+
 namespace gallite{
 
 #ifdef __cplusplus
@@ -41,11 +53,11 @@ static int import_pyGallite(void)
 }
 #endif
 
-template <typename T, typename G>
-static PyTypeObject solutionType = {
-    PyVarObject_HEAD_INIT(&PyType_Type, 0), // IS COMA NEEDED HERE?
-    sizeof()
-};
+// template <typename T, typename G>
+// static PyTypeObject solutionType = {
+//     PyVarObject_HEAD_INIT(&PyType_Type, 0), // IS COMA NEEDED HERE?
+//     sizeof()
+// };
 
 
 void parseTermDictElem(PyObject* pylist, std::pair<int, std::vector<std::vector<int>>>& term_info) // maybe, switch to unsigned int?
@@ -97,16 +109,20 @@ std::pair<int, std::vector<equation::Factor<T, G>>> formFactors(std::vector<std:
 {
     int vsize = vars.size();
     if (vsize != term_deriv_axes.size() || vsize != powers.size() || vsize != funcs_on_funcs.size())
-        throw std::runtime_error("Term defined with inconsistent number of Factor-obj constructor arguments.");
+    {
+        std::cout << "Error! Term defined with inconsistent number of Factor-obj constructor arguments.\n";
+        return std::make_pair(0, std::vector<equation::Factor<T, G>>());
+    }
 
     std::vector<equation::Factor<T, G>> res;
-    equation::Factor<T, G> created_factor();
+    res.reserve(vsize);
+    // equation::Factor<T, G> created_factor();
     for (int idx = 0; idx < vsize; idx++)
     {
-        created_factor = equation::Factor<T, G>(vars[idx], term_deriv_axes[idx], powers[idx], funcs_on_funcs[idx]);
+        equation::Factor<T, G> created_factor(vars[idx], term_deriv_axes[idx], powers[idx], funcs_on_funcs[idx]);
         res.push_back(created_factor);
     }
-    return res;
+    return std::make_pair(1, res);
 }
 
 
@@ -129,16 +145,16 @@ std::pair<int, int> getANNCounts(PyObject* ann)
 
 
 template <typename T, typename G>
-std::pair<int, equation::Term<T, G>> termFromPythonic(const PyObject* term_pydict, 
-                                                      const PyObject* numpy,
-                                                      const PyObject* torch)
+std::pair<int, equation::Term<T, G>> termFromPythonic(PyObject* term_pydict, 
+                                                      PyObject* numpy,
+                                                      PyObject* torch)
 {
     using gallite::onfunc::identityMap;
 
     std::pair<int, std::vector<std::vector<int>>> vars;
     std::pair<int, std::vector<std::vector<int>>> term_deriv_axes;
     std::pair<int, std::vector<int>> powers;
-    std::pair<int, std::vector<onfunc::GenericFuncOnFunc<T, G>>> funcs_on_funcs;
+    std::vector<onfunc::GenericFuncOnFunc<T, G>> funcs_on_funcs;
 
     std::pair<T, std::function<T(G)>> coeff;
 
@@ -207,7 +223,7 @@ std::pair<int, equation::Term<T, G>> termFromPythonic(const PyObject* term_pydic
 
     for (Py_ssize_t pidx = 0; pidx < powsize; pidx++)
     {
-        separate_pow = PyList_GetItemRef(term_pows, pidx);
+        separate_pow = PyList_GetItem(term_pows, pidx);
         if (!separate_pow)
         {
             Py_DecRef(term_pows); Py_DecRef(separate_pow);
@@ -220,12 +236,13 @@ std::pair<int, equation::Term<T, G>> termFromPythonic(const PyObject* term_pydic
         if (PyLong_Check(separate_pow))
         {
             powers.push_back(static_cast <int> (PyLong_AsLong(separate_pow)));
-            funcs_on_funcs.push_back(identityMap<T, G>(vars[pidx],
-                                                       term_deriv_axes[pidx]));
+            funcs_on_funcs.push_back(identityMap<T, G>(vars.second[pidx],
+                                                       term_deriv_axes.second[pidx]));
         }
         else if (PyObject_IsInstance(separate_pow, numpy_ufunc))
         {
-            onfunc::NumpyUfuncOnFunc<T, G> np_onfunc(vars[pidx], term_deriv_axes[pidx], separate_pow, numpy, false);
+            onfunc::NumpyUfuncOnFunc<T, G> np_onfunc(vars.second[pidx], term_deriv_axes.second[pidx], 
+                                                     separate_pow, numpy, false);
             powers.push_back(1);
             funcs_on_funcs.push_back(np_onfunc);
         }
@@ -235,7 +252,8 @@ std::pair<int, equation::Term<T, G>> termFromPythonic(const PyObject* term_pydic
             // Figure out detection of inputs and outputs
             std::pair<int, int> inp_outp = getANNCounts(separate_pow);
             pyonfuncs::TorchNNFunc<T> nn_container(separate_pow, torch, inp_outp.first, inp_outp.second);
-            onfunc::TorchFuncOnFunc<T, G> torch_onfunc(vars[pidx], term_deriv_axes[pidx], nn_container, numpy, false);
+            onfunc::TorchFuncOnFunc<T, G> torch_onfunc(vars.second[pidx], term_deriv_axes.second[pidx],
+                                                       nn_container, numpy, false);
 
             powers.push_back(1);
             funcs_on_funcs.push_back(torch_onfunc);
@@ -243,7 +261,7 @@ std::pair<int, equation::Term<T, G>> termFromPythonic(const PyObject* term_pydic
     }
 
     std::pair<int, std::vector<equation::Factor<T, G>>> factors = formFactors(vars.second, term_deriv_axes.second, 
-                                                                              powers.second, funcs_on_funcs.second);
+                                                                              powers.second, funcs_on_funcs);
     if (factors.first)
         return std::make_pair(1, equation::Term<T, G>(factors.second, coeff));
     else
@@ -251,17 +269,22 @@ std::pair<int, equation::Term<T, G>> termFromPythonic(const PyObject* term_pydic
 
 }
 
+template <typename T, typename G>
+const std::pair<int, std::vector<equation::Equation<T, G>>> errorEquationsCreation()
+{
+    return std::make_pair(0, std::vector<equation::Equation<T, G>>());
+}
 
 template <typename T, typename G>
-std::pair<int, std::vector<equation::Equation<T, G>>> prepareEquations(const PyObject* system_pylist,
-                                                                       const PyObject* numpy, 
-                                                                       const PyObject* torch)
+std::pair<int, std::vector<equation::Equation<T, G>>> prepareEquations(PyObject* system_pylist,
+                                                                       PyObject* numpy,
+                                                                       PyObject* torch)
 {
     if (!PyList_Check(system_pylist))
     {
         Py_DecRef(system_pylist);
         std::cout << "Error occured during term parsing stage, got no python equation object.\n";
-        return std::make_pair(0, std::vector<equation::Equation<T, G>>());
+        return errorEquationsCreation<T, G>();
     }
 
     Py_ssize_t psize = PyList_Size(system_pylist);
@@ -275,13 +298,13 @@ std::pair<int, std::vector<equation::Equation<T, G>>> prepareEquations(const PyO
     PyObject* equation_dict;
     for (Py_ssize_t idx = 0; idx < psize; idx++)
     {
-        equation_dict = PyList_GetItemRef(system_pylist, idx);
+        equation_dict = PyList_GetItem(system_pylist, idx);
         if (!equation_dict || PyDict_Check(equation_dict))
         {
             Py_DecRef(equation_dict);
             Py_DecRef(system_pylist);
             std::cout << "Error occured during term parsing stage, expected dict, got other (or no) object.\n";
-            return std::make_pair(0, std::vector<equation::Equation<T, G>>());
+            return errorEquationsCreation<T, G>();
         }
 
         // Looping over terms of the equation
@@ -298,7 +321,7 @@ std::pair<int, std::vector<equation::Equation<T, G>>> prepareEquations(const PyO
             {
                 Py_DecRef(tdict); Py_DecRef(tkey);
                 Py_DecRef(equation_dict); Py_DecRef(system_pylist);
-                return std::make_pair(0, std::vector<equation::Equation<T, G>>());
+                return errorEquationsCreation<T, G>();
             }
 
             std::tie(success, generated_term) = termFromPythonic(tdict, numpy, torch);
@@ -307,7 +330,7 @@ std::pair<int, std::vector<equation::Equation<T, G>>> prepareEquations(const PyO
                 Py_DecRef(tdict); Py_DecRef(tkey);
                 Py_DecRef(equation_dict); Py_DecRef(system_pylist);
                 std::cout << "Error occured during term parsing stage, returning empty equation.\n";
-                return std::make_pair(0, std::vector<equation::Equation<T, G>>());
+                return errorEquationsCreation<T, G>();
             }
             terms.push_back(generated_term); // TODO: check, if the correct method is called!
         }
@@ -316,6 +339,11 @@ std::pair<int, std::vector<equation::Equation<T, G>>> prepareEquations(const PyO
     return std::make_pair(1, equations);
 }
 
+template <typename T>
+const std::pair<int, array::Array<T>> errorGridCreation()
+{
+    return std::make_pair(0, array::Array<T>());
+}
 
 template <typename T>
 std::pair<int, array::Array<T>> prepareGrid(PyObject* pygrid, PyObject* numpy, PyObject* torch)
@@ -342,22 +370,57 @@ std::pair<int, array::Array<T>> prepareGrid(PyObject* pygrid, PyObject* numpy, P
     }
     else
     {
-        // Py_DECREF(tensor_class); Py_DECREF(ndarray_class);
-        // Py_DECREF(torch); Py_DECREF(numpy);
-        // Py_DECREF(pyequation); Py_DECREF(pygrid); Py_DECREF(pyconditions);
         Py_DecRef(grid_format_lib);
         Py_DecRef(ndarray_class); Py_DecRef(tensor_class);
-        return std::make_pair(0, array::Array<G>())
+        return errorGridCreation<T>();
     }
     
-    array::Array<G> grid = pyloaders::arrayFromPyobj<G>(pygrid, gridf, grid_format_lib);
+    array::Array<G> grid = pyloaders::arrayFromPyobj<T>(pygrid, gridf, grid_format_lib);
     return std::make_pair(1, grid);
 }
 
 template <typename T, typename G>
-static constexpr std::pair<int, std::vector<operators::BoundaryCond<G, T>>> errorCondCreation()
+const std::pair<int, std::vector<operators::BoundaryCond<G, T>>> errorCondCreation()
 {
     return std::make_pair(0, std::vector<operators::BoundaryCond<G, T>>());
+}
+
+template <typename T, typename G>
+std::pair<int, std::tuple<int, int, operators::CondType>> parseBCondComponent(PyObject *component)
+{
+    if (PyDict_Check(component) || PyDict_Size(component) == Py_ssize_t(1))
+    {
+        std::cout << "Error! Incorrectly passed boundary condition. Expected dict with a single element.\n";
+        std::cout << "This is a temporary error, more formats to be implemented!";
+        return std::make_pair(0, std::make_tuple(0, 0, operators::CondType::Dirichlet));
+    }
+
+    std::tuple<int, int, operators::CondType> conditions_info;
+    int var, deriv_axis;
+    Py_ssize_t opos = 0; 
+    PyObject *okey, *ovalue;
+
+    while (PyDict_Next(component, &opos, &okey, &ovalue)) 
+    {
+        Py_ssize_t ipos = 0; 
+        PyObject *ikey, *ivalue;
+        while (PyDict_Next(ovalue, &ipos, &ikey, &ivalue))
+        {
+            if (!strcmp(key, (const char*) "coeff"))
+            {
+                continue;
+            }
+            else if (!strcmp(key, (const char*) "pow"))
+            {
+                if (PyLong_AsLong(ivalue) != 1)
+                    std::cout << "Warning: power of initial cond operator should be set to 1.\n";
+            }
+            else if (!strcmp(key, (const char*) "var"))
+
+        }
+    }
+
+    return conditions_info;
 }
 
 /*
@@ -366,14 +429,17 @@ static constexpr std::pair<int, std::vector<operators::BoundaryCond<G, T>>> erro
 *         'dy/dt':
 *             { 'coeff': 1,
 *               'dy/dt': [0],
-*               'pow': 1
-*             }
+*               'pow': 1,
+*               'var': 0
+*             }, ...
 *         }
 *
 * boundaries = {'bnd_loc': {'t': 0}, 'bnd_op': bop2, 'bnd_val': 2.17628)
-*/ 
+*/
 template <typename T, typename G>
-std::pair<int, std::vector<operators::BoundaryCond<G, T>>> prepareCond(const PyObject* cond_pylist, const PyObject* numpy, const PyObject* torch)
+std::pair<int, std::vector<operators::BoundaryCond<G, T>>> prepareCond(PyObject* cond_pylist, 
+                                                                       PyObject* numpy,
+                                                                       PyObject* torch)
 {
     if (!PyList_Check(cond_pylist))
     {
@@ -389,15 +455,17 @@ std::pair<int, std::vector<operators::BoundaryCond<G, T>>> prepareCond(const PyO
     PyObject* condition;
     for (Py_ssize_t idx = 0; idx < psize; idx++)
     {
-        condition = PyList_GetItemRef(cond_pylist, idx);
-        if (!condition)
+        condition = PyList_GetItem(cond_pylist, idx);
+        if (!condition || )
         {
             Py_DecRef(condition);
             return errorCondCreation<T, G>();
         }
-        operators::BoundaryCond<G, T>()
-        conditions.push_back()
+        operators::BoundaryCond<G, T>();
+        conditions.push_back();
     }
+    Py_DecRef(condition);
+    return std::make_pair(1, conditions);
 }
 
 int parse_parameter(PyObject* parameter_dict, const char* parameter_name, const long base_value)
@@ -502,4 +570,183 @@ static PyObject* solve(PyObject *self, PyObject *args) // PyListObject* equation
     return solution;
 }
 
+// Explicit instantations
+
+// Conditions parser
+
+template std::pair<int, std::vector<equation::Factor<complexf, float>>> 
+    formFactors<complexf, float>(std::vector<std::vector<int>> vars,
+                                 std::vector<std::vector<int>> term_deriv_axes,
+                                 std::vector<int> powers,
+                                 std::vector<onfunc::GenericFuncOnFunc<complexf, float>> funcs_on_funcs);
+
+template std::pair<int, std::vector<equation::Factor<complexf, complexf>>> 
+    formFactors<complexf, complexf>(std::vector<std::vector<int>> vars,
+                                    std::vector<std::vector<int>> term_deriv_axes,
+                                    std::vector<int> powers,
+                                    std::vector<onfunc::GenericFuncOnFunc<complexf, complexf>> funcs_on_funcs);
+
+template std::pair<int, std::vector<equation::Factor<complexd, double>>> 
+    formFactors<complexd, double>(std::vector<std::vector<int>> vars,
+                                  std::vector<std::vector<int>> term_deriv_axes,
+                                  std::vector<int> powers,
+                                  std::vector<onfunc::GenericFuncOnFunc<complexd, double>> funcs_on_funcs);
+
+template std::pair<int, std::vector<equation::Factor<complexd, complexd>>> 
+    formFactors<complexd, complexd>(std::vector<std::vector<int>> vars,
+                                    std::vector<std::vector<int>> term_deriv_axes,
+                                    std::vector<int> powers,
+                                    std::vector<onfunc::GenericFuncOnFunc<complexd, complexd>> funcs_on_funcs);
+
+template std::pair<int, std::vector<equation::Factor<complexdd, long double>>> 
+    formFactors<complexdd, long double>(std::vector<std::vector<int>> vars, 
+                                        std::vector<std::vector<int>> term_deriv_axes,
+                                        std::vector<int> powers,
+                                        std::vector<onfunc::GenericFuncOnFunc<complexdd, long double>> funcs_on_funcs);
+
+template std::pair<int, std::vector<equation::Factor<complexdd, complexdd>>> 
+    formFactors<complexdd, complexdd>(std::vector<std::vector<int>> vars,
+                                      std::vector<std::vector<int>> term_deriv_axes,
+                                      std::vector<int> powers,
+                                      std::vector<onfunc::GenericFuncOnFunc<complexdd, complexdd>> funcs_on_funcs);
+
+// termFromPythonic
+
+template std::pair<int, equation::Term<complexf, float>> termFromPythonic<complexf, float>(PyObject* term_pydict,
+                                                                                           PyObject* numpy,
+                                                                                           PyObject* torch);
+
+template std::pair<int, equation::Term<complexf, complexf>> termFromPythonic<complexf, complexf>(PyObject* term_pydict,
+                                                                                                 PyObject* numpy,
+                                                                                                 PyObject* torch);
+
+template std::pair<int, equation::Term<complexd, double>> termFromPythonic<complexd, double>(PyObject* term_pydict,
+                                                                                             PyObject* numpy,
+                                                                                             PyObject* torch);
+
+template std::pair<int, equation::Term<complexd, complexd>> termFromPythonic<complexd, complexd>(PyObject* term_pydict,
+                                                                                                 PyObject* numpy,
+                                                                                                 PyObject* torch);
+
+template std::pair<int, equation::Term<complexdd, long double>> 
+    termFromPythonic<complexdd, long double>(PyObject* term_pydict,
+                                             PyObject* numpy,
+                                             PyObject* torch);
+
+template std::pair<int, equation::Term<complexdd, complexdd>> 
+    termFromPythonic<complexdd, complexdd>(PyObject* term_pydict,
+                                           PyObject* numpy,
+                                           PyObject* torch);
+
+// errorEquationsCreation
+
+template const std::pair<int, std::vector<equation::Equation<complexf, float>>> errorEquationsCreation();
+
+template const std::pair<int, std::vector<equation::Equation<complexf, complexf>>> errorEquationsCreation();
+
+template const std::pair<int, std::vector<equation::Equation<complexd, double>>> errorEquationsCreation();
+
+template const std::pair<int, std::vector<equation::Equation<complexd, complexf>>> errorEquationsCreation();
+
+template const std::pair<int, std::vector<equation::Equation<complexdd, long double>>> errorEquationsCreation();
+
+template const std::pair<int, std::vector<equation::Equation<complexdd, complexdd>>> errorEquationsCreation();
+
+// prepareEquations
+
+template std::pair<int, std::vector<equation::Equation<complexf, float>>>
+    prepareEquations(PyObject* system_pylist,
+                     PyObject* numpy,
+                     PyObject* torch);
+
+template std::pair<int, std::vector<equation::Equation<complexf, complexf>>>
+    prepareEquations(PyObject* system_pylist,
+                     PyObject* numpy,
+                     PyObject* torch);
+
+template std::pair<int, std::vector<equation::Equation<complexd, double>>>
+    prepareEquations(PyObject* system_pylist,
+                     PyObject* numpy,
+                     PyObject* torch);
+
+template std::pair<int, std::vector<equation::Equation<complexd, complexd>>>
+    prepareEquations(PyObject* system_pylist,
+                     PyObject* numpy,
+                     PyObject* torch);
+
+template std::pair<int, std::vector<equation::Equation<complexdd, long double>>>
+    prepareEquations(PyObject* system_pylist,
+                     PyObject* numpy,
+                     PyObject* torch);
+
+template std::pair<int, std::vector<equation::Equation<complexdd, complexdd>>>
+    prepareEquations(PyObject* system_pylist,
+                     PyObject* numpy,
+                     PyObject* torch);
+
+// errorGridCreation
+
+template std::pair<int, array::Array<float>> prepareGrid(PyObject* pygrid, 
+                                                         PyObject* numpy,
+                                                         PyObject* torch);
+
+template std::pair<int, array::Array<complexf>> prepareGrid(PyObject* pygrid, 
+                                                            PyObject* numpy,
+                                                            PyObject* torch);
+
+template std::pair<int, array::Array<double>> prepareGrid(PyObject* pygrid, 
+                                                          PyObject* numpy,
+                                                          PyObject* torch);
+
+template std::pair<int, array::Array<complexd>> prepareGrid(PyObject* pygrid, 
+                                                            PyObject* numpy,
+                                                            PyObject* torch);
+
+template std::pair<int, array::Array<long double>> prepareGrid(PyObject* pygrid, 
+                                                               PyObject* numpy,
+                                                               PyObject* torch);
+
+template std::pair<int, array::Array<complexdd>> prepareGrid(PyObject* pygrid, 
+                                                             PyObject* numpy,
+                                                             PyObject* torch);
+
+// errorCondCreation
+
+template const std::pair<int, std::vector<operators::BoundaryCond<complexf, float>>> errorCondCreation();
+
+template const std::pair<int, std::vector<operators::BoundaryCond<complexf, complexf>>> errorCondCreation();
+
+template const std::pair<int, std::vector<operators::BoundaryCond<complexd, double>>> errorCondCreation();
+
+template const std::pair<int, std::vector<operators::BoundaryCond<complexd, complexd>>> errorCondCreation();
+
+template const std::pair<int, std::vector<operators::BoundaryCond<complexdd, long double>>> errorCondCreation();
+
+template const std::pair<int, std::vector<operators::BoundaryCond<complexdd, complexdd>>> errorCondCreation();
+
+// prepareCond
+
+template std::pair<int, std::vector<operators::BoundaryCond<complexf, float>>> prepareCond(PyObject* cond_pylist,
+                                                                                           PyObject* numpy,
+                                                                                           PyObject* torch);
+
+template std::pair<int, std::vector<operators::BoundaryCond<complexf, complexf>>> prepareCond(PyObject* cond_pylist,
+                                                                                              PyObject* numpy,
+                                                                                              PyObject* torch);
+
+template std::pair<int, std::vector<operators::BoundaryCond<complexd, double>>> prepareCond(PyObject* cond_pylist,
+                                                                                            PyObject* numpy,
+                                                                                            PyObject* torch);
+
+template std::pair<int, std::vector<operators::BoundaryCond<complexd, complexd>>> prepareCond(PyObject* cond_pylist,
+                                                                                              PyObject* numpy,
+                                                                                              PyObject* torch);
+
+template std::pair<int, std::vector<operators::BoundaryCond<complexdd, long double>>> prepareCond(PyObject* cond_pylist,
+                                                                                                  PyObject* numpy,
+                                                                                                  PyObject* torch);
+
+template std::pair<int, std::vector<operators::BoundaryCond<complexdd, complexdd>>> prepareCond(PyObject* cond_pylist,
+                                                                                                PyObject* numpy,
+                                                                                                PyObject* torch);
 } // namespace gallite

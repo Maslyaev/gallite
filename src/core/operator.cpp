@@ -57,7 +57,7 @@ BoundaryCond<GridType, ValType>::BoundaryCond(int var, GridType loc, ValType val
 }
 
 template <typename GridType, typename ValType>
-BoundaryCond<GridType, ValType>::BoundaryCond(int var, std::vector<int> diff_axes, ValType value, CondType type)
+BoundaryCond<GridType, ValType>::BoundaryCond(int var, GridType loc, ValType value, std::vector<int> diff_axes)
 : var(var), loc(loc), value(value), diff_axes(diff_axes)
 {
     switch (diff_axes.size())

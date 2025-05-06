@@ -3,15 +3,63 @@
 #endif
 
 #include <Python.h>
+#include <type_traits>
+#include <iostream>
 
+#include <complex>
 #include <stdexcept>
-#include <algorithm>
+// #include <algorithm>
 
-#include "array/array.hpp"
-// #include "core/pythontools.hpp"
+#ifndef complexf
+#define complexf std::complex<float>
+#endif
+
+#ifndef complexd
+#define complexd std::complex<double>
+#endif
+
+#ifndef complexdd
+#define complexdd std::complex<long double>
+#endif
 
 namespace gallite::pythontools
 {
 
+template <typename T>
+PyObject* floatOrComplexToPythoic(const T arg)
+{
+    if constexpr (std::is_same_v<T, float> || std::is_same_v<T, double> || std::is_same_v<T, long double>)
+    {
+        return PyFloat_FromDouble(arg);
+    }
+    else if constexpr (std::is_same_v<T, complexf> || std::is_same_v<T, complexd> || std::is_same_v<T, complexdd>)
+    {
+        Py_complex complval;
+        complval.real = arg.real();
+        complval.imag = arg.imag();
+        return PyComplex_FromCComplex(complval);
+    }
+    else
+    {
+        std::cout << "Error! Can not parse array into pythonic form. Expected real or complex number.\n";
+    }
+    return nullptr;
+}
+
+// Explicit instantations
+
+// floatOrComplexToPythoic
+
+template PyObject* floatOrComplexToPythoic<float>(float arg);
+
+template PyObject* floatOrComplexToPythoic<complexf>(complexf arg);
+
+template PyObject* floatOrComplexToPythoic<double>(double arg);
+
+template PyObject* floatOrComplexToPythoic<complexd>(complexd arg);
+
+template PyObject* floatOrComplexToPythoic<long double>(long double arg);
+
+template PyObject* floatOrComplexToPythoic<complexdd>(complexdd arg);
 
 } // namespace gallite::pythontools

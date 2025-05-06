@@ -16,6 +16,11 @@
 namespace gallite::onfunc
 {
 
+template <typename T>
+static const std::function<T(T)> mapUfuncsCallable(const char *name);
+
+template <typename T>
+static const std::function<T(T)> mapUfuncsDerivs(const char * name);
 
 template <typename T, typename G> // Is abstract class necessary
 class GenericFuncOnFunc
@@ -35,14 +40,14 @@ class GenericFuncOnFunc
 
     GenericFuncOnFunc();
 
-    GenericFuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders,bool is_identity = false); //  = 0 virtual ~
+    GenericFuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, bool is_identity = false); //  = 0 virtual ~
     //  calltype func, std::vector<calltype> dfuncs, 
 
-    void checkIntegrity(int dfuncs_size); // virtual  = 0
+    void checkIntegrity(const int dfuncs_size); // virtual  = 0
     
-    T operator()(std::vector<T> arg) const; // = 0 = 0 virtual 
+    T operator()(const std::vector<T> arg) const; // = 0 = 0 virtual 
 
-    T get_deriv(std::vector<T> arg, int var_idx, int param_num) const; // = 0 virtual   = 0
+    T getDeriv(const std::vector<T> arg, const int var_idx, const int param_num) const; // = 0 virtual   = 0
 };
 
 template <typename T, typename G>
@@ -56,14 +61,16 @@ class NumpyUfuncOnFunc : public GenericFuncOnFunc<T, G>
     calltype func;
     std::map<std::pair<int, int>, calltype> dfuncs;
 
+    public:
+
     NumpyUfuncOnFunc();
 
     NumpyUfuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, PyObject* func, 
                      PyObject* numpy, bool is_identity = false);
 
-    T operator()(std::vector<T> arg) const;
+    T operator()(const std::vector<T> arg) const;
 
-    T get_deriv(std::vector<T> arg, int var_idx, int param_num) const;
+    T getDeriv(const std::vector<T> arg, const int var_idx, const int param_num) const;
 };
 
 template <typename T, typename G>
@@ -88,9 +95,9 @@ class TorchFuncOnFunc : public GenericFuncOnFunc<T, G>
     TorchFuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, calltype func, 
                     int nn_output_idx, bool is_identity = false); //   std::vector<calltype> dfuncs
 
-    T operator()(std::vector<T> arg) const;
+    T operator()(const std::vector<T> arg) const;
 
-    T get_deriv(std::vector<T> arg, int var_idx, int param_num) const;
+    T getDeriv(const std::vector<T> arg, const int var_idx, const int param_num) const;
 };
 
 template <typename T, typename G>
@@ -102,7 +109,7 @@ class BasicFuncOnFunc : public GenericFuncOnFunc<T, G>
     // const std::vector<int> deriv_orders;
 
     const calltype func;
-    const std::map<std::pair<int, int>, calltype> dfuncs;
+    std::map<std::pair<int, int>, calltype> dfuncs;
 
     public:
 

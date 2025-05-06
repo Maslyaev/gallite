@@ -17,10 +17,13 @@ class TorchNNFunc
     const unsigned int output_count;
 
     // Implement cache to store outputs?
-    const PyObject* torch_module;
-    const PyObject* torch_nn;
+    PyObject* torch_module;
+    PyObject* torch_nn;
 
     public:
+
+    TorchNNFunc();
+
     TorchNNFunc(PyObject* torch_nn, PyObject* torch_module, int input_count = 1, int output_count = 1);
 
     ~TorchNNFunc();

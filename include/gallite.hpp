@@ -41,38 +41,37 @@ static int import_pyGallite(void);
 }
 #endif
 
-// template <typename T, typename G, template >
-// class 
+// template <typename T, typename G>
+// class SolObject
+// {
+//     SolObject();
+// }
 
-template <typename T, typename G>
-class SolObject
-{
-    SolObject();
-}
-
-template <typename T, typename G>
-static PyTypeObject solutionType;
+// template <typename T, typename G>
+// static PyTypeObject solutionType;
 
 void parseTermDictElem(PyObject* pylist, std::pair<int, std::vector<std::vector<int>>>& term_info) // maybe, switch to unsigned int?
 
 template <typename T, typename G>
-std::vector<equation::Factor<T, G>> formFactors(std::vector<std::vector<int>> vars, // Switch elsewhere to int?
-                                                std::vector<std::vector<int>> term_deriv_axes,
-                                                std::vector<int> powers,
-                                                std::vector<onfunc::GenericFuncOnFunc<T, G>> funcs_on_funcs);
+std::pair<int, std::vector<equation::Factor<T, G>>> formFactors(std::vector<std::vector<int>> vars, // Switch elsewhere to int?
+                                                                std::vector<std::vector<int>> term_deriv_axes,
+                                                                std::vector<int> powers,
+                                                                std::vector<onfunc::GenericFuncOnFunc<T, G>> funcs_on_funcs);
 
 std::pair<int, int> getANNCounts(PyObject* ann);
 
 template <typename T, typename G>
-std::pair<int, equation::Term<T, G>> termFromPythonic termFromPythonic(const PyObject* term_pydict,
-                                                                       const PyObject* numpy,
-                                                                       const PyObject* torch);
+std::pair<int, equation::Term<T, G>> termFromPythonic(PyObject* term_pydict,
+                                                      PyObject* numpy,
+                                                      PyObject* torch);
 
 template <typename T, typename G>
-static constexpr std::pair<int, array::Array<T>> errorTermCreation();
+static constexpr std::pair<int, std::vector<equation::Equation<T, G>>> errorEquationsCreation();
 
 template <typename T, typename G>
-std::pair<int, std::vector<equation::Equation<T, G>>> equationsFromPythonic(const PyObject* system_pylist);
+std::pair<int, std::vector<equation::Equation<T, G>>> prepareEquations(PyObject* system_pylist,
+                                                                       PyObject* numpy,
+                                                                       PyObject* torch);
 
 template <typename T, typename G>
 static constexpr std::pair<int, array::Array<T>> errorGridCreation();
@@ -82,6 +81,11 @@ std::pair<int, array::Array<T>> prepareGrid(PyObject* pygrid, PyObject* numpy, P
 
 template <typename T, typename G>
 static constexpr std::pair<int, std::vector<operators::BoundaryCond<G, T>>> errorCondCreation();
+
+template <typename T, typename G>
+std::pair<int, std::vector<operators::BoundaryCond<G, T>>> prepareCond(PyObject* cond_pylist, 
+                                                                       PyObject* numpy,
+                                                                       PyObject* torch);
 
 static PyObject* solve(PyObject *self, PyObject *args); // PyListObject* equation, PyObject* grid, PyObject* conditions
 

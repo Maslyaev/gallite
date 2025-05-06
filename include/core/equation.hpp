@@ -72,12 +72,12 @@ struct Factor
     const std::vector<int> deriv_orders; // Diff for ODE only
     int pow;
     
-    const onfunc::BasicFuncOnFunc<T, G> func_on_factor;
+    const onfunc::GenericFuncOnFunc<T, G> func_on_factor;
 
     Factor();
 
     Factor(std::vector<int> vars, std::vector<int> deriv_orders, int pow, 
-           onfunc::BasicFuncOnFunc<T, G> func_on_factor);
+           onfunc::GenericFuncOnFunc<T, G> func_on_factor);
 
     void checkSize() const;
 

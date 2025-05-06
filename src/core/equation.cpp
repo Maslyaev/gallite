@@ -189,7 +189,7 @@ Factor<T, G>::Factor(){}
 
 template <typename T, typename G> 
 Factor<T, G>::Factor(std::vector<int> vars, std::vector<int> deriv_orders, int pow,// std::vector<int> pow, 
-                     onfunc::BasicFuncOnFunc<T, G> func_on_factor)
+                     onfunc::GenericFuncOnFunc<T, G> func_on_factor)
 : vars(vars), deriv_orders(deriv_orders), pow(pow), func_on_factor(func_on_factor)
 {
     checkSize();
@@ -266,7 +266,7 @@ T Factor<T, G>::operator()(G arg, std::map<int, fourier::CorrectedFourierSeries<
 
                 T pow_factor;
                 if (this->pow > 1)
-                    pow_factor = (this->pow - 1) * std::pow(func_on_factor(createFuncArgs(arg, series)), this->pow - 1);
+                    pow_factor = T(this->pow - 1) * std::pow(func_on_factor(createFuncArgs(arg, series)), this->pow - 1);
                 else
                     pow_factor = T(1.);
                     

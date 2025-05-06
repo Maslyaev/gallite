@@ -9,17 +9,23 @@
 namespace gallite::pyloaders
 {
 
-template <typename T>
-void arrayFromPyList(array::Array<T> res_arr, const PyObject* pylist, const PyObject* lib_dict);
+PyObject* PyZero = PyLong_FromLong(0);
+PyObject* PyOne = PyLong_FromLong(1);
 
 template <typename T>
-void arrayFromNumpy(array::Array<T> res_arr, const PyObject* nparray, const PyObject* lib_dict);
+void vectorFromPyList(std::make_pair<int, std::vector<T>>& res_vec, PyObject* pylist)
 
 template <typename T>
-void arrayFromTorch(array::Array<T> res_arr, const PyObject* torch_array, const PyObject* lib_dict);
+void arrayFromPyList(array::Array<T>& res_arr, PyObject* pylist, PyObject* lib_dict);
 
 template <typename T>
-array::Array<T> arrayFromPyobj(PyObject* pyobj, char mode, PyObject* lib);
+void arrayFromNumpy(array::Array<T>& res_arr, PyObject* nparray, PyObject* lib_dict);
+
+template <typename T>
+void arrayFromTorch(array::Array<T>& res_arr, PyObject* torch_array, PyObject* lib_dict);
+
+template <typename T>
+array::Array<T> arrayFromPyobj(PyObject* pyobj, const char mode, PyObject* lib);
 
 PyObject* torchInit();
 
@@ -28,6 +34,9 @@ PyObject* numpyInit();
 PyObject* create_tensor(PyObject* arg_list, PyObject* torch);
 
 template <typename T>
-std::vector<T> tensor_to_vector(PyObject* arg_tensor, int output_count = 0);
+std::vector<T> tensor_to_vector(PyObject* arg_tensor, const unsigned int output_count = 0);
+
+template <typename T, typename G>
+std::tuple<int, G, T, char> parseBC(PyObject* pyobj);
 
 } // namespace gallite::pythontools

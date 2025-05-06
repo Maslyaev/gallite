@@ -32,7 +32,7 @@ struct BoundaryCond{
     
     BoundaryCond(int var, GridType loc, ValType value, CondType type);
 
-    BoundaryCond(int var, std::vector<int> diff_axes, ValType value, CondType type);
+    BoundaryCond(int var, GridType loc, ValType value, std::vector<int> diff_axes);
 
     CondType type() const; 
 };

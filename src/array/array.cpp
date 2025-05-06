@@ -10,6 +10,7 @@
 #include <functional>
 #include <numeric>
 
+#include "pythontools/pythonmisc.hpp"
 #include "array/array.hpp"
 
 #define index2d std::tuple<int, int>
@@ -148,7 +149,19 @@ PyObject* Array<T>::to_numpy(PyObject* numpy)
     int psize = this->size();
     for (int idx = 0; idx < psize; idx++)
     {
-        arr_elem = PyFloat_FromDouble(this->at(idx));
+        // if constexpr (std::is_same_v(T, float) || std::is_same_v(T, double) || std::is_same_v(T, long double))
+        //     arr_elem = PyFloat_FromDouble(this->at(idx));
+        // else if constexpr (std::is_same_v(T, complexf) || std::is_same_v(T, complexd) || std::is_same_v(T, complexdd))
+        // {
+        //     Py_complex complval;
+        //     complval.real = this->at(idx).real();
+        //     complval.imag = this->at(idx).imag();
+        //     arr_elem = PyComplex_FromCComplex(complval);
+        // }
+        // else
+        //     throw std::runtime_error("Can not parse array into pythonic form. Expected real or complex number.")
+
+        arr_elem = pythontools::floatOrComplexToPythoic(this->at(idx));
         PyObject_SetItem(transformed, PyLong_FromLong(idx), arr_elem);
     }
 

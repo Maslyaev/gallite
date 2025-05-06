@@ -12,6 +12,9 @@ namespace gallite::pyonfuncs
 {
 
 template <typename T>
+TorchNNFunc<T>::TorchNNFunc() {}
+
+template <typename T>
 TorchNNFunc<T>::TorchNNFunc(PyObject* torch_nn, PyObject* torch_module, int input_count, int output_count)
 : torch_nn(torch_nn), torch_module(torch_module), input_count(input_count), output_count() {}
 
@@ -49,7 +52,7 @@ void TorchNNFunc<T>::call_single_sample(PyObject* target, PyObject* ann_inputs,
     
     if (arg_enable_grad)
     {
-        PyObject_SetAttr(ann_inputs, (const char *) "requires_grad", Py_False);
+        PyObject_SetAttrString(ann_inputs, (const char *) "requires_grad", Py_False);
     }
 
     target = PyObject_CallObject(this->torch_nn, ann_inputs);
@@ -101,22 +104,25 @@ void TorchNNFunc<T>::call_vector_sample(PyObject* target, PyObject* ann_inputs,
 
     if (arg_enable_grad)
     {
-        PyObject_SetAttr(ann_inputs, (const char *) "requires_grad", Py_False);
+        PyObject_SetAttrString(ann_inputs, (const char *) "requires_grad", Py_False);
     }
 
     target = PyObject_CallObject(this->torch_nn, ann_inputs);
 }
 
 template <typename T>
-T TorchNNFunc<T>::operator()(const std::vector<T> arg, unsigned int output_idx) const
+T TorchNNFunc<T>::operator()(const std::vector<T> arg, unsigned int output_idx) const // Make more lightweight!
 {
-    PyObject *nn_pred, *nn_inputs;
+    PyObject *nn_pred, *nn_inputs, *itemname;
     T output;
 
     this->call_single_sample(nn_pred, nn_inputs, arg);
     
     nn_pred = PyObject_CallMethod(nn_pred, (const char*) "getitem", 'i', output_idx);
-    nn_pred = PyObject_CallMethodNoArgs(nn_pred, (const char*) "item");
+    itemname = PyBytes_FromString((const char*) "item");
+    nn_pred = PyObject_CallMethodNoArgs(nn_pred, itemname);
+    Py_DecRef(itemname);
+
     output = T(PyFloat_AsDouble(nn_pred));
 
     Py_DecRef(nn_pred);
@@ -134,7 +140,7 @@ array::Array<T> TorchNNFunc<T>::operator()(const std::vector<array::Array<T>> ar
     this->call_vector_sample(nn_pred, nn_inputs, arg);
 
     nn_pred = PyObject_CallMethod(nn_pred, (const char*) "getitem", 'i', output_idx); // GETITEM
-    nn_outputs = pyloaders::tensor_to_vector(nn_pred, this->output_count);
+    nn_outputs = pyloaders::tensor_to_vector<T>(nn_pred, this->output_count);
 
     Py_DecRef(nn_pred);
     Py_DecRef(nn_inputs);
@@ -146,7 +152,7 @@ array::Array<T> TorchNNFunc<T>::operator()(const std::vector<array::Array<T>> ar
 
 template <typename T>
 T TorchNNFunc<T>::grad(const std::vector<T> arg, int input_der_idx,
-                       unsigned int output_idx = 0) const
+                       unsigned int output_idx) const
 {
 // Pythonic code:
 //   t_elem = torch.tensor([t_tensor[0],])
@@ -156,21 +162,29 @@ T TorchNNFunc<T>::grad(const std::vector<T> arg, int input_der_idx,
 
 //   torch.autograd.grad(outputs = pred_elem.sum(dim = 0), inputs = t_elem, create_graph=True)
 
-    PyObject *nn_pred, *nn_inputs, *grad_eval, *grad_vals;
+    PyObject *nn_pred, *nn_inputs, *grad_eval, *grad_vals, *itemname;
+    PyObject* sumfunc, *getitemname; 
     T output;
 
     this->call_single_sample(nn_pred, nn_inputs, arg, true);
-    nn_pred = PyObject_CallMethod(nn_pred, (const char*) "getitem", 'Oi', Py_Ellipsis, output_idx); // GETITEM    
-    nn_pred = PyObject_CallMethodOneArg(nn_pred, (const char *) "sum", PyZero);
+    nn_pred = PyObject_CallMethod(nn_pred, (const char*) "getitem", (const char*) "Oi", Py_Ellipsis, output_idx); // GETITEM
+    sumfunc = PyUnicode_FromString((const char *) "sum");
+    nn_pred = PyObject_CallMethodOneArg(nn_pred, sumfunc, pyloaders::PyZero);
+    Py_DecRef(sumfunc);
 
     grad_eval = PyDict_GetItemString(this->torch_module, (const char *) "autograd");
     grad_eval = PyDict_GetItemString(grad_eval, (const char *) "grad");
 
     grad_vals = PyObject_CallFunctionObjArgs(grad_eval, nn_pred, nn_inputs, Py_False, Py_True);
-    grad_vals = PyObject_CallMethodOneArg(grad_vals, (const char*) "getitem", PyZero);
-    grad_vals = PyObject_CallMethod(grad_vals, (const char*) "getitem", 'Oi', Py_Ellipsis, input_der_idx); // GETITEM
+    getitemname = PyDict_GetItemString(grad_eval, (const char *) "getitem");
+    grad_vals = PyObject_CallMethodOneArg(grad_vals, getitemname, pyloaders::PyZero);
+    Py_DecRef(getitemname);
 
-    output = PyObject_CallMethodNoArgs(grad_vals, (const char*) "item");
+    grad_vals = PyObject_CallMethod(grad_vals, (const char*) "getitem", (const char*) "Oi", Py_Ellipsis, input_der_idx); // GETITEM
+
+    itemname = PyUnicode_FromString((const char*) "item");
+    output = PyObject_CallMethodNoArgs(grad_vals, itemname);
+    Py_DecRef(itemname);
 
     Py_DecRef(nn_pred);
     Py_DecRef(nn_inputs);
@@ -187,24 +201,30 @@ T TorchNNFunc<T>::grad(const std::vector<T> arg, int input_der_idx,
 
 template <typename T>
 array::Array<T> TorchNNFunc<T>::grad(const std::vector<array::Array<T>> arg, int input_der_idx,
-                                     unsigned int output_idx = 0) const
+                                     unsigned int output_idx) const
 {
+    PyObject* sumfunc, *getitemname;
     PyObject *nn_pred, *nn_inputs, *grad_eval, *grad_vals;
     std::vector<T> grad_outputs;
 
     this->call_vector_sample(nn_pred, nn_inputs, arg, true);
     
-    nn_pred = PyObject_CallMethod(nn_pred, (const char*) "getitem", 'Oi', Py_Ellipsis, output_idx); // GETITEM    
-    nn_pred = PyObject_CallMethodOneArg(nn_pred, (const char *) "sum", PyZero);
+    nn_pred = PyObject_CallMethod(nn_pred, (const char*) "getitem", (const char*) "Oi", Py_Ellipsis, output_idx); // GETITEM    
+    sumfunc = PyUnicode_FromString((const char *) "sum");
+    nn_pred = PyObject_CallMethodOneArg(nn_pred, sumfunc, pyloaders::PyZero);
+    Py_DecRef(sumfunc);
 
     grad_eval = PyDict_GetItemString(this->torch_module, (const char *) "autograd");
     grad_eval = PyDict_GetItemString(grad_eval, (const char *) "grad");
 
     grad_vals = PyObject_CallFunctionObjArgs(grad_eval, nn_pred, nn_inputs, Py_False, Py_True);
-    grad_vals = PyObject_CallMethodOneArg(grad_vals, (const char*) "getitem", PyZero);
-    grad_vals = PyObject_CallMethod(grad_vals, (const char*) "getitem", 'Oi', Py_Ellipsis, input_der_idx); // GETITEM
+    getitemname = PyDict_GetItemString(grad_eval, (const char *) "getitem");
+    grad_vals = PyObject_CallMethodOneArg(grad_vals, getitemname, pyloaders::PyZero);
+    Py_DecRef(getitemname);
 
-    grad_outputs = pyloaders::tensor_to_vector(grad_vals, this->output_count);
+    grad_vals = PyObject_CallMethod(grad_vals, (const char*) "getitem", (const char*) "Oi", Py_Ellipsis, input_der_idx); // GETITEM
+
+    grad_outputs = pyloaders::tensor_to_vector<T>(grad_vals, this->output_count);
 
     Py_DecRef(nn_pred);
     Py_DecRef(nn_inputs);

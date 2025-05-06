@@ -4,6 +4,7 @@
 #include <map>
 #include <tuple>
 #include <iostream>
+#include <string>
 
 #include <Python.h>
 
@@ -26,27 +27,27 @@ namespace gallite::onfunc
 {
 
 template <typename T>
-static constexpr std::function<T(T)> map_ufuncs_callable(const char * name)
+const std::function<T(T)> mapUfuncsCallable(const char *name)
 {
     if (!strcmp(name, (const char*) "sin"))
-        return [](T arg) -> T { return std::sin(arg);};
+        return std::function<T(T)>([](T arg) -> T { return std::sin(arg);});
     else if (!strcmp(name, (const char*) "cos"))
-        return [](T arg) -> T { return std::cos(arg);};
+        return std::function<T(T)>([](T arg) -> T { return std::cos(arg);});
 
     throw std::runtime_error("Missing function name");
-    return [](T arg) -> T{ return static_cast <T> (0.);};
+    return std::function<T(T)>([](T arg) -> T{ return static_cast <T> (0.);});
 }
 
 template <typename T>
-static constexpr std::function<T(T)> map_ufuncs_derivs(const char * name)
+const std::function<T(T)> mapUfuncsDerivs(const char * name)
 {
     if (!strcmp(name, (const char*) "sin"))
-        return [](T arg) -> T { return std::cos(arg);};
+        return std::function<T(T)>([](T arg) -> T { return std::cos(arg);});
     else if (!strcmp(name, (const char*) "cos"))
-        return [](T arg) -> T { return - std::sin(arg);};
+        return std::function<T(T)>([](T arg) -> T { return - std::sin(arg);});
 
     throw std::runtime_error("Missing function name");
-    return [](T arg) -> T{ return static_cast <T> (0.);};
+    return std::function<T(T)>([](T arg) -> T{ return static_cast <T> (0.);});
 }
 
 // TODO: implement methods, similar to BasicFuncOnFunc, but for TorchFuncOnFunc
@@ -55,20 +56,14 @@ template <typename T, typename G>
 GenericFuncOnFunc<T, G>::GenericFuncOnFunc(){}
 
 template <typename T, typename G>
-GenericFuncOnFunc<T, G>::GenericFuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, bool is_identity) // , calltype func, std::vector<calltype> dfuncs
-: vars(vars), deriv_orders(deriv_orders), is_identity(is_identity) // func(func), 
+GenericFuncOnFunc<T, G>::GenericFuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, bool is_identity)
+: vars(vars), deriv_orders(deriv_orders), is_identity(is_identity)
 {
-    // for (unsigned int arg_idx = 0; arg_idx < vars.size(); arg_idx++)
-    // {
-    //     std::pair<int, int> key = std::make_pair(vars[arg_idx], deriv_orders[arg_idx]);
-    //     this->dfuncs.emplace(std::make_pair(key, dfuncs[arg_idx]));
-    // }
-
-    checkIntegrity(vars.size());
+    this->checkIntegrity(vars.size());
 }
 
 template <typename T, typename G>
-void GenericFuncOnFunc<T, G>::checkIntegrity(int dfuncs_size)
+void GenericFuncOnFunc<T, G>::checkIntegrity(const int dfuncs_size)
 {
     unsigned int vsize = vars.size();
     if (vsize != deriv_orders.size() || deriv_orders.size() != dfuncs_size)
@@ -93,13 +88,13 @@ void GenericFuncOnFunc<T, G>::checkIntegrity(int dfuncs_size)
 }
 
 template <typename T, typename G>
-T GenericFuncOnFunc<T, G>::operator()(std::vector<T> arg) const
+T GenericFuncOnFunc<T, G>::operator()(const std::vector<T> arg) const
 {
     return T(0.);
 }
 
 template <typename T, typename G>
-T GenericFuncOnFunc<T, G>::get_deriv(std::vector<T> arg, int var_idx, int param_num) const
+T GenericFuncOnFunc<T, G>::getDeriv(const std::vector<T> arg, const int var_idx, const int param_num) const
 {
     return T(0.);
 }
@@ -111,56 +106,57 @@ NumpyUfuncOnFunc<T, G>::NumpyUfuncOnFunc()
 template <typename T, typename G>
 NumpyUfuncOnFunc<T, G>::NumpyUfuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, PyObject* func, 
                                          PyObject* numpy, bool is_identity)
-: GenericFuncOnFunc(vars, deriv_orders, is_identity)
+: GenericFuncOnFunc<T, G>(vars, deriv_orders, is_identity)
 {
     PyObject* ufunc_type = PyDict_GetItemString(numpy, (const char *) "ufunc");
     if (!PyObject_IsInstance(func, ufunc_type))
     {
         Py_DecRef(ufunc_type); Py_DecRef(func); Py_DecRef(numpy); 
-        throw std::invalid_argument("Incorrect argument: expected numpy.ufunc object.")
+        throw std::invalid_argument("Incorrect argument: expected numpy.ufunc object.");
     }
 
-    PyObject *funcname = ;
-    char* funcname = PyBytes_AsString(PyUnicode_AsEncodedString(pResultRepr, "utf-8", "ERROR"))
-    this->func = map_ufuncs_callable(func)
-
+    PyObject *pfuncname = PyObject_GetAttrString(func, (const char*) "__name__");
+    char* funcname = strdup(PyBytes_AsString(PyUnicode_AsEncodedString(pfuncname, "utf-8", "ERROR")));
+    Py_DecRef(pfuncname);
+    this->func = mapUfuncsCallable<T>(funcname);
+    this->dfuncs.emplace(std::make_pair(std::make_pair(this->vars[0], this->deriv_orders[0]), mapUfuncsDerivs<T>(funcname)));
 }
 
 template <typename T, typename G>
-TorchFuncOnFunc<T, G>::TorchFuncOnFunc()
+TorchFuncOnFunc<T, G>::TorchFuncOnFunc() : nn_output_idx(0)
 {}
 
 template <typename T, typename G>
 TorchFuncOnFunc<T, G>::TorchFuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, pyonfuncs::TorchNNFunc<T> func,
-                                       int nn_output_idx, bool is_identity = false)
-: func(func), nn_output_idx(nn_output_idx), GenericFuncOnFunc(vars, deriv_orders, is_identity) // , deriv_orders(deriv_orders), is_identity(is_identity), vars(vars), 
+                                       int nn_output_idx, bool is_identity)
+: func(func), nn_output_idx(nn_output_idx), GenericFuncOnFunc<T, G>(vars, deriv_orders, is_identity) // , deriv_orders(deriv_orders), is_identity(is_identity), vars(vars), 
 {
-    for (unsigned int arg_idx = 0; arg_idx < vars.size(); arg_idx++)
+    for (unsigned int arg_idx = 0; arg_idx < this->vars.size(); arg_idx++)
     {
-        std::pair<int, int> key = std::make_pair(vars[arg_idx], deriv_orders[arg_idx]);
+        std::pair<int, int> key = std::make_pair(this->vars[arg_idx], this->deriv_orders[arg_idx]);
         this->dfuncs.emplace(std::make_pair(key, arg_idx));
     }
 
-    this->checkIntegrity();
+    this->checkIntegrity(this->dfuncs.size());
 }
 
 template <typename T, typename G>
-T TorchFuncOnFunc<T, G>::operator()(std::vector<T> arg) const
+T TorchFuncOnFunc<T, G>::operator()(const std::vector<T> arg) const
 {
-    if (arg.size() != vars.size())
+    if (arg.size() != this->vars.size())
         throw std::invalid_argument("Incorrect number of arguments, passed into call operator of BasicFuncOnFunc.");
 
     return func(arg);
 }
 
 template <typename T, typename G>
-T BasicFuncOnFunc<T, G>::getDeriv(std::vector<T> arg, int var, int deriv_key) const
+T TorchFuncOnFunc<T, G>::getDeriv(const std::vector<T> arg, const int var, const int deriv_key) const
 {
-    if (arg.size() != vars.size())
+    if (arg.size() != this->vars.size())
         throw std::invalid_argument("Incorrect number of arguments, passed into grad operator of BasicFuncOnFunc.");
 
     // return dfuncs.at(std::make_pair(var, deriv_key))(arg);
-    return func.grad(arg, dfuncs.at(std::make_pair(var, deriv_key)), this->nn_output_idx)
+    return func.grad(arg, dfuncs.at(std::make_pair(var, deriv_key)), this->nn_output_idx);
 }
 
 template <typename T, typename G>
@@ -172,28 +168,29 @@ BasicFuncOnFunc<T, G>::BasicFuncOnFunc(std::vector<int> vars, std::vector<int> d
                                        std::function<T(std::vector<T>)> func,
                                        std::vector<std::function<T(std::vector<T>)>> dfuncs,
                                        bool is_identity) 
-: func(func), GenericFuncOnFunc(vars, deriv_orders, is_identity)
+: func(func), GenericFuncOnFunc<T, G>(vars, deriv_orders, is_identity)
 {
-    for (unsigned int arg_idx = 0; arg_idx < vars.size(); arg_idx++)
+    for (unsigned int arg_idx = 0; arg_idx < this->vars.size(); arg_idx++)
     {
-        std::pair<int, int> key = std::make_pair(vars[arg_idx], deriv_orders[arg_idx]);
-        this->dfuncs.emplace(sdt::make_pair(key, dfuncs[arg_idx]));
+        // int cur_var(this->vars[arg_idx]), cur_ord(this->deriv_orders[arg_idx]);
+        std::pair<int, int> key = std::make_pair(this->vars[arg_idx], this->deriv_orders[arg_idx]);
+        this->dfuncs.emplace(std::make_pair(key, dfuncs[arg_idx]));
     }
 
-    this->checkIntegrity();
+    this->checkIntegrity(dfuncs.size());
 }
 
 template <typename T, typename G>
-T BasicFuncOnFunc<T, G>::operator()(std::vector<T> arg) const
+T BasicFuncOnFunc<T, G>::operator()(const std::vector<T> arg) const
 {
-    if (arg.size() != vars.size())
+    if (arg.size() != this->vars.size())
         throw std::invalid_argument("Incorrect number of arguments, passed into call operator of BasicFuncOnFunc.");
 
     return func(arg);
 }
 
 template <typename T, typename G>
-T BasicFuncOnFunc<T, G>::getDeriv(std::vector<T> arg, int var, int deriv_key) const
+T BasicFuncOnFunc<T, G>::getDeriv(const std::vector<T> arg, const  int var, const  int deriv_key) const
 {
     return dfuncs.at(std::make_pair(var, deriv_key))(arg);
 }
@@ -214,6 +211,34 @@ BasicFuncOnFunc<T, G> identityMap(std::vector<int> vars, std::vector<int> deriv_
 }
 
 // Explicit instantations
+
+// mapUfuncCallable
+
+template const std::function<float(float)> mapUfuncsCallable(const char *name);
+
+template const std::function<complexf(complexf)> mapUfuncsCallable(const char *name);
+
+template const std::function<double(double)> mapUfuncsCallable(const char *name);
+
+template const std::function<complexd(complexd)> mapUfuncsCallable(const char *name);
+
+template const std::function<long double(long double)> mapUfuncsCallable(const char *name);
+
+template const std::function<complexdd(complexdd)> mapUfuncsCallable(const char *name);
+
+// mapUfuncsDerivs
+
+template const std::function<float(float)> mapUfuncsDerivs(const char *name);
+
+template const std::function<complexf(complexf)> mapUfuncsDerivs(const char *name);
+
+template const std::function<double(double)> mapUfuncsDerivs(const char *name);
+
+template const std::function<complexd(complexd)> mapUfuncsDerivs(const char *name);
+
+template const std::function<long double(long double)> mapUfuncsDerivs(const char *name);
+
+template const std::function<complexdd(complexdd)> mapUfuncsDerivs(const char *name);
 
 // GenericFuncOnFunc
 
@@ -254,6 +279,46 @@ template class BasicFuncOnFunc<long double, long double>;
 template class BasicFuncOnFunc<complexdd, long double>;
 
 template class BasicFuncOnFunc<complexdd, complexdd>;
+
+// Numpy Ufunc on Func
+
+template class NumpyUfuncOnFunc<float, float>;
+
+template class NumpyUfuncOnFunc<complexf, float>;
+
+template class NumpyUfuncOnFunc<complexf, complexf>;
+
+template class NumpyUfuncOnFunc<double, double>;
+
+template class NumpyUfuncOnFunc<complexd, double>;
+
+template class NumpyUfuncOnFunc<complexd, complexd>;
+
+template class NumpyUfuncOnFunc<long double, long double>;
+
+template class NumpyUfuncOnFunc<complexdd, long double>;
+
+template class NumpyUfuncOnFunc<complexdd, complexdd>;
+
+// Torch ANN on Func
+
+template class TorchFuncOnFunc<float, float>;
+
+template class TorchFuncOnFunc<complexf, float>;
+
+template class TorchFuncOnFunc<complexf, complexf>;
+
+template class TorchFuncOnFunc<double, double>;
+
+template class TorchFuncOnFunc<complexd, double>;
+
+template class TorchFuncOnFunc<complexd, complexd>;
+
+template class TorchFuncOnFunc<long double, long double>;
+
+template class TorchFuncOnFunc<complexdd, long double>;
+
+template class TorchFuncOnFunc<complexdd, complexdd>;
 
 // identityMap instantations
 // TODO: consider implementing if other mapping are needed, or not
