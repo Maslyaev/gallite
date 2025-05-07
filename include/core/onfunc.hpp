@@ -17,12 +17,12 @@ namespace gallite::onfunc
 {
 
 template <typename T>
-static const std::function<T(T)> mapUfuncsCallable(const char *name);
+const std::function<T(T)> mapUfuncsCallable(const char *name); // static 
 
 template <typename T>
-static const std::function<T(T)> mapUfuncsDerivs(const char * name);
+const std::function<T(T)> mapUfuncsDerivs(const char * name); // static 
 
-template <typename T, typename G> // Is abstract class necessary
+template <typename T> // Is abstract class necessary
 class GenericFuncOnFunc
 {
     protected:
@@ -50,8 +50,8 @@ class GenericFuncOnFunc
     T getDeriv(const std::vector<T> arg, const int var_idx, const int param_num) const; // = 0 virtual   = 0
 };
 
-template <typename T, typename G>
-class NumpyUfuncOnFunc : public GenericFuncOnFunc<T, G>
+template <typename T>
+class NumpyUfuncOnFunc : public GenericFuncOnFunc<T>
 {
     using calltype = std::function<T(T)>;
 
@@ -73,8 +73,8 @@ class NumpyUfuncOnFunc : public GenericFuncOnFunc<T, G>
     T getDeriv(const std::vector<T> arg, const int var_idx, const int param_num) const;
 };
 
-template <typename T, typename G>
-class TorchFuncOnFunc : public GenericFuncOnFunc<T, G>
+template <typename T>
+class TorchFuncOnFunc : public GenericFuncOnFunc<T>
 {
     // Placeholder logic, TODO: implement interface to python's torch nn sequentials/lists
     using calltype = pyonfuncs::TorchNNFunc<T>;
@@ -100,8 +100,8 @@ class TorchFuncOnFunc : public GenericFuncOnFunc<T, G>
     T getDeriv(const std::vector<T> arg, const int var_idx, const int param_num) const;
 };
 
-template <typename T, typename G>
-class BasicFuncOnFunc : public GenericFuncOnFunc<T, G>
+template <typename T>
+class BasicFuncOnFunc : public GenericFuncOnFunc<T>
 {
     using calltype = std::function<T(std::vector<T>)>;
 
@@ -129,7 +129,7 @@ class BasicFuncOnFunc : public GenericFuncOnFunc<T, G>
     T getDeriv(const std::vector<T> arg, const int var, const int param_idx) const;
 };
 
-template <typename T, typename G>
-BasicFuncOnFunc<T, G> identityMap(std::vector<int> vars, std::vector<int> deriv_orders);
+template <typename T>
+BasicFuncOnFunc<T> identityMap(std::vector<int> vars, std::vector<int> deriv_orders);
 
 } // namespace gallite::onfunc

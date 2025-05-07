@@ -5,14 +5,27 @@
 #include <Python.h>
 
 #include "array/array.hpp"
+#include "pythontools/pythonmisc.hpp"
 #include "pythontools/pyonfunc.hpp"
 #include "pythontools/pyloaders.hpp"
+
+#ifndef complexf
+#define complexf std::complex<float>
+#endif
+
+#ifndef complexd
+#define complexd std::complex<double>
+#endif
+
+#ifndef complexdd
+#define complexdd std::complex<long double>
+#endif
 
 namespace gallite::pyonfuncs
 {
 
 template <typename T>
-TorchNNFunc<T>::TorchNNFunc() {}
+TorchNNFunc<T>::TorchNNFunc() : input_count(0), output_count(0) {}
 
 template <typename T>
 TorchNNFunc<T>::TorchNNFunc(PyObject* torch_nn, PyObject* torch_module, int input_count, int output_count)
@@ -38,7 +51,7 @@ void TorchNNFunc<T>::call_single_sample(PyObject* target, PyObject* ann_inputs,
     ann_inputs = PyList_New(input_count);
     for (int idx = 0; idx < input_count; idx++)
     {
-        elem_val = PyFloat_FromDouble(arg[idx]);
+        elem_val = pythontools::floatOrComplexToPythoic<T>(arg[idx]);
         if (!elem_val)
         {
             Py_DecRef(this->torch_module);
@@ -79,7 +92,7 @@ void TorchNNFunc<T>::call_vector_sample(PyObject* target, PyObject* ann_inputs,
 
         for (int arr_idx = 0; arr_idx < input_count; arr_idx++)
         {
-            elem_val = PyFloat_FromDouble(arg[arr_idx]);
+            elem_val = pythontools::floatOrComplexToPythoic<T>(arg[idx].at(arr_idx));
             if (!elem_val)
             {
                 Py_DecRef(component);
@@ -118,7 +131,7 @@ T TorchNNFunc<T>::operator()(const std::vector<T> arg, unsigned int output_idx) 
 
     this->call_single_sample(nn_pred, nn_inputs, arg);
     
-    nn_pred = PyObject_CallMethod(nn_pred, (const char*) "getitem", 'i', output_idx);
+    nn_pred = PyObject_CallMethod(nn_pred, (const char*) "getitem", "i", output_idx);
     itemname = PyBytes_FromString((const char*) "item");
     nn_pred = PyObject_CallMethodNoArgs(nn_pred, itemname);
     Py_DecRef(itemname);
@@ -139,7 +152,7 @@ array::Array<T> TorchNNFunc<T>::operator()(const std::vector<array::Array<T>> ar
 
     this->call_vector_sample(nn_pred, nn_inputs, arg);
 
-    nn_pred = PyObject_CallMethod(nn_pred, (const char*) "getitem", 'i', output_idx); // GETITEM
+    nn_pred = PyObject_CallMethod(nn_pred, (const char*) "getitem", "i", output_idx); // GETITEM
     nn_outputs = pyloaders::tensor_to_vector<T>(nn_pred, this->output_count);
 
     Py_DecRef(nn_pred);
@@ -183,7 +196,10 @@ T TorchNNFunc<T>::grad(const std::vector<T> arg, int input_der_idx,
     grad_vals = PyObject_CallMethod(grad_vals, (const char*) "getitem", (const char*) "Oi", Py_Ellipsis, input_der_idx); // GETITEM
 
     itemname = PyUnicode_FromString((const char*) "item");
-    output = PyObject_CallMethodNoArgs(grad_vals, itemname);
+    // output = PyObject_CallMethodNoArgs(grad_vals, itemname);
+
+    output = pythontools::pyComplex_AsTrueCComplex<T>(PyObject_CallMethodNoArgs(grad_vals, itemname));
+    // TODO: Add transition from PyObject to T in output
     Py_DecRef(itemname);
 
     Py_DecRef(nn_pred);
@@ -236,5 +252,20 @@ array::Array<T> TorchNNFunc<T>::grad(const std::vector<array::Array<T>> arg, int
     return res;
 }
 
+// Explicit instantations
 
-} // namespace gallite::pythontools
+// TorchNNFunc
+
+// template class TorchNNFunc<float>;
+
+template class TorchNNFunc<complexf>;
+
+// template class TorchNNFunc<double>;
+
+template class TorchNNFunc<complexd>;
+
+// template class TorchNNFunc<long double>;
+
+template class TorchNNFunc<complexdd>;
+
+} // namespace gallite::pyonfuncs

@@ -15,31 +15,31 @@
 
 namespace gallite{
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+// #ifdef __cplusplus
+// extern "C" {
+// #endif
 
-#define PyGallite_Solve_NUM 0
-#define PyGallite_Solve_RETURN PyObject // Is it even possible?
-#define PyGallite_Solve_PROTO () // Make prototype of callable function to solve ODE
+// #define PyGallite_Solve_NUM 0
+// #define PyGallite_Solve_RETURN PyObject // Is it even possible?
+// #define PyGallite_Solve_PROTO () // Make prototype of callable function to solve ODE
 
-#ifdef GALLITE_MODULE
+// #ifdef GALLITE_MODULE
 
-static PyGallite_Solve_RETURN PyGallite_Solve PyGallite_Solve_PROTO;
+// PyGallite_Solve_RETURN PyGallite_Solve PyGallite_Solve_PROTO; // static 
 
-#else
+// #else
 
-static void **PyGallite_API;
+// void **PyGallite_API; // static
 
-// IMPLEMENT CAPSULE IMPORT?
+// // IMPLEMENT CAPSULE IMPORT?
 
-static int import_pyGallite(void);
+// int import_pyGallite(void); // static 
 
-#endif
+// #endif
 
-#ifdef __cplusplus
-}
-#endif
+// #ifdef __cplusplus
+// }
+// #endif
 
 // template <typename T, typename G>
 // class SolObject
@@ -50,13 +50,14 @@ static int import_pyGallite(void);
 // template <typename T, typename G>
 // static PyTypeObject solutionType;
 
-void parseTermDictElem(PyObject* pylist, std::pair<int, std::vector<std::vector<int>>>& term_info) // maybe, switch to unsigned int?
+
+void parseTermDictElem(PyObject* pylist, std::pair<int, std::vector<std::vector<int>>>& term_info); // maybe, switch to unsigned int?
 
 template <typename T, typename G>
 std::pair<int, std::vector<equation::Factor<T, G>>> formFactors(std::vector<std::vector<int>> vars, // Switch elsewhere to int?
                                                                 std::vector<std::vector<int>> term_deriv_axes,
                                                                 std::vector<int> powers,
-                                                                std::vector<onfunc::GenericFuncOnFunc<T, G>> funcs_on_funcs);
+                                                                std::vector<onfunc::GenericFuncOnFunc<T>> funcs_on_funcs);
 
 std::pair<int, int> getANNCounts(PyObject* ann);
 
@@ -66,7 +67,7 @@ std::pair<int, equation::Term<T, G>> termFromPythonic(PyObject* term_pydict,
                                                       PyObject* torch);
 
 template <typename T, typename G>
-static constexpr std::pair<int, std::vector<equation::Equation<T, G>>> errorEquationsCreation();
+constexpr std::pair<int, std::vector<equation::Equation<T, G>>> errorEquationsCreation(); // static 
 
 template <typename T, typename G>
 std::pair<int, std::vector<equation::Equation<T, G>>> prepareEquations(PyObject* system_pylist,
@@ -74,19 +75,19 @@ std::pair<int, std::vector<equation::Equation<T, G>>> prepareEquations(PyObject*
                                                                        PyObject* torch);
 
 template <typename T, typename G>
-static constexpr std::pair<int, array::Array<T>> errorGridCreation();
+constexpr std::pair<int, array::Array<T>> errorGridCreation(); // static 
 
 template <typename T>
 std::pair<int, array::Array<T>> prepareGrid(PyObject* pygrid, PyObject* numpy, PyObject* torch);
 
 template <typename T, typename G>
-static constexpr std::pair<int, std::vector<operators::BoundaryCond<G, T>>> errorCondCreation();
+constexpr std::pair<int, std::vector<operators::BoundaryCond<G, T>>> errorCondCreation(); // static 
 
 template <typename T, typename G>
 std::pair<int, std::vector<operators::BoundaryCond<G, T>>> prepareCond(PyObject* cond_pylist, 
                                                                        PyObject* numpy,
                                                                        PyObject* torch);
 
-static PyObject* solve(PyObject *self, PyObject *args); // PyListObject* equation, PyObject* grid, PyObject* conditions
+PyObject* solve(PyObject *self, PyObject *args); // static PyListObject* equation, PyObject* grid, PyObject* conditions
 
 } // namespace gallite

@@ -67,7 +67,7 @@ Equation<T, G> getMockEqSimplest() // std::map<int, gallite::fourier::CorrectedF
     
     std::vector<std::vector<std::vector<int>>> term_vars {{{'u'}}, {{'u'}}};
     std::vector<std::vector<std::vector<int>>> term_deriv_axes {{{1}}, {{0}}};
-    std::vector<std::vector<std::vector<int>>> pow {{{1}}, {{1}}};
+    std::vector<std::vector<int>> pow {{1}, {1}};
 
     std::vector<std::pair<T, std::function<T(G)>>>
         coeffs{std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})), 
@@ -84,8 +84,8 @@ Equation<T, G> getMockEqSimplest() // std::map<int, gallite::fourier::CorrectedF
             cur_term_factors.push_back(Factor<T, G>(term_vars[term_idx][factor_idx],
                                                               term_deriv_axes[term_idx][factor_idx],
                                                               pow[term_idx][factor_idx], 
-                                                              identityMap<T, G>(term_vars[term_idx][factor_idx],
-                                                                                term_deriv_axes[term_idx][factor_idx])));
+                                                              identityMap<T>(term_vars[term_idx][factor_idx],
+                                                                             term_deriv_axes[term_idx][factor_idx])));
         }
 
         terms.push_back(Term<T, G>(cur_term_factors,
@@ -103,7 +103,7 @@ Equation<T, G> getMockEq1() // std::map<int, gallite::fourier::CorrectedFourierS
     
     std::vector<std::vector<std::vector<int>>> term_vars {{{'u'}, {'u'}}, {{'u'}}};
     std::vector<std::vector<std::vector<int>>> term_deriv_axes {{{0}, {1}}, {{2}}};
-    std::vector<std::vector<std::vector<int>>> pow {{{1}, {1}}, {{1}}};
+    std::vector<std::vector<int>> pow {{1, 1}, {1}};
 
     std::vector<std::pair<T, std::function<T(G)>>>
         coeffs{std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})), 
@@ -120,8 +120,8 @@ Equation<T, G> getMockEq1() // std::map<int, gallite::fourier::CorrectedFourierS
             cur_term_factors.push_back(Factor<T, G>(term_vars[term_idx][factor_idx],
                                                               term_deriv_axes[term_idx][factor_idx],
                                                               pow[term_idx][factor_idx], 
-                                                              identityMap<T, G>(term_vars[term_idx][factor_idx],
-                                                                                term_deriv_axes[term_idx][factor_idx])));
+                                                              identityMap<T>(term_vars[term_idx][factor_idx],
+                                                                             term_deriv_axes[term_idx][factor_idx])));
         }
 
         terms.push_back(Term<T, G>(cur_term_factors,
@@ -139,7 +139,7 @@ Equation<T, G> getMockEq2() // std::map<int, gallite::fourier::CorrectedFourierS
 
     std::vector<std::vector<std::vector<int>>> term_vars {{{'u'}, {'u'}}, {{'u'}}, {{'u'}}};
     std::vector<std::vector<std::vector<int>>> term_deriv_axes {{{0}, {1}}, {{2}}, {{0}}};
-    std::vector<std::vector<std::vector<int>>> pow {{{1}, {1}}, {{1}}, {{0}}};
+    std::vector<std::vector<int>> pow {{1, 1}, {1}, {0}};
 
     std::vector<std::pair<T, std::function<T(G)>>>
         coeffs{std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})), 
@@ -157,8 +157,8 @@ Equation<T, G> getMockEq2() // std::map<int, gallite::fourier::CorrectedFourierS
             cur_term_factors.push_back(Factor<T, G>(term_vars[term_idx][factor_idx],
                                                               term_deriv_axes[term_idx][factor_idx],
                                                               pow[term_idx][factor_idx], 
-                                                              identityMap<T, G>(term_vars[term_idx][factor_idx],
-                                                                                term_deriv_axes[term_idx][factor_idx])));
+                                                              identityMap<T>(term_vars[term_idx][factor_idx],
+                                                                             term_deriv_axes[term_idx][factor_idx])));
         }
 
         terms.push_back(Term<T, G>(cur_term_factors,
@@ -176,7 +176,7 @@ Equation<T, G> getMockEq3() // std::map<int, gallite::fourier::CorrectedFourierS
 
     std::vector<std::vector<std::vector<int>>> term_vars {{{'u'}, {'u'}}, {{'u'}}, {{'u'}}};
     std::vector<std::vector<std::vector<int>>> term_deriv_axes {{{0}, {1}}, {{2}}, {{0}}};
-    std::vector<std::vector<std::vector<int>>> pow {{{1}, {1}}, {{1}}, {{0}}};
+    std::vector<std::vector<int>> pow {{1, 1}, {1}, {0}};
 
 
     std::vector<std::pair<T, std::function<T(G)>>>
@@ -195,8 +195,8 @@ Equation<T, G> getMockEq3() // std::map<int, gallite::fourier::CorrectedFourierS
             cur_term_factors.push_back(Factor<T, G>(term_vars[term_idx][factor_idx],
                                                               term_deriv_axes[term_idx][factor_idx],
                                                               pow[term_idx][factor_idx], 
-                                                              identityMap<T, G>(term_vars[term_idx][factor_idx],
-                                                                                term_deriv_axes[term_idx][factor_idx])));
+                                                              identityMap<T>(term_vars[term_idx][factor_idx],
+                                                                             term_deriv_axes[term_idx][factor_idx])));
         }
 
         terms.push_back(Term<T, G>(cur_term_factors,
@@ -216,7 +216,7 @@ std::vector<Equation<T, G>> getMockEqLV() // std::map<int, gallite::fourier::Cor
 
     std::vector<std::vector<std::vector<int>>> term_vars_u {{{0}}, {{0}}, {{0}, {1}}};
     std::vector<std::vector<std::vector<int>>> term_deriv_axes_u {{{1}}, {{0}}, {{0}, {0}}};
-    std::vector<std::vector<std::vector<int>>> pow_u {{{1}}, {{1}}, {{1}, {1}}};
+    std::vector<std::vector<int>> pow_u {{1}, {1}, {1, 1}};
 
 
     std::vector<std::pair<T, std::function<T(G)>>>
@@ -235,8 +235,8 @@ std::vector<Equation<T, G>> getMockEqLV() // std::map<int, gallite::fourier::Cor
             cur_term_factors.push_back(Factor<T, G>(term_vars_u[term_idx][factor_idx],
                                                               term_deriv_axes_u[term_idx][factor_idx],
                                                               pow_u[term_idx][factor_idx], 
-                                                              identityMap<T, G>(term_vars_u[term_idx][factor_idx],
-                                                                                term_deriv_axes_u[term_idx][factor_idx])));
+                                                              identityMap<T>(term_vars_u[term_idx][factor_idx],
+                                                                             term_deriv_axes_u[term_idx][factor_idx])));
             std::cout << "Factor created and pushed back \n";
         }
 
@@ -248,7 +248,7 @@ std::vector<Equation<T, G>> getMockEqLV() // std::map<int, gallite::fourier::Cor
 
     std::vector<std::vector<std::vector<int>>> term_vars_v {{{1}}, {{0}, {1}}, {{1}}};
     std::vector<std::vector<std::vector<int>>> term_deriv_axes_v {{{1}}, {{0}, {0}}, {{0}}};
-    std::vector<std::vector<std::vector<int>>> pow_v {{{1}}, {{1}, {1}}, {{1}}};
+    std::vector<std::vector<int>> pow_v {{1}, {1, 1}, {1}};
 
     std::vector<std::pair<T, std::function<T(G)>>>
         coeffs_v{std::make_pair(T(1.),      std::function<T(G)>([](G arg){return T(1.);})), 
@@ -266,8 +266,8 @@ std::vector<Equation<T, G>> getMockEqLV() // std::map<int, gallite::fourier::Cor
             cur_term_factors.push_back(Factor<T, G>(term_vars_v[term_idx][factor_idx],
                                                               term_deriv_axes_v[term_idx][factor_idx],
                                                               pow_v[term_idx][factor_idx], 
-                                                              identityMap<T, G>(term_vars_v[term_idx][factor_idx],
-                                                                                term_deriv_axes_v[term_idx][factor_idx])));
+                                                              identityMap<T>(term_vars_v[term_idx][factor_idx],
+                                                                             term_deriv_axes_v[term_idx][factor_idx])));
             std::cout << "Factor created and pushed back \n";
         }
 

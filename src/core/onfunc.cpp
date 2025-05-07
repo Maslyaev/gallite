@@ -9,7 +9,6 @@
 #include <Python.h>
 
 #include "core/onfunc.hpp"
-// #include "core/pythontools.hpp"
 
 #ifndef complexf
 #define complexf std::complex<float>
@@ -52,18 +51,18 @@ const std::function<T(T)> mapUfuncsDerivs(const char * name)
 
 // TODO: implement methods, similar to BasicFuncOnFunc, but for TorchFuncOnFunc
 
-template <typename T, typename G>
-GenericFuncOnFunc<T, G>::GenericFuncOnFunc(){}
+template <typename T>
+GenericFuncOnFunc<T>::GenericFuncOnFunc(){}
 
-template <typename T, typename G>
-GenericFuncOnFunc<T, G>::GenericFuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, bool is_identity)
+template <typename T>
+GenericFuncOnFunc<T>::GenericFuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, bool is_identity)
 : vars(vars), deriv_orders(deriv_orders), is_identity(is_identity)
 {
     this->checkIntegrity(vars.size());
 }
 
-template <typename T, typename G>
-void GenericFuncOnFunc<T, G>::checkIntegrity(const int dfuncs_size)
+template <typename T>
+void GenericFuncOnFunc<T>::checkIntegrity(const int dfuncs_size)
 {
     unsigned int vsize = vars.size();
     if (vsize != deriv_orders.size() || deriv_orders.size() != dfuncs_size)
@@ -87,26 +86,26 @@ void GenericFuncOnFunc<T, G>::checkIntegrity(const int dfuncs_size)
     }
 }
 
-template <typename T, typename G>
-T GenericFuncOnFunc<T, G>::operator()(const std::vector<T> arg) const
+template <typename T>
+T GenericFuncOnFunc<T>::operator()(const std::vector<T> arg) const
 {
     return T(0.);
 }
 
-template <typename T, typename G>
-T GenericFuncOnFunc<T, G>::getDeriv(const std::vector<T> arg, const int var_idx, const int param_num) const
+template <typename T>
+T GenericFuncOnFunc<T>::getDeriv(const std::vector<T> arg, const int var_idx, const int param_num) const
 {
     return T(0.);
 }
 
-template <typename T, typename G>
-NumpyUfuncOnFunc<T, G>::NumpyUfuncOnFunc()
+template <typename T>
+NumpyUfuncOnFunc<T>::NumpyUfuncOnFunc()
 {}
 
-template <typename T, typename G>
-NumpyUfuncOnFunc<T, G>::NumpyUfuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, PyObject* func, 
+template <typename T>
+NumpyUfuncOnFunc<T>::NumpyUfuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, PyObject* func, 
                                          PyObject* numpy, bool is_identity)
-: GenericFuncOnFunc<T, G>(vars, deriv_orders, is_identity)
+: GenericFuncOnFunc<T>(vars, deriv_orders, is_identity)
 {
     PyObject* ufunc_type = PyDict_GetItemString(numpy, (const char *) "ufunc");
     if (!PyObject_IsInstance(func, ufunc_type))
@@ -122,14 +121,14 @@ NumpyUfuncOnFunc<T, G>::NumpyUfuncOnFunc(std::vector<int> vars, std::vector<int>
     this->dfuncs.emplace(std::make_pair(std::make_pair(this->vars[0], this->deriv_orders[0]), mapUfuncsDerivs<T>(funcname)));
 }
 
-template <typename T, typename G>
-TorchFuncOnFunc<T, G>::TorchFuncOnFunc() : nn_output_idx(0)
+template <typename T>
+TorchFuncOnFunc<T>::TorchFuncOnFunc() : nn_output_idx(0)
 {}
 
-template <typename T, typename G>
-TorchFuncOnFunc<T, G>::TorchFuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, pyonfuncs::TorchNNFunc<T> func,
+template <typename T>
+TorchFuncOnFunc<T>::TorchFuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, pyonfuncs::TorchNNFunc<T> func,
                                        int nn_output_idx, bool is_identity)
-: func(func), nn_output_idx(nn_output_idx), GenericFuncOnFunc<T, G>(vars, deriv_orders, is_identity) // , deriv_orders(deriv_orders), is_identity(is_identity), vars(vars), 
+: func(func), nn_output_idx(nn_output_idx), GenericFuncOnFunc<T>(vars, deriv_orders, is_identity) // , deriv_orders(deriv_orders), is_identity(is_identity), vars(vars), 
 {
     for (unsigned int arg_idx = 0; arg_idx < this->vars.size(); arg_idx++)
     {
@@ -140,8 +139,8 @@ TorchFuncOnFunc<T, G>::TorchFuncOnFunc(std::vector<int> vars, std::vector<int> d
     this->checkIntegrity(this->dfuncs.size());
 }
 
-template <typename T, typename G>
-T TorchFuncOnFunc<T, G>::operator()(const std::vector<T> arg) const
+template <typename T>
+T TorchFuncOnFunc<T>::operator()(const std::vector<T> arg) const
 {
     if (arg.size() != this->vars.size())
         throw std::invalid_argument("Incorrect number of arguments, passed into call operator of BasicFuncOnFunc.");
@@ -149,8 +148,8 @@ T TorchFuncOnFunc<T, G>::operator()(const std::vector<T> arg) const
     return func(arg);
 }
 
-template <typename T, typename G>
-T TorchFuncOnFunc<T, G>::getDeriv(const std::vector<T> arg, const int var, const int deriv_key) const
+template <typename T>
+T TorchFuncOnFunc<T>::getDeriv(const std::vector<T> arg, const int var, const int deriv_key) const
 {
     if (arg.size() != this->vars.size())
         throw std::invalid_argument("Incorrect number of arguments, passed into grad operator of BasicFuncOnFunc.");
@@ -159,16 +158,16 @@ T TorchFuncOnFunc<T, G>::getDeriv(const std::vector<T> arg, const int var, const
     return func.grad(arg, dfuncs.at(std::make_pair(var, deriv_key)), this->nn_output_idx);
 }
 
-template <typename T, typename G>
-BasicFuncOnFunc<T, G>::BasicFuncOnFunc()
+template <typename T>
+BasicFuncOnFunc<T>::BasicFuncOnFunc()
 {}
 
-template <typename T, typename G>
-BasicFuncOnFunc<T, G>::BasicFuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, 
+template <typename T>
+BasicFuncOnFunc<T>::BasicFuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, 
                                        std::function<T(std::vector<T>)> func,
                                        std::vector<std::function<T(std::vector<T>)>> dfuncs,
                                        bool is_identity) 
-: func(func), GenericFuncOnFunc<T, G>(vars, deriv_orders, is_identity)
+: func(func), GenericFuncOnFunc<T>(vars, deriv_orders, is_identity)
 {
     for (unsigned int arg_idx = 0; arg_idx < this->vars.size(); arg_idx++)
     {
@@ -180,8 +179,8 @@ BasicFuncOnFunc<T, G>::BasicFuncOnFunc(std::vector<int> vars, std::vector<int> d
     this->checkIntegrity(dfuncs.size());
 }
 
-template <typename T, typename G>
-T BasicFuncOnFunc<T, G>::operator()(const std::vector<T> arg) const
+template <typename T>
+T BasicFuncOnFunc<T>::operator()(const std::vector<T> arg) const
 {
     if (arg.size() != this->vars.size())
         throw std::invalid_argument("Incorrect number of arguments, passed into call operator of BasicFuncOnFunc.");
@@ -189,15 +188,15 @@ T BasicFuncOnFunc<T, G>::operator()(const std::vector<T> arg) const
     return func(arg);
 }
 
-template <typename T, typename G>
-T BasicFuncOnFunc<T, G>::getDeriv(const std::vector<T> arg, const  int var, const  int deriv_key) const
+template <typename T>
+T BasicFuncOnFunc<T>::getDeriv(const std::vector<T> arg, const  int var, const  int deriv_key) const
 {
     return dfuncs.at(std::make_pair(var, deriv_key))(arg);
 }
 
 
-template<typename T, typename G>
-BasicFuncOnFunc<T, G> identityMap(std::vector<int> vars, std::vector<int> deriv_orders)
+template<typename T>
+BasicFuncOnFunc<T> identityMap(std::vector<int> vars, std::vector<int> deriv_orders)
 {
     if (vars.size() != deriv_orders.size())
         throw std::invalid_argument("Arguments indep functions and derivative orders must match in length.");
@@ -206,8 +205,8 @@ BasicFuncOnFunc<T, G> identityMap(std::vector<int> vars, std::vector<int> deriv_
                                                                                  {return static_cast <T> (arg[0]);});
     std::function<T(std::vector<T>)> zero_func = std::function<T(std::vector<T>)>([](std::vector<T> arg){return T(0.);});
 
-    return BasicFuncOnFunc<T, G>(vars, deriv_orders, identity, 
-                                 std::vector<std::function<T(std::vector<T>)>>(vars.size(), zero_func), true);
+    return BasicFuncOnFunc<T>(vars, deriv_orders, identity, 
+                              std::vector<std::function<T(std::vector<T>)>>(vars.size(), zero_func), true);
 }
 
 // Explicit instantations
@@ -242,93 +241,75 @@ template const std::function<complexdd(complexdd)> mapUfuncsDerivs(const char *n
 
 // GenericFuncOnFunc
 
-template class GenericFuncOnFunc<float, float>;
+// template class GenericFuncOnFunc<float>;
 
-template class GenericFuncOnFunc<complexf, float>;
+template class GenericFuncOnFunc<complexf>;
 
-template class GenericFuncOnFunc<complexf, complexf>;
+// template class GenericFuncOnFunc<double>;
 
-template class GenericFuncOnFunc<double, double>;
+template class GenericFuncOnFunc<complexd>;
 
-template class GenericFuncOnFunc<complexd, double>;
+// template class GenericFuncOnFunc<long double>;
 
-template class GenericFuncOnFunc<complexd, complexd>;
-
-template class GenericFuncOnFunc<long double, long double>;
-
-template class GenericFuncOnFunc<complexdd, long double>;
-
-template class GenericFuncOnFunc<complexdd, complexdd>;
+template class GenericFuncOnFunc<complexdd>;
 
 // BasicFuncOnFunc
 
-template class BasicFuncOnFunc<float, float>;
+// template class BasicFuncOnFunc<float>;
 
-template class BasicFuncOnFunc<complexf, float>;
+template class BasicFuncOnFunc<complexf>;
 
-template class BasicFuncOnFunc<complexf, complexf>;
+// template class BasicFuncOnFunc<double>;
 
-template class BasicFuncOnFunc<double, double>;
+template class BasicFuncOnFunc<complexd>;
 
-template class BasicFuncOnFunc<complexd, double>;
+// template class BasicFuncOnFunc<long double>;
 
-template class BasicFuncOnFunc<complexd, complexd>;
-
-template class BasicFuncOnFunc<long double, long double>;
-
-template class BasicFuncOnFunc<complexdd, long double>;
-
-template class BasicFuncOnFunc<complexdd, complexdd>;
+template class BasicFuncOnFunc<complexdd>;
 
 // Numpy Ufunc on Func
 
-template class NumpyUfuncOnFunc<float, float>;
+// template class NumpyUfuncOnFunc<float>;
 
-template class NumpyUfuncOnFunc<complexf, float>;
+template class NumpyUfuncOnFunc<complexf>;
 
-template class NumpyUfuncOnFunc<complexf, complexf>;
+// template class NumpyUfuncOnFunc<double>;
 
-template class NumpyUfuncOnFunc<double, double>;
+template class NumpyUfuncOnFunc<complexd>;
 
-template class NumpyUfuncOnFunc<complexd, double>;
+// template class NumpyUfuncOnFunc<long double>;
 
-template class NumpyUfuncOnFunc<complexd, complexd>;
-
-template class NumpyUfuncOnFunc<long double, long double>;
-
-template class NumpyUfuncOnFunc<complexdd, long double>;
-
-template class NumpyUfuncOnFunc<complexdd, complexdd>;
+template class NumpyUfuncOnFunc<complexdd>;
 
 // Torch ANN on Func
 
-template class TorchFuncOnFunc<float, float>;
+// template class TorchFuncOnFunc<float, float>;
 
-template class TorchFuncOnFunc<complexf, float>;
+// template class TorchFuncOnFunc<float>;
 
-template class TorchFuncOnFunc<complexf, complexf>;
+template class TorchFuncOnFunc<complexf>;
 
-template class TorchFuncOnFunc<double, double>;
+// template class TorchFuncOnFunc<double, double>;
 
-template class TorchFuncOnFunc<complexd, double>;
+// template class TorchFuncOnFunc<double>;
 
-template class TorchFuncOnFunc<complexd, complexd>;
+template class TorchFuncOnFunc<complexd>;
 
-template class TorchFuncOnFunc<long double, long double>;
+// template class TorchFuncOnFunc<long double, long double>;
 
-template class TorchFuncOnFunc<complexdd, long double>;
+// template class TorchFuncOnFunc<long double>;
 
-template class TorchFuncOnFunc<complexdd, complexdd>;
+template class TorchFuncOnFunc<complexdd>;
 
 // identityMap instantations
 // TODO: consider implementing if other mapping are needed, or not
 
-template BasicFuncOnFunc<complexf, float> identityMap<complexf, float>(std::vector<int> vars, std::vector<int> deriv_orders);
+template BasicFuncOnFunc<complexf> identityMap<complexf>(std::vector<int> vars, std::vector<int> deriv_orders);
 
-template BasicFuncOnFunc<complexd, double> 
-    identityMap<complexd, double>(std::vector<int> vars, std::vector<int> deriv_orders);
+template BasicFuncOnFunc<complexd> 
+    identityMap<complexd>(std::vector<int> vars, std::vector<int> deriv_orders);
 
-template BasicFuncOnFunc<complexdd, long double> 
-    identityMap<complexdd, long double>(std::vector<int> vars, std::vector<int> deriv_orders);
+template BasicFuncOnFunc<complexdd> 
+    identityMap<complexdd>(std::vector<int> vars, std::vector<int> deriv_orders);
 
 }

@@ -46,4 +46,8 @@ class TorchNNFunc
 
 };
 
-} // namespace gallite::pythontools
+// Explicit instantation
+
+
+
+} // namespace gallite::pyonfuncs

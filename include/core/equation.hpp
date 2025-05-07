@@ -41,10 +41,10 @@
 namespace gallite::equation{
 
 template <typename T>
-static constexpr std::function<T(T)> map_ufuncs_callable(const char * name);
+constexpr std::function<T(T)> map_ufuncs_callable(const char * name); // static 
 
 template <typename T>
-static constexpr std::function<T(T)> map_ufuncs_derivs(const char * name);
+constexpr std::function<T(T)> map_ufuncs_derivs(const char * name); // static 
 
 template <typename T>
 T getPI();
@@ -72,12 +72,12 @@ struct Factor
     const std::vector<int> deriv_orders; // Diff for ODE only
     int pow;
     
-    const onfunc::GenericFuncOnFunc<T, G> func_on_factor;
+    const onfunc::GenericFuncOnFunc<T> func_on_factor;
 
     Factor();
 
     Factor(std::vector<int> vars, std::vector<int> deriv_orders, int pow, 
-           onfunc::GenericFuncOnFunc<T, G> func_on_factor);
+           onfunc::GenericFuncOnFunc<T> func_on_factor);
 
     void checkSize() const;
 
@@ -105,6 +105,7 @@ struct Term
     const T coeff_const_part;
     const std::function<T(G)> coeff_eval_part;
 
+    Term();
 
     Term(std::vector<Factor<T, G>> factors,
          std::pair<T, std::function<T(G)>> coeff = std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})));
@@ -230,6 +231,8 @@ class Equation
     using const_iterator = Term<T, G> const*;
     const_iterator begin() const {return terms.data();}
     const_iterator end() const {return terms.data() + terms.size();}
+
+    Equation();
 
     Equation(std::vector<Term<T, G>> terms);
 

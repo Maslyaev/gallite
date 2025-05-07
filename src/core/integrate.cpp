@@ -255,6 +255,18 @@ void Integrate<T, G>::newton_raphson_solve(T eps, int epochs_max) //  = 1E5 int 
     parameters = optimize::newton_opt(solvable, parameters, eps, epochs_max, true);
 }
 
+template <typename T, typename G>
+std::map<int, array::Array<T>> Integrate<T, G>::get_solutions(const array::Array<G>& grid)
+{
+    std::map<int, array::Array<T>> res;
+    for (auto const var : this->variables)
+    {
+        array::Array<T> pred = this->series.at(var)(grid, 0);
+        res.emplace(std::make_pair(var, pred));
+    }
+    return res;
+}
+
 
 template class Integrate<complexf, float>;
 

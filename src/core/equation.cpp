@@ -189,7 +189,7 @@ Factor<T, G>::Factor(){}
 
 template <typename T, typename G> 
 Factor<T, G>::Factor(std::vector<int> vars, std::vector<int> deriv_orders, int pow,// std::vector<int> pow, 
-                     onfunc::GenericFuncOnFunc<T, G> func_on_factor)
+                     onfunc::GenericFuncOnFunc<T> func_on_factor)
 : vars(vars), deriv_orders(deriv_orders), pow(pow), func_on_factor(func_on_factor)
 {
     checkSize();
@@ -294,6 +294,8 @@ std::function<T(G)> getElementaryCallable(const Term<T, G>& term)
                                {return const_part * T(func_part(arg));});
 }
 
+template <typename T, typename G>
+Term<T, G>::Term(){}
 
 template <typename T, typename G>
 Term<T, G>::Term(std::vector<Factor<T, G>> factors,
@@ -601,6 +603,8 @@ T UnreducedPart<T, G>::getDerivFourier(int comp_idx, int param_idx) const
         return grad_fft_comp.at(param_idx).at(comp_idx);
 }
 
+template <typename T, typename G>
+Equation<T, G>::Equation(){}
 
 template <typename T, typename G>
 Equation<T, G>::Equation(std::vector<Term<T, G>> terms)
