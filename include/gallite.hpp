@@ -1,5 +1,11 @@
 #pragma once
 
+#ifdef _WIN32
+#define EXPORT declspec(dllexport)
+#else
+#define EXPORT __attribute((visibility("default")))
+#endif
+
 #include <Python.h>
 #include <complex>
 #include <vector>
@@ -25,15 +31,15 @@ namespace gallite{
 
 // #ifdef GALLITE_MODULE
 
-// PyGallite_Solve_RETURN PyGallite_Solve PyGallite_Solve_PROTO; // static 
+// static PyGallite_Solve_RETURN PyGallite_Solve PyGallite_Solve_PROTO; // static 
 
 // #else
 
-// void **PyGallite_API; // static
+// static void **PyGallite_API; // static
 
 // // IMPLEMENT CAPSULE IMPORT?
 
-// int import_pyGallite(void); // static 
+// static int import_pyGallite(void); // static 
 
 // #endif
 
@@ -67,27 +73,72 @@ std::pair<int, equation::Term<T, G>> termFromPythonic(PyObject* term_pydict,
                                                       PyObject* torch);
 
 template <typename T, typename G>
-constexpr std::pair<int, std::vector<equation::Equation<T, G>>> errorEquationsCreation(); // static 
+std::pair<int, std::vector<equation::Equation<T, G>>> errorEquationsCreation(); // static 
 
 template <typename T, typename G>
 std::pair<int, std::vector<equation::Equation<T, G>>> prepareEquations(PyObject* system_pylist,
                                                                        PyObject* numpy,
-                                                                       PyObject* torch);
+                                                                       PyObject* torch,
+                                                                       prod::Domain1D<G>& domain);
 
 template <typename T, typename G>
-constexpr std::pair<int, array::Array<T>> errorGridCreation(); // static 
+std::pair<int, array::Array<T>> errorGridCreation(); // static 
 
 template <typename T>
 std::pair<int, array::Array<T>> prepareGrid(PyObject* pygrid, PyObject* numpy, PyObject* torch);
 
 template <typename T, typename G>
-constexpr std::pair<int, std::vector<operators::BoundaryCond<G, T>>> errorCondCreation(); // static 
+std::pair<int, std::vector<operators::BoundaryCond<G, T>>> errorCondCreation(); // static 
 
-template <typename T, typename G>
+template <typename G, typename T>
 std::pair<int, std::vector<operators::BoundaryCond<G, T>>> prepareCond(PyObject* cond_pylist, 
                                                                        PyObject* numpy,
-                                                                       PyObject* torch);
+                                                                       PyObject* torch, 
+                                                                       prod::Domain1D<G>& domain);
 
-PyObject* solve(PyObject *self, PyObject *args); // static PyListObject* equation, PyObject* grid, PyObject* conditions
+template <typename T, typename G>
+void termsToStandardInterval(std::vector<equation::Term<T, G>>& terms, 
+                             prod::Domain1D<G>& domain);
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+PyObject* gallite_solve(PyObject *pyequation, PyObject*pygrid, PyObject *pyconditions, PyObject *parameter_dict); // static PyListObject* equation, PyObject* grid, PyObject* conditions
+
+PyObject* test_add_numbers(PyObject* self, PyObject* args);
+
+// static PyMethodDef GalliteMethods;
+
+// static PyMethodDef GalliteMethods[] = {
+//     {"solve", gallite_solve, METH_VARARGS, "Solve ODE/ODE system with spectral method."},
+//     {NULL, NULL, 0, NULL}
+// };
+
+
+// static struct PyModuleDef gallite_pymodule = {
+//     PyModuleDef_HEAD_INIT,
+//     "gallite",   /* name of module */
+//     NULL,        /* module documentation, may be NULL */
+//     -1,          /* size of per-interpreter state of the module,
+//                    or -1 if the module keeps state in global variables. */
+//     GalliteMethods
+// };
+
+// PyMODINIT_FUNC
+// PyInit_gallite(void)static PyMethodDef GalliteMethods[] = {
+//     {"solve", gallite_solve, METH_VARARGS, "Solve ODE/ODE system with spectral method."},
+//     {NULL, NULL, 0, NULL}
+// };
+
+extern PyMethodDef GalliteMethods[];
+
+extern struct PyModuleDef gallite_pymodule;
+
+PyMODINIT_FUNC PyInit_gallite(void);
+
+#ifdef __cplusplus
+}
+#endif
 
 } // namespace gallite

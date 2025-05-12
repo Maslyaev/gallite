@@ -58,7 +58,7 @@ class Integrate
     
     prod::Domain1D<G> domain;
     std::vector<equation::Equation<T, G>> equations;
-    std::map<int, int> orders;
+    // std::map<int, int> orders;
 
     std::vector<basisfunc::Harmonic<T, G>> harmonic_basis;
 
@@ -71,7 +71,7 @@ class Integrate
     public:
 
     Integrate(std::vector<equation::Equation<T, G>> equations, prod::Domain1D<G> domain,
-              std::vector<int> variables, std::vector<int> orders,
+            //   std::vector<int> variables, std::vector<int> orders,
               std::vector<operators::BoundaryCond<G, T>> bconds, int n_freq = 0, bool include_heaviside = true);
 
     std::map<int, fourier::CorrectedFourierSeries<T, G>> solve(int epochs);

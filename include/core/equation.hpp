@@ -63,6 +63,9 @@ std::vector<RangeType> cartprod_by_elem(std::vector<RangeType> const &r1, RangeT
 template <typename RangeType>
 std::vector<RangeType> cartesian_product(std::vector<RangeType> const &args);
 
+std::pair<std::set<int>, std::map<int, int>> 
+    generic_aggregate_var_info(const std::vector<std::pair<std::set<int>, std::map<int, int>>> args);
+
 template <typename T, typename G>
 struct Factor 
 {
@@ -78,6 +81,8 @@ struct Factor
 
     Factor(std::vector<int> vars, std::vector<int> deriv_orders, int pow, 
            onfunc::GenericFuncOnFunc<T> func_on_factor);
+
+    std::pair<std::set<int>, std::map<int, int>> aggregate_var_info() const;
 
     void checkSize() const;
 
@@ -102,13 +107,19 @@ struct Term
     const std::vector<Factor<T, G>> factors;
 
     bool nonhomogeneity;
-    const T coeff_const_part;
+    T coeff_const_part;
+
+    std::pair<G, G> indep_func_recalc = std::pair<G, G>(G(1.), G(0.));
     const std::function<T(G)> coeff_eval_part;
 
     Term();
 
     Term(std::vector<Factor<T, G>> factors,
          std::pair<T, std::function<T(G)>> coeff = std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})));
+
+    std::pair<std::set<int>, std::map<int, int>> aggregate_var_info() const;
+
+    void setIndepFuncRecalcParams(G a, G b);
 
     std::pair<std::vector<int>, std::vector<int>> getFactorKeys() const;
 
@@ -236,6 +247,8 @@ class Equation
 
     Equation(std::vector<Term<T, G>> terms);
 
+    std::pair<std::set<int>, std::map<int, int>> aggregate_var_info() const;
+
     void setSeries(std::map<int, fourier::CorrectedFourierSeries<T, G>> *solution_series, int n_freq, const prod::Domain1D<G>& domain);
 
     std::vector<int> orders();
@@ -261,5 +274,8 @@ class Equation
                                                       G left, G right
                                                       ) const;
 };
+
+template <typename T, typename G>
+std::pair<std::vector<int>, std::vector<int>> aggregate_system_var_info(const std::vector<Equation<T, G>>& equations); 
 
 } // namespace gallite::equation

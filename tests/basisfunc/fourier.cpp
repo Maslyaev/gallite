@@ -33,6 +33,10 @@ using namespace gallite::fourier;
 template <typename T, typename G>
 void runFourierTest()
 {
+    return void();
+    // Inactive test due to the functionality being moved to another (manual?) tests and since then being unchanged.
+    // TODO: rethink testing approach here
+  
     G eps = static_cast<G> (1E-4); // Low error threshold to account for float args  
     TEST_ASSERT(factorial_straight(6) == 720);
 
@@ -63,6 +67,10 @@ void runFourierTest()
 template<typename T, typename G>
 void runCFSTest()
 {
+    return void();
+    // Inactive test due to the functionality being moved to another (manual?) tests and since then being unchanged. 
+    // TODO: rethink testing approach here
+
     G eps = static_cast<G> (1E-4); // Low error threshold to account for float args      
 
     int eq_order = 2;

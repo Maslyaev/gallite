@@ -141,10 +141,24 @@ std::vector<T> Array<T>::to_vector()
 template <typename T>
 PyObject* Array<T>::to_numpy(PyObject* numpy)
 {
-    PyObject *transformed, *nparray_constructor, *arr_elem;
-    
-    nparray_constructor = PyDict_GetItemString(numpy, (const char *) "empty");
+    PyObject *transformed, *nparray_constructor, *npcomplex128, *as_type, *arr_elem;
+
+    std::cout << "In to_numpy! \n";    
+    nparray_constructor = PyObject_GetAttrString(numpy, (const char *) "empty");
+    as_type = PyUnicode_FromString((const char *) "astype");
+    npcomplex128 = PyObject_GetAttrString(numpy, (const char *) "complex128");
+
     transformed = PyObject_CallFunction(nparray_constructor, (const char *) "i", this->size());
+    PyObject_CallMethodOneArg(transformed, as_type, npcomplex128);
+
+    PyTypeObject* type = transformed->ob_type;
+    const char* p = type->tp_name;
+    std::cout << "transformed np array element type is " << p << std::endl;
+
+    arr_elem = PyObject_GetItem(transformed, PyLong_FromLong(0));
+    type = arr_elem->ob_type;
+    p = type->tp_name;
+    std::cout << "arr_elem type is " << p << std::endl;
 
     int psize = this->size();
     for (int idx = 0; idx < psize; idx++)
@@ -161,7 +175,10 @@ PyObject* Array<T>::to_numpy(PyObject* numpy)
         // else
         //     throw std::runtime_error("Can not parse array into pythonic form. Expected real or complex number.")
 
-        arr_elem = pythontools::floatOrComplexToPythoic(this->at(idx));
+        if constexpr (std::is_same_v<T, float> || std::is_same_v<T, double> || std::is_same_v<T, long double> || std::is_same_v<T, int>)
+            arr_elem = pythontools::floatOrComplexToPythoic(this->at(idx));
+        else
+            arr_elem = pythontools::floatOrComplexToPythoic(this->at(idx).real());
         PyObject_SetItem(transformed, PyLong_FromLong(idx), arr_elem);
     }
 
@@ -227,7 +244,7 @@ void Array<T>::swap(int first, int second, int axis)
 template <typename T>
 T Array<T>::sum() const
 {
-    T sum, corr;
+    T sum(0.), corr(0.);
     for (int idx = 0; idx < vals.size(); idx++)
     {
         T y = vals.at(idx) - corr;

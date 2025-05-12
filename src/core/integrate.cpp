@@ -26,12 +26,19 @@ namespace gallite::integrate{
 
 template <typename T, typename G>
 Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>> equations, prod::Domain1D<G> domain, 
-                           std::vector<int> variables, std::vector<int> orders,
+                        //    std::vector<int> variables, std::vector<int> orders,
                            std::vector<operators::BoundaryCond<G, T>> bconds, 
                            int n_freq, bool include_heaviside)
-: variables(variables), domain(domain)
+: domain(domain) // variables(variables), 
 {
+    // std::vector<int> orders; std::vector<int> variables;
+    std::cout << "In Integrate obj constructor;\n";
+    auto [variables, orders] = equation::aggregate_system_var_info<T, G>(equations);
+    this->variables = variables;
+
+    std::cout << "Initialized Integrate object with " << variables.size() << "vars & " << orders.size() << " ords;\n";    
     array::Array<G> freq = domain.getFreqs();
+    std::cout << "N freqs" << freq.size() << '\n';
     int freq_size = freq.size();
     if (n_freq <= 0)
         n_freq = freq.size();
@@ -137,7 +144,7 @@ void Integrate<T, G>::setDisrepancies(int total_params,
     int boundary_conds_count = bconds.size();
 
     std::cout << "eq_conds_count: " << eq_conds_count << " cons_conds_count: " << cons_conds_count;
-    std::cout << "boundary_conds_count: " << eq_conds_count << '\n';
+    std::cout << " boundary_conds_count: " << eq_conds_count << '\n';
 
     discrepancies::OperatorDiscrepancy<T, G> od;
     operator_cond = std::vector<discrepancies::OperatorDiscrepancy<T, G>>(eq_conds_count, od);
@@ -163,9 +170,9 @@ void Integrate<T, G>::setDisrepancies(int total_params,
         for (int harmonic_idx = 0; harmonic_idx < basis.size(); harmonic_idx++)
         {
             operator_cond.at(basis.size() * eq_idx + harmonic_idx) = 
-                discrepancies::OperatorDiscrepancy<T, G> (basis.at(harmonic_idx), 
-                                                          harmonic_idx, series,
-                                                          equations.at(eq_idx), domain);
+                discrepancies::OperatorDiscrepancy<T, G>(basis.at(harmonic_idx), 
+                                                         harmonic_idx, series,
+                                                         equations.at(eq_idx), domain);
             std::cout << "Condition " << harmonic_idx << " set!\n";     
             operator_cond.at(basis.size() * eq_idx + harmonic_idx).createLambdas();
             discrepancies_func.at(discr_idx) = operator_cond.at(basis.size() * eq_idx + harmonic_idx).getEvalLambda();

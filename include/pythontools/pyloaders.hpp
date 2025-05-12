@@ -1,6 +1,9 @@
 #pragma once
 
+#ifndef PY_SSIZE_T_CLEAN
 #define PY_SSIZE_T_CLEAN
+#endif
+
 #include <Python.h>
 
 #include <array/array.hpp>
@@ -9,7 +12,7 @@
 namespace gallite::pyloaders
 {
 
-extern PyObject *PyZero, *PyOne; // = PyLong_FromLong(0), = PyLong_FromLong(1)
+// extern PyObject *PyZero, *PyOne; // = PyLong_FromLong(0), = PyLong_FromLong(1)
 
 template <typename T>
 void vectorFromPyList(std::pair<int, std::vector<T>>& res_vec, PyObject* pylist);

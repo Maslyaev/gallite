@@ -1,3 +1,5 @@
+#include <Python.h>
+
 #include <complex>
 #include <functional>
 #include <vector>
@@ -5,8 +7,6 @@
 #include <tuple>
 #include <iostream>
 #include <string>
-
-#include <Python.h>
 
 #include "core/onfunc.hpp"
 
@@ -61,6 +61,12 @@ GenericFuncOnFunc<T>::GenericFuncOnFunc(std::vector<int> vars, std::vector<int> 
     this->checkIntegrity(vars.size());
 }
 
+// template <typename T>
+// void GenericFuncOnFunc<T>::setIndepValLinearFunc(T a, T b) // TODO: implement function with inputs, cons. of mixed dep. & indep. args
+// {
+//     this->indep_val_linear_func = std::make_pair(a, b);
+// }
+
 template <typename T>
 void GenericFuncOnFunc<T>::checkIntegrity(const int dfuncs_size)
 {
@@ -69,7 +75,6 @@ void GenericFuncOnFunc<T>::checkIntegrity(const int dfuncs_size)
     {
         std::cout << "vsize " << vsize << " , d_ord size" << deriv_orders.size() << ", d_func_size" << dfuncs_size << '\n';
         throw std::invalid_argument("Detected mismatch between derivative orders, variables and passed derivatives.");
-
     }
     
     for (unsigned int arg_idx = 0; arg_idx < vsize; arg_idx++)
@@ -199,7 +204,11 @@ template<typename T>
 BasicFuncOnFunc<T> identityMap(std::vector<int> vars, std::vector<int> deriv_orders)
 {
     if (vars.size() != deriv_orders.size())
+    {
+        std::cout << "Got " << vars.size() << " vars and " << deriv_orders.size() << " deriv orders;\n";
         throw std::invalid_argument("Arguments indep functions and derivative orders must match in length.");
+
+    }
 
     std::function<T(std::vector<T>)> identity = std::function<T(std::vector<T>)>([](std::vector<T> arg)
                                                                                  {return static_cast <T> (arg[0]);});

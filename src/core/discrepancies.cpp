@@ -3,6 +3,7 @@
 #include <functional>
 #include <tuple>
 #include <numeric>
+#include <iostream>
 
 #include "array/array.hpp"
 #include "core/equation.hpp"
@@ -228,9 +229,6 @@ T Discrepancy<T, G>::diff(PARAMARR(T) parameters, int param_idx)
 template <typename T, typename G>
 void Discrepancy<T, G>::createLambdas()
 {
-    // std::cout << "In OperatorDiscrepancy: " << &(this->precalculated_additive) << ' ' << &(this->precalculated_multipliers);
-    // std::cout << ' ' << &(this->parameters_keys) << '\n';
-
     this->setEvalLambda();
     this->setGradLambdas();
 }
@@ -260,6 +258,7 @@ OperatorDiscrepancy<T, G>::OperatorDiscrepancy(const basisfunc::Harmonic<T, G>& 
     this->parameters_keys = input_equation.getParametersKeys();
     auto precalc = input_equation.getODParamMultipliers(basis_exp, harmonic_idx, series, 
                                                         this->parameters_keys, domain);
+    
     this->precalculated_additive     = precalc.first;
     this->precalculated_multipliers  = precalc.second;
         
@@ -293,6 +292,8 @@ template <typename T, typename G>
 InitialCondDiscrepancy<T, G>::InitialCondDiscrepancy(const std::map<int, fourier::CorrectedFourierSeries<T, G>>& series,
                                                      int var, int ord, G loc, T val) // TODO: implement arbitrary operator form
 {
+    std::cout << "Constructed bcond at " << loc << " with val " << val << "and var - ord of " << var << ' ' << ord << '\n';
+
     int condition_param_count = series.at(var).getParamCount();
     this->parameters_keys.reserve(condition_param_count);
     this->constructParamIdxs(series);

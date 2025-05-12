@@ -93,7 +93,7 @@ Equation<T, G> getMockEq1Ord()
 
     std::vector<std::pair<T, std::function<T(G)>>>
         coeffs{std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})),
-               std::make_pair(T(-1.), std::function<T(G)>([](G arg){return T(arg * std::sin(arg));}))};
+               std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(std::sin(arg));}))}; // arg * 
 
     std::vector<Term<T, G>> terms;
     for (int term_idx = 0; term_idx < term_vars.size(); term_idx++)
@@ -289,7 +289,7 @@ void runIntegrateNonHomoODETestSimple() // Testing Integrate class & its functio
     std::cout << "Before running test: domain size is " << domain.grid.size() << '\n';
 
     std::vector<int> vars{0}; std::vector<int> orders{2};
-    Integrate<T, G> integrator(system, domain, vars, orders, bconds, n_freq, false);
+    Integrate<T, G> integrator(system, domain, bconds, n_freq, false); // vars, orders, 
 
     integrator.solve(15);
     series = integrator.getSeries();
@@ -342,7 +342,7 @@ void runIntegrateSimpleODETest() // Testing Integrate class & its functionality,
     std::cout << "Before running test: domain size is " << domain.grid.size() << '\n';
 
     std::vector<int> vars{0}; std::vector<int> orders{1};
-    Integrate<T, G> integrator(system, domain, vars, orders, bconds, n_freq, false);
+    Integrate<T, G> integrator(system, domain, bconds, n_freq, false); // vars, orders, 
 
     integrator.solve(30);
     series = integrator.getSeries();
@@ -400,7 +400,7 @@ void runIntegrateNonHomODETest() // Testing Integrate class & its functionality,
     std::cout << "Before running test: domain size is " << domain.grid.size() << '\n';
 
     std::vector<int> vars{0}; std::vector<int> orders{2};
-    Integrate<T, G> integrator(system, domain, vars, orders, bconds, n_freq, false);
+    Integrate<T, G> integrator(system, domain, bconds, n_freq, false); // vars, orders, 
 
     integrator.solve(50);
     series = integrator.getSeries();

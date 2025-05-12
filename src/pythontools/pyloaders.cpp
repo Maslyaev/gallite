@@ -2,14 +2,16 @@
 #define PY_SSIZE_T_CLEAN
 #endif
 
+#include <Python.h>
+
 #include <string>
 #include <tuple>
 #include <stdexcept>
 #include <iostream>
 
-#include <Python.h>
 
 #include "array/array.hpp"
+#include "pythontools/pythonmisc.hpp"
 #include "pythontools/pyloaders.hpp"
 
 #ifndef complexf
@@ -27,8 +29,8 @@
 namespace gallite::pyloaders
 {
 
-PyObject* PyZero = PyLong_FromLong(0); // Where to implement Py_DecRef for these?
-PyObject* PyOne = PyLong_FromLong(1);
+// PyObject* PyZero = PyLong_FromLong(0); // Where to implement Py_DecRef for these?
+// PyObject* PyOne = PyLong_FromLong(1);
 
 template <typename T>
 void vectorFromPyList(std::pair<int, std::vector<T>>& res_vec, PyObject* pylist)
@@ -60,9 +62,12 @@ void vectorFromPyList(std::pair<int, std::vector<T>>& res_vec, PyObject* pylist)
             res_vec = std::make_pair(0, std::vector<T>());
             return void();    
         }
+        if (Py_IsNone(element))
+            continue;
         tempval = static_cast<T> (PyLong_AsDouble(element));
         res_vec.second.push_back(tempval);
     }
+    res_vec.second.shrink_to_fit();
 
     Py_DecRef(element);
 }
@@ -81,7 +86,7 @@ void arrayFromPyList(std::pair<int, array::Array<T>>& res_arr, PyObject* pylist,
 template <typename T>
 void arrayFromNumpy(std::pair<int, array::Array<T>>& res_arr, PyObject* nparray, PyObject* lib_dict)
 {
-    if (!PyDict_Check(lib_dict))
+    if (!PyModule_Check(lib_dict))
     {
         res_arr = std::make_pair(0, array::Array<T>());
         return void();
@@ -107,6 +112,8 @@ void arrayFromNumpy(std::pair<int, array::Array<T>>& res_arr, PyObject* nparray,
     output_vec.reserve(size);
 
     PyObject *element;
+
+    std::cout << "Translated array:";
     for (int i = 0; i < size; i++)
     {
         element = PyObject_GetItem(nparray, PyLong_FromLong(i));
@@ -116,10 +123,21 @@ void arrayFromNumpy(std::pair<int, array::Array<T>>& res_arr, PyObject* nparray,
             res_arr = std::make_pair(0, array::Array<T>());
             return void();
         }
-        tempval = static_cast<T> (PyLong_AsDouble(element));
+
+        if (PyLong_Check(element))
+            tempval = static_cast<T> (PyLong_AsDouble(element));
+
+        else 
+        {
+            if constexpr (std::is_same_v<T, float> || std::is_same_v<T, double> || std::is_same_v<T, long double>)
+                tempval = T(PyFloat_AsDouble(element));
+            else
+                tempval = pythontools::pyComplex_AsTrueCComplex<T>(element);
+        }
+        std::cout << tempval << ' ';
         output_vec.push_back(tempval);
     }
-
+    std::cout << '\n';
     Py_DecRef(element);
     res_arr.second.from_vector(output_vec);
 
@@ -129,7 +147,7 @@ void arrayFromNumpy(std::pair<int, array::Array<T>>& res_arr, PyObject* nparray,
 template <typename T>
 void arrayFromTorch(std::pair<int, array::Array<T>>& res_arr, PyObject* torch_array, PyObject* lib_dict)
 {
-    if (!PyDict_Check(lib_dict))
+    if (!PyModule_Check(lib_dict))
         throw std::invalid_argument("Expected lib dictionary having pythonic dict type.");
 
     PyObject* psize, *sizefunc;
@@ -146,7 +164,7 @@ void arrayFromTorch(std::pair<int, array::Array<T>>& res_arr, PyObject* torch_ar
 
     sizefunc = PyUnicode_FromString((const char *) "size");
     psize = PyObject_CallMethodNoArgs(torch_array, sizefunc);
-    psize = PyObject_GetItem(psize, pyloaders::PyZero);
+    psize = PyObject_GetItem(psize, PyLong_FromLong(0));
     size = static_cast<int> (PyLong_AsLong(psize));
     Py_DecRef(psize); Py_DecRef(sizefunc);
 
@@ -172,7 +190,19 @@ void arrayFromTorch(std::pair<int, array::Array<T>>& res_arr, PyObject* torch_ar
             return void();
         }
 
-        tempval = static_cast<T> (PyLong_AsDouble(PyObject_CallMethodNoArgs(element, item_str)));
+        element = PyObject_CallMethodNoArgs(element, item_str);
+
+        if (PyLong_Check(element))
+            tempval = static_cast<T> (PyLong_AsDouble(element));
+
+        else 
+        {
+            if constexpr (std::is_same_v<T, float> || std::is_same_v<T, double> || std::is_same_v<T, long double>)
+                tempval = T(PyFloat_AsDouble(element));
+            else
+                tempval = pythontools::pyComplex_AsTrueCComplex<T>(element);
+        }
+
         output_vec.push_back(tempval);
     }
 
@@ -196,14 +226,20 @@ std::pair<int, array::Array<T>> arrayFromPyobj(PyObject* pyobj, const char mode,
     if (mode == 'l')
     {
         arrayFromPyList(output, pyobj, lib);
+        std::cout << "List-formated pyobj parsed into array. Success flag: " << output.first << '\n';         
+        return output;
     }
     else if (mode == 'n')
     {
         arrayFromNumpy(output, pyobj, lib);
+        std::cout << "Numpy-formated pyobj parsed into array. Success flag: " << output.first << '\n'; 
+        return output;
     }
     else if (mode == 't')
     {
         arrayFromTorch(output, pyobj, lib);
+        std::cout << "Torch.tensor-formated pyobj parsed into array. Success flag: " << output.first << '\n';         
+        return output;
     }
     else
     {
@@ -301,13 +337,18 @@ PyObject* torchInit() // const char* py_path
 
     if (torch != NULL)
     {
-        PyObject *torch_dict = PyModule_GetDict(torch);
+        // PyObject *torch_dict = PyModule_GetDict(torch);
 
-        if (!torch_dict) {
-            return nullptr;
-        }
+        // if (!torch_dict) {
+        //     std::cout << "Failed to load module dict from torch.\n";
+        //     return nullptr;
+        // }
+
+        // PyTypeObject* type = torch_dict->ob_type;
+        // const char* p = type->tp_name;
+        // std::cout << "torch_dict type is " << p << std::endl;        
         
-        return torch_dict;
+        return torch;
     }
     else
     {
@@ -326,13 +367,18 @@ PyObject* numpyInit() // const char* py_path
 
     if (numpy != NULL)
     {
-        PyObject *numpy_dict = PyModule_GetDict(numpy);
+        // PyObject *numpy_dict = PyModule_GetDict(numpy);
 
-        if (!numpy_dict) {
-            return nullptr;
-        }
+        // if (!numpy_dict) {
+        //     std::cout << "Failed to load module dict from numpy.\n";            
+        //     return nullptr;
+        // }
         
-        return numpy_dict;
+        // PyTypeObject* type = numpy_dict->ob_type;
+        // const char* p = type->tp_name;
+        // std::cout << "numpy_dict type is " << p << std::endl;        
+
+        return numpy;
     }
     else
     {

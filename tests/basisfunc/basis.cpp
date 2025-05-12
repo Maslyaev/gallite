@@ -35,8 +35,12 @@ void runBasisTest()
         Monomial<T, G> monomial_second_ord(2);
         TEST_ASSERT(std::abs(monomial_second_ord(static_cast <G> (2.)) - static_cast <T> (4.)) < eps);
 
+        std::cout << "monomial_second_ord assert passed!\n";
+
         Monomial<T, G> monomial_first_ord(1, std::function([](G arg){return static_cast <T> (5.);}));
         TEST_ASSERT(std::abs(monomial_first_ord(static_cast <G> (2.)) - static_cast <T> (10.)) < eps);
+
+        std::cout << "monomial_first_ord assert passed!\n";
 
         G loc = static_cast <G> (2.);
         std::function<T(G)> heaviside_part([loc](G arg){return T(heaviside<G>(arg - loc));});
@@ -45,13 +49,19 @@ void runBasisTest()
         TEST_ASSERT(std::abs(monomial_heaviside(static_cast <G> (-12.))) < eps && 
                     std::abs(monomial_heaviside(static_cast <G> (5.)) - static_cast <T> (27.)) < eps);
 
+        std::cout << "monomial_heaviside assert passed!\n";
+
         G freq = static_cast<G>(2.) * getPI<G>();
         std::function<T(G)> intrinsic_coeff = std::function<T(G)>([freq](G arg){return T(0., 1.) * T(arg) * T(freq);});
         Harmonic<T, G> basic_harmonic(freq, intrinsic_coeff);
 
         G point = static_cast<G>(1.);
+        std::cout << basic_harmonic(point) << ' ' << intrinsic_coeff(point) * 
+                             std::exp(T(0., 1.) * T(freq) * point) << '\n'; // T(0., 1.) * T(2.) *getPI<T>() * 
         TEST_ASSERT(std::abs(basic_harmonic(point) - intrinsic_coeff(point) * 
-                             std::exp(T(0., 1.) * T(2.) * T(freq) * getPI<T>() * point)) < eps);
+                             std::exp(T(0., 1.) * T(freq) * point)) < eps); //  T(0., 1.) * T(2.) * * getPI<T>()
+
+        std::cout << "basic_harmonic assert passed!\n";    
     }
     else if constexpr (std::is_same<T, float>::value || std::is_same<T, double>::value || std::is_same<T, long double>::value)
     {

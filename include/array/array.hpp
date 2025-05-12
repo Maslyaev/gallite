@@ -1,11 +1,11 @@
 #pragma once
 
+#include <Python.h>
+
 #include <vector>
 #include <complex>
 #include <tuple>
 #include <functional>
-
-#include <Python.h>
 
 namespace gallite::array
 {

@@ -27,6 +27,7 @@ class GenericFuncOnFunc
 {
     protected:
     using calltype = std::function<T(std::vector<T>)>;
+    std::pair<T, T> indep_val_linear_func = std::pair<T, T>(T(1.), T(0.));
 
     const std::vector<int> vars;
     const std::vector<int> deriv_orders;
@@ -42,6 +43,8 @@ class GenericFuncOnFunc
 
     GenericFuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, bool is_identity = false); //  = 0 virtual ~
     //  calltype func, std::vector<calltype> dfuncs, 
+
+    // void setIndepValLinearFunc(T a, T b);
 
     void checkIntegrity(const int dfuncs_size); // virtual  = 0
     

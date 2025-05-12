@@ -425,7 +425,7 @@ void runIntegrateSimplestODETest() // Testing Integrate class & its functionalit
     std::cout << "Before running test: domain size is " << domain.grid.size() << '\n';
 
     std::vector<int> vars{'u'}; std::vector<int> orders{1};
-    Integrate<T, G> integrator(system, domain, vars, orders, bconds, n_freq, true);
+    Integrate<T, G> integrator(system, domain, bconds, n_freq, true); // vars, orders, 
 
     integrator.solve(15);
     series = integrator.getSeries();
@@ -477,7 +477,7 @@ void runIntegrateLVTest() // Testing Integrate class & its functionality, not th
     std::cout << "Before running test: domain size is " << domain.grid.size() << '\n';
 
     std::vector<int> vars{'u'}; std::vector<int> orders{2};
-    Integrate<T, G> integrator(system, domain, vars, orders, bconds, n_freq, false);
+    Integrate<T, G> integrator(system, domain, bconds, n_freq, false); // vars, orders, 
 
     integrator.solve(15);
     series = integrator.getSeries();
@@ -530,7 +530,7 @@ void runIntegrateNonHomODETest() // Testing Integrate class & its functionality,
     std::cout << "Before running test: domain size is " << domain.grid.size() << '\n';
 
     std::vector<int> vars{'u'}; std::vector<int> orders{2};
-    Integrate<T, G> integrator(system, domain, vars, orders, bconds, n_freq, false);
+    Integrate<T, G> integrator(system, domain, bconds, n_freq, false); // vars, orders, 
 
     integrator.solve(15);
     series = integrator.getSeries();
@@ -581,7 +581,7 @@ void runIntegrateODESystemTest() // Testing Integrate class & its functionality,
     std::cout << "Before running test: domain size is " << domain.grid.size() << '\n';
 
     std::vector<int> vars{0, 1}; std::vector<int> orders{1, 1};
-    Integrate<T, G> integrator(system, domain, vars, orders, bconds, n_freq, false);
+    Integrate<T, G> integrator(system, domain, bconds, n_freq, false); // vars, orders,
 
     integrator.solve(20);
     series = integrator.getSeries();

@@ -184,6 +184,32 @@ PARAMARR(T)& ParamInitializer<T, G>::getParams()
     return parameters;
 }
 
+std::pair<std::set<int>, std::map<int, int>> 
+    generic_aggregate_var_info(const std::vector<std::pair<std::set<int>, std::map<int, int>>> args)
+{
+    std::set<int> aggregated_vars;
+    std::map<int, int> aggr_associated_ords;
+
+    for (std::pair<std::set<int>, std::map<int, int>> arg_pair : args) // Maybe, switch to using objects by reference
+    {
+        aggregated_vars.merge(arg_pair.first);
+
+        for (auto const& [var, max_ord] : arg_pair.second)
+        {
+            if (aggr_associated_ords.find(var) == aggr_associated_ords.end())
+            {
+                aggr_associated_ords.emplace(std::make_pair(var, max_ord));
+            }
+            else
+            {
+                if (aggr_associated_ords.at(var) < max_ord)
+                    aggr_associated_ords.at(var) = max_ord;
+            }            
+        }
+    }
+    return std::make_pair(aggregated_vars, aggr_associated_ords);
+}
+
 template <typename T, typename G> 
 Factor<T, G>::Factor(){}
 
@@ -194,7 +220,38 @@ Factor<T, G>::Factor(std::vector<int> vars, std::vector<int> deriv_orders, int p
 {
     checkSize();
 
-    nonhomogeneous = (pow) ? true : false; // std::all_of(pow.begin(), pow.end(), std::bind(std::equal_to<>(), std::placeholders::_1, 0));
+    nonhomogeneous = (pow) ? false : true; // std::all_of(pow.begin(), pow.end(), std::bind(std::equal_to<>(), std::placeholders::_1, 0));
+    std::cout << "Setting coeff with power " << pow << " NH " << nonhomogeneous << '\n';
+    std::cout << "vars: "; 
+    for (int var : vars)
+        std::cout << var; std:: cout << " and deriv axes: ";
+    for (int dord : deriv_orders)
+        std::cout << dord; std:: cout << "\n";
+
+}
+
+template <typename T, typename G> 
+std::pair<std::set<int>, std::map<int, int>> Factor<T, G>::aggregate_var_info() const
+{
+    std::set<int> unique_variables;
+    std::map<int, int> associated_orders;
+
+    for (int idx = 0; idx < vars.size(); idx++)
+    {
+        unique_variables.insert(vars.at(idx));
+
+        if (associated_orders.find(vars.at(idx)) == associated_orders.end())
+        {
+            associated_orders.emplace(std::make_pair(vars.at(idx), deriv_orders.at(idx)));
+        }
+        else
+        {
+            if (associated_orders.at(vars.at(idx)) < deriv_orders.at(idx))
+                associated_orders.at(vars.at(idx)) = deriv_orders.at(idx);
+        }
+    }
+
+    return std::make_pair(unique_variables, associated_orders);
 }
 
 template <typename T, typename G>
@@ -290,9 +347,12 @@ T Factor<T, G>::operator()(G arg, std::map<int, fourier::CorrectedFourierSeries<
 template <typename T, typename G> 
 std::function<T(G)> getElementaryCallable(const Term<T, G>& term)
 {
-    return std::function<T(G)>([const_part = term.coeff_const_part, func_part = term.coeff_eval_part](G arg)
-                               {return const_part * T(func_part(arg));});
+    return std::function<T(G)>([ifr = term.indep_func_recalc,
+                                const_part = term.coeff_const_part, 
+                                func_part = term.coeff_eval_part](G arg)
+                               {return const_part * T(func_part(ifr.first * arg + ifr.second));});
 }
+
 
 template <typename T, typename G>
 Term<T, G>::Term(){}
@@ -303,6 +363,25 @@ Term<T, G>::Term(std::vector<Factor<T, G>> factors,
 : factors(factors), coeff_const_part(coeff.first), coeff_eval_part(coeff.second)
 {
     nonhomogeneity = std::all_of(factors.begin(), factors.end(), [](Factor<T, G> const arg){return arg.nonhomogeneous;});
+    std::cout << "Constructed term with coeff (const part) " << coeff_const_part << '\n';
+}
+
+template <typename T, typename G> 
+std::pair<std::set<int>, std::map<int, int>> Term<T, G>::aggregate_var_info() const
+{
+    std::vector<std::pair<std::set<int>, std::map<int, int>>> factors_info;
+    factors_info.reserve(factors.size());
+    for (int factor_idx = 0; factor_idx < factors.size(); factor_idx++)// (Factor<T, G> const& factor : factors)
+        factors_info.push_back(factors.at(factor_idx).aggregate_var_info());
+    // std::pair<std::set<int>, std::map<int, int>> res = generic_aggregate_var_info(factors_info);
+    // return res;
+    return generic_aggregate_var_info(factors_info);
+}
+
+template <typename T, typename G>
+void Term<T, G>::setIndepFuncRecalcParams(G a, G b)
+{
+    this->indep_func_recalc = std::make_pair(a, b);
 }
 
 template <typename T, typename G>
@@ -327,6 +406,9 @@ std::pair<std::vector<int>, std::vector<int>> Term<T, G>::getFactorKeys() const
             }
         }
     }
+    // for (int elem_idx = 0; elem_idx < resulting_factors.size(); elem_idx++)
+    //     std::cout << resulting_factors[elem_idx] << " - " << resulting_deriv_ords[elem_idx] << ' ';
+    // std::cout << '\n';
     return std::make_pair(resulting_factors, resulting_deriv_ords);
 }
 
@@ -356,14 +438,14 @@ T Term<T, G>::operator()(G arg, std::map<int, fourier::CorrectedFourierSeries<T,
                 }
                 val += fval;
             }
-            return val * coeff_eval_part(arg) * coeff_const_part;
+            return val * coeff_eval_part(indep_func_recalc.first * arg + indep_func_recalc.first) * coeff_const_part;
         }
         else
             return T(0.);
     }
     else if (d_ord == 0)
     {
-        T val = coeff_eval_part(arg) * coeff_const_part;
+        T val = coeff_eval_part(indep_func_recalc.first * arg + indep_func_recalc.first) * coeff_const_part;
 
         for (int idx = 0; idx < this->size(); idx++)
         {
@@ -619,12 +701,14 @@ Equation<T, G>::Equation(std::vector<Term<T, G>> terms)
         if (term.nonhomogeneity)
         {
             indep_func_terms.push_back(term);
+            std::cout << "Got non-homogeneous term!\n";
             continue;
         }
 
         if (!term.allIdentityOnFunc())
         {
             unreduced_part_terms.push_back(term);
+            std::cout << "Got term with non-identity function on it!\n";            
             continue;
         }
 
@@ -641,6 +725,17 @@ Equation<T, G>::Equation(std::vector<Term<T, G>> terms)
     params_occurence.shrink_to_fit();
     indep_func_terms.shrink_to_fit();
     unreduced_part_terms.shrink_to_fit();
+}
+
+template <typename T, typename G>
+std::pair<std::set<int>, std::map<int, int>> Equation<T, G>::aggregate_var_info() const
+{
+    std::vector<std::pair<std::set<int>, std::map<int, int>>> terms_info;
+    terms_info.reserve(terms.size());
+    for (int term_idx = 0; term_idx < terms.size(); term_idx++) // (Factor<T, G> const& term : terms)
+        terms_info.push_back(terms.at(term_idx).aggregate_var_info());
+
+    return generic_aggregate_var_info(terms_info);
 }
 
 template <typename T, typename G>
@@ -680,7 +775,7 @@ std::vector<std::vector<std::pair<int, int>>> Equation<T, G>::getParametersKeys(
         std::vector<std::vector<std::pair<int, int>>> param_keys;
         for (int var : vec)
         {
-            std::vector<std::pair<int, int>> var_param_keys;         
+            std::vector<std::pair<int, int>> var_param_keys;
             for (int idx_coef = 0; idx_coef < (*solution_series).at(var).getParamCount(); idx_coef++)
             {
                 std::pair<int, int> pair = std::make_pair(var, idx_coef);
@@ -735,9 +830,10 @@ std::pair<T, std::vector<T>>
         {
             std::vector<std::function<T(G)>> intrinsic_coeffs;
             intrinsic_coeffs.reserve(term_repr_for_parsing.size() + 1);
-            intrinsic_coeffs.push_back(std::function<T(G)>([ccp = term.coeff_const_part,
+            intrinsic_coeffs.push_back(std::function<T(G)>([ifr = term.indep_func_recalc,
+                                                            ccp = term.coeff_const_part,
                                                             cep = term.coeff_eval_part](G arg)
-                                                           {return ccp * cep(arg);}));
+                                                           {return ccp * cep(ifr.first * arg + ifr.second);}));
                                                       
             T exponential = - basis_exp.exponent;
             int power = 0;
@@ -859,6 +955,26 @@ std::pair<T, std::vector<T>>
     }
 
     return std::make_pair(additive_val, multipliers);
+}
+
+template <typename T, typename G>
+std::pair<std::vector<int>, std::vector<int>> aggregate_system_var_info(const std::vector<Equation<T, G>>& equations)
+{
+    std::vector<std::pair<std::set<int>, std::map<int, int>>> equations_info;
+    equations_info.reserve(equations.size());
+    for (int equation_idx = 0; equation_idx < equations.size(); equation_idx++)// (Equation<T, G> const& eq : equations)
+        equations_info.push_back(equations.at(equation_idx).aggregate_var_info());
+    std::pair<std::set<int>, std::map<int, int>> info = generic_aggregate_var_info(equations_info);
+
+    std::vector<int> variables(info.first.size());
+    std::vector<int> deriv_ords(info.first.size(), 0);
+
+    std::copy(info.first.begin(), info.first.end(), variables.begin());
+
+    for (auto const& [var, ord] : info.second)
+        deriv_ords.at(var) = ord;
+
+    return std::make_pair(variables, deriv_ords);
 }
 
 
@@ -986,5 +1102,26 @@ template std::function<complexdd(long double)>
 
 template std::function<complexdd(complexdd)> 
     getElementaryCallable<complexdd, complexdd>(const Term<complexdd, complexdd>& term);
+
+// aggregate_system_var_info
+
+template std::pair<std::vector<int>, std::vector<int>>
+    aggregate_system_var_info<complexf, float>(const std::vector<Equation<complexf, float>>& equations);
+
+template std::pair<std::vector<int>, std::vector<int>>
+    aggregate_system_var_info<complexf, complexf>(const std::vector<Equation<complexf, complexf>>& equations);
+
+template std::pair<std::vector<int>, std::vector<int>>
+    aggregate_system_var_info<complexd, double>(const std::vector<Equation<complexd, double>>& equations);
+
+template std::pair<std::vector<int>, std::vector<int>>
+    aggregate_system_var_info<complexd, complexd>(const std::vector<Equation<complexd, complexd>>& equations);
+
+template std::pair<std::vector<int>, std::vector<int>>
+    aggregate_system_var_info<complexdd, long double>(const std::vector<Equation<complexdd, long double>>& equations);
+
+template std::pair<std::vector<int>, std::vector<int>>
+    aggregate_system_var_info<complexdd, complexdd>(const std::vector<Equation<complexdd, complexdd>>& equations); 
+
 
 } // namespace gallite::equation

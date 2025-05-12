@@ -28,17 +28,35 @@ void runArrayTest()
     Array<T> z_vector_10 = zeros<T>({10});
     TEST_ASSERT(is_close(z_int_10, z_vector_10));
     
+    std::cout << "first part executed!\n";
+
     Array<T> o_int_10 = ones<T>(10);
     Array<T> o_vector_10 = ones<T>({10});
+    for (auto const& elem: o_int_10)
+        std::cout << elem << ' '; std::cout << '\n';
+
+    for (auto const& elem: o_vector_10)
+        std::cout << elem << ' '; std::cout << '\n';        
     TEST_ASSERT(is_close(o_int_10, o_vector_10));
+    
+    std::cout << o_int_10.sum() << '\n';    
+    std::cout << std::abs(o_int_10.sum() - static_cast<T>(10.)) << ' ' << std::abs(static_cast<T>(1E-7)) << '\n';
     TEST_ASSERT(std::abs(o_int_10.sum() - static_cast<T>(10.)) < std::abs(static_cast<T>(1E-7)));
+
+    std::cout << "second part executed!\n";
 
     Array<T> z_like_o = zeros_like<T>(o_int_10);
     Array<T> o_like_z = ones_like<T>(z_int_10);
+    for (auto const& elem: z_like_o)
+        std::cout << elem << ' '; std::cout << '\n';    
     Array<T> oned_z = z_like_o + static_cast<T> (1.);
     Array<T> zeroed_o = o_like_z - static_cast<T> (1.);
+    for (auto const& elem: z_like_o)
+        std::cout << elem << ' '; std::cout << '\n';
     TEST_ASSERT(is_close(z_like_o, zeroed_o));
     TEST_ASSERT(is_close(o_like_z * z_like_o, z_like_o))
+
+    std::cout << "third part executed!\n";
 
     Array<T> exemp_t = linspace<T>(static_cast<T> (0.), static_cast<T> (10.), 101);
     Array<T> sliced_t_1 = exemp_t.get_slice({1, exemp_t.size() - 1, 1});
@@ -98,15 +116,19 @@ void typeConversions()
 
 int main()
 {
+    std::cout << "Float:\n";    
     runArrayTest <float> ();
     typeConversions <float> ();
 
+    std::cout << "Double:\n";
     runArrayTest <double> ();
     typeConversions <double> ();
 
+    std::cout << "Long double:\n";
     runArrayTest <long double> ();
     typeConversions <long double> ();
 
+    std::cout << "Complex:\n";
     runArrayTest <complexf> ();
     runArrayTest <complexd> ();
     runArrayTest <complexdd> ();

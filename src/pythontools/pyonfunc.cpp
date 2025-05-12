@@ -182,7 +182,7 @@ T TorchNNFunc<T>::grad(const std::vector<T> arg, int input_der_idx,
     this->call_single_sample(nn_pred, nn_inputs, arg, true);
     nn_pred = PyObject_CallMethod(nn_pred, (const char*) "getitem", (const char*) "Oi", Py_Ellipsis, output_idx); // GETITEM
     sumfunc = PyUnicode_FromString((const char *) "sum");
-    nn_pred = PyObject_CallMethodOneArg(nn_pred, sumfunc, pyloaders::PyZero);
+    nn_pred = PyObject_CallMethodOneArg(nn_pred, sumfunc, PyLong_FromLong(0));
     Py_DecRef(sumfunc);
 
     grad_eval = PyDict_GetItemString(this->torch_module, (const char *) "autograd");
@@ -190,7 +190,7 @@ T TorchNNFunc<T>::grad(const std::vector<T> arg, int input_der_idx,
 
     grad_vals = PyObject_CallFunctionObjArgs(grad_eval, nn_pred, nn_inputs, Py_False, Py_True);
     getitemname = PyDict_GetItemString(grad_eval, (const char *) "getitem");
-    grad_vals = PyObject_CallMethodOneArg(grad_vals, getitemname, pyloaders::PyZero);
+    grad_vals = PyObject_CallMethodOneArg(grad_vals, getitemname, PyLong_FromLong(0));
     Py_DecRef(getitemname);
 
     grad_vals = PyObject_CallMethod(grad_vals, (const char*) "getitem", (const char*) "Oi", Py_Ellipsis, input_der_idx); // GETITEM
@@ -227,7 +227,7 @@ array::Array<T> TorchNNFunc<T>::grad(const std::vector<array::Array<T>> arg, int
     
     nn_pred = PyObject_CallMethod(nn_pred, (const char*) "getitem", (const char*) "Oi", Py_Ellipsis, output_idx); // GETITEM    
     sumfunc = PyUnicode_FromString((const char *) "sum");
-    nn_pred = PyObject_CallMethodOneArg(nn_pred, sumfunc, pyloaders::PyZero);
+    nn_pred = PyObject_CallMethodOneArg(nn_pred, sumfunc, PyLong_FromLong(0));
     Py_DecRef(sumfunc);
 
     grad_eval = PyDict_GetItemString(this->torch_module, (const char *) "autograd");
@@ -235,7 +235,7 @@ array::Array<T> TorchNNFunc<T>::grad(const std::vector<array::Array<T>> arg, int
 
     grad_vals = PyObject_CallFunctionObjArgs(grad_eval, nn_pred, nn_inputs, Py_False, Py_True);
     getitemname = PyDict_GetItemString(grad_eval, (const char *) "getitem");
-    grad_vals = PyObject_CallMethodOneArg(grad_vals, getitemname, pyloaders::PyZero);
+    grad_vals = PyObject_CallMethodOneArg(grad_vals, getitemname, PyLong_FromLong(0));
     Py_DecRef(getitemname);
 
     grad_vals = PyObject_CallMethod(grad_vals, (const char*) "getitem", (const char*) "Oi", Py_Ellipsis, input_der_idx); // GETITEM
