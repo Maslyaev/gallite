@@ -6,6 +6,7 @@
 #include <set>
 #include <tuple>
 #include <complex>
+#include <memory>
 
 #include "array/array.hpp"
 #include "array/linalg.hpp"
@@ -75,7 +76,7 @@ struct Factor
     const std::vector<int> deriv_orders; // Diff for ODE only
     int pow;
     
-    const onfunc::GenericFuncOnFunc<T> func_on_factor;
+    onfunc::GenericFuncOnFunc<T> func_on_factor; // const 
 
     Factor();
 
@@ -110,12 +111,12 @@ struct Term
     T coeff_const_part;
 
     std::pair<G, G> indep_func_recalc = std::pair<G, G>(G(1.), G(0.));
-    const std::function<T(G)> coeff_eval_part;
+    std::unique_ptr<onfunc::AbstractCoeff<G>> coeff_eval_part; // const or add const_cast
 
     Term();
 
-    Term(std::vector<Factor<T, G>> factors,
-         std::pair<T, std::function<T(G)>> coeff = std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})));
+    Term(std::vector<Factor<T, G>> factors, T coeff_const_part, 
+         std::unique_ptr<onfunc::AbstractCoeff<G>>& coeff_eval_part);
 
     std::pair<std::set<int>, std::map<int, int>> aggregate_var_info() const;
 

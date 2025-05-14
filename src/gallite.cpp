@@ -8,6 +8,7 @@
 #define PY_SSIZE_T_CLEAN
 #endif
 
+#include <memory>
 #include <Python.h>
 #include <complex>
 #include <vector>
@@ -165,7 +166,6 @@ std::pair<int, int> getANNCounts(PyObject* ann)
     return std::make_pair(inputs, outputs);
 }
 
-
 template <typename T, typename G>
 std::pair<int, equation::Term<T, G>> termFromPythonic(PyObject* term_pydict, 
                                                       PyObject* numpy,
@@ -178,7 +178,7 @@ std::pair<int, equation::Term<T, G>> termFromPythonic(PyObject* term_pydict,
     std::vector<int> powers;
     std::vector<onfunc::GenericFuncOnFunc<T>> funcs_on_funcs;
 
-    std::pair<T, std::function<T(G)>> coeff;
+    T coeff_const_part; std::unique_ptr<onfunc::AbstractCoeff<G>> coeff_eval_part;
 
     PyObject* pyvars = PyDict_GetItemString(term_pydict, (const char*) "var");
     Py_ssize_t psize = PyList_Size(pyvars);
@@ -195,31 +195,40 @@ std::pair<int, equation::Term<T, G>> termFromPythonic(PyObject* term_pydict,
 
         if (!strcmp(key_str, (char*) "coeff"))
         {
-            std::function<T(G)> ones_func = std::function<T(G)>([](G arg){return T(1.);});
+            // std::unique_ptr<onfunc::AbstractCoeff<G>> ones_func();
             if (PyLong_Check(value))
             {
-                coeff = std::make_pair( T(PyLong_AsLong(value)), ones_func );
+                coeff_const_part = T(PyLong_AsLong(value));
+                coeff_eval_part = onfunc::noEvalCoeff<G>();
+                // coeff = std::make_pair( T(PyLong_AsLong(value)), ones_func );
             }
             else if (PyFloat_Check(value))
             {
-                coeff = std::make_pair( T(PyFloat_AsDouble(value)), ones_func );
+                coeff_const_part = T(PyFloat_AsDouble(value));
+                coeff_eval_part = onfunc::noEvalCoeff<G>();                
+                // coeff = std::make_pair(, ones_func );
             }
             else if (PyCallable_Check(value))
             {
-
-                coeff = std::make_pair( T(1.), 
-                    std::function<T(G)>([pyeval = value](G arg)
-                                        {if constexpr (std::is_same_v<G, float> || std::is_same_v<G, double> || std::is_same_v<G, long double>)
-                                            return pythontools::pyComplex_AsTrueCComplex<T>(PyObject_CallOneArg(pyeval,
-                                                                                            PyFloat_FromDouble(arg)));
-                                         else
-                                            return pythontools::pyComplex_AsTrueCComplex<T>(PyObject_CallOneArg(pyeval,
-                                                                                            pythontools::floatOrComplexToPythoic<G>(arg)));})); // Introduce pythonic eval function
+                std::cout << "PyCallableCoeff must be declared somewhere nearby!\n";
+                coeff_const_part =  T(1.);
+                coeff_eval_part = std::unique_ptr(&onfunc::PyCallableCoeff<G>(value));
+                // Implement coeffs as separate structs
+                // coeff = std::make_pair( T(1.), std::unique_ptr(&onfunc::PyCallableCoeff<G>(value)));// Make the callable function safe!
+                    // std::function<T(G)>([pyeval = value](G arg) 
+                    //                     {
+                    //                      if constexpr (std::is_same_v<G, float> || std::is_same_v<G, double> || std::is_same_v<G, long double>)
+                    //                         return pythontools::pyComplex_AsTrueCComplex<T>(PyObject_CallOneArg(pyeval,
+                    //                                                                         PyFloat_FromDouble(arg)));
+                    //                      else
+                    //                         return pythontools::pyComplex_AsTrueCComplex<T>(PyObject_CallOneArg(pyeval,
+                    //                                                                         pythontools::floatOrComplexToPythoic<G>(arg)));})); // Introduce pythonic eval function
             }
             else
             {
                 std::cout << "Incorrect form of coefficients, set coeff as ones." << '\n';
-                coeff = std::make_pair( T(1.), ones_func);
+                coeff_const_part =  T(1.);
+                coeff_eval_part = onfunc::noEvalCoeff<G>();    
             }
         }
         else if (!strcmp(key_str, (char*) "var"))
@@ -318,7 +327,7 @@ std::pair<int, equation::Term<T, G>> termFromPythonic(PyObject* term_pydict,
                                                                                     powers, funcs_on_funcs);
 
     if (factors.first)
-        return std::make_pair(1, equation::Term<T, G>(factors.second, coeff));
+        return std::make_pair(1, equation::Term<T, G>(factors.second, coeff_const_part, coeff_eval_part));
     else
         return std::make_pair(0, equation::Term<T, G>());
 
@@ -414,13 +423,13 @@ std::pair<int, array::Array<T>> prepareGrid(PyObject* pygrid, PyObject* numpy, P
 
     if (!ndarray_class)
     {
-        std::cout << "Failed to load numpy classes.\n";        
+        std::cout << "Failed to load numpy classes.\n";
     }
 
 
     if (!tensor_class)
     {
-        std::cout << "Failed to load torch classes.\n";        
+        std::cout << "Failed to load torch classes.\n";
     }
 
     if (PyList_Check(pygrid))
@@ -525,13 +534,8 @@ std::pair<int, G> parseBCondLoc(PyObject *location)
     G loc;
     Py_ssize_t pos = 0;
     PyObject *key, *value;
-    std::cout << "!!!! approached BCOND PARSING !!!!\n";
     while (PyDict_Next(location, &pos, &key, &value))
     {
-        std::cout << "!!!! IN BCOND LOC PARSING !!!!\n";
-        PyTypeObject* type = value->ob_type;
-        const char* p = type->tp_name;
-        std::cout << "bcond loc type is " << p << std::endl;
         if constexpr (std::is_same_v<G, float> || std::is_same_v<G, double> || std::is_same_v<G, long double>)
             loc = G(PyFloat_AsDouble(value));
         else
@@ -579,6 +583,8 @@ std::pair<int, std::vector<operators::BoundaryCond<G, T>>> prepareCond(PyObject*
     }
 
     G cappa_coeff_minus_1 = (domain.right() + (domain.grid.at(1) - domain.grid.at(0)) - domain.left()) / (G(2.)*equation::getPI<G>());
+
+    std::cout << "cappa_coeff_minus_1 is " << cappa_coeff_minus_1 << '\n';
 
     Py_ssize_t psize = PyList_Size(cond_pylist);
     int cond_count(psize);
@@ -735,7 +741,7 @@ PyObject* gallite_solve(PyObject *pyequation, PyObject*pygrid, PyObject *pycondi
     {
         Py_DecRef(numpy); Py_DecRef(torch);
         Py_DecRef(sys); // Py_DecRef(sys_path); Py_DecRef(folder_path);
-        Py_DecRef(pyequation); Py_DecRef(pygrid); Py_DecRef(pyconditions);
+        // Py_DecRef(pyequation); Py_DecRef(pygrid); Py_DecRef(pyconditions);
         std::cout << "Warning! Solver did not manage to parse grid object. Returning null solution object.\n";
         return NULL;
     }
@@ -748,7 +754,7 @@ PyObject* gallite_solve(PyObject *pyequation, PyObject*pygrid, PyObject *pycondi
     {
         Py_DecRef(numpy); Py_DecRef(torch);
         Py_DecRef(sys); // Py_DecRef(sys_path); Py_DecRef(folder_path);
-        Py_DecRef(pyequation); Py_DecRef(pygrid); Py_DecRef(pyconditions);
+        // Py_DecRef(pyequation); Py_DecRef(pygrid); Py_DecRef(pyconditions);
         std::cout << "Warning! Solver did not manage to parse equations. Returning null solution object.\n";
         return NULL;
     }
@@ -759,7 +765,7 @@ PyObject* gallite_solve(PyObject *pyequation, PyObject*pygrid, PyObject *pycondi
     {
         Py_DecRef(numpy); Py_DecRef(torch);
         Py_DecRef(sys); // Py_DecRef(sys_path); Py_DecRef(folder_path);
-        Py_DecRef(pyequation); Py_DecRef(pygrid); Py_DecRef(pyconditions);
+        // Py_DecRef(pyequation); Py_DecRef(pygrid); Py_DecRef(pyconditions);
         std::cout << "Warning! Solver did not manage to parse conditions. Returning null solution object.\n";
         return NULL;
     }
@@ -789,35 +795,19 @@ PyObject* gallite_solve(PyObject *pyequation, PyObject*pygrid, PyObject *pycondi
     PyObject* solution = PyList_New(solutions_components);
     for (Py_ssize_t idx = 0; idx < solutions_components; idx++)
     {
-        std::cout << "Translating " << idx << "-th solution component;\n";    
-        PyObject* temp_comp = solution_arrays.at(int(idx)).to_numpy(numpy);
-
-        PyTypeObject* type = temp_comp->ob_type;
-        const char* p = type->tp_name;
-        std::cout << "solution element type is " << p << std::endl;            
-        PyList_SetItem(solution, idx, temp_comp);
-        Py_DecRef(temp_comp);
+        PyList_SetItem(solution, idx, solution_arrays.at(int(idx)).to_numpy(numpy));
     }
 
     Py_INCREF(solution);
     // Py_Finalize();
     // PyGILState_Release(state);
 
-    PyTypeObject* type = solution->ob_type;
-    const char* p = type->tp_name;
-    std::cout << "solution type is " << p << std::endl;
 
     PyObject* arr = PyList_GetItem(solution, Py_ssize_t(0));
 
-    type = arr->ob_type;
-    p = type->tp_name;
-    std::cout << "solution element type is " << p << std::endl;
-
     Py_DecRef(numpy); Py_DecRef(torch);
     Py_DecRef(sys); // Py_DecRef(sys_path); Py_DecRef(folder_path);
-    Py_DecRef(pyequation); Py_DecRef(pygrid); Py_DecRef(pyconditions);
-
-    std::cout << "Approached the end\n";
+    // Py_DecRef(pyequation); Py_DecRef(pygrid); Py_DecRef(pyconditions);
 
     return solution;
 }

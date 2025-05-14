@@ -113,7 +113,7 @@ void arrayFromNumpy(std::pair<int, array::Array<T>>& res_arr, PyObject* nparray,
 
     PyObject *element;
 
-    std::cout << "Translated array:";
+    // std::cout << "Translated array:";
     for (int i = 0; i < size; i++)
     {
         element = PyObject_GetItem(nparray, PyLong_FromLong(i));
@@ -134,10 +134,10 @@ void arrayFromNumpy(std::pair<int, array::Array<T>>& res_arr, PyObject* nparray,
             else
                 tempval = pythontools::pyComplex_AsTrueCComplex<T>(element);
         }
-        std::cout << tempval << ' ';
+        // std::cout << tempval << ' ';
         output_vec.push_back(tempval);
     }
-    std::cout << '\n';
+    // std::cout << '\n';
     Py_DecRef(element);
     res_arr.second.from_vector(output_vec);
 
@@ -226,19 +226,19 @@ std::pair<int, array::Array<T>> arrayFromPyobj(PyObject* pyobj, const char mode,
     if (mode == 'l')
     {
         arrayFromPyList(output, pyobj, lib);
-        std::cout << "List-formated pyobj parsed into array. Success flag: " << output.first << '\n';         
+        // std::cout << "List-formated pyobj parsed into array. Success flag: " << output.first << '\n';         
         return output;
     }
     else if (mode == 'n')
     {
         arrayFromNumpy(output, pyobj, lib);
-        std::cout << "Numpy-formated pyobj parsed into array. Success flag: " << output.first << '\n'; 
+        // std::cout << "Numpy-formated pyobj parsed into array. Success flag: " << output.first << '\n'; 
         return output;
     }
     else if (mode == 't')
     {
         arrayFromTorch(output, pyobj, lib);
-        std::cout << "Torch.tensor-formated pyobj parsed into array. Success flag: " << output.first << '\n';         
+        // std::cout << "Torch.tensor-formated pyobj parsed into array. Success flag: " << output.first << '\n';         
         return output;
     }
     else

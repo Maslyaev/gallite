@@ -36,9 +36,9 @@ Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>> equations, prod
     auto [variables, orders] = equation::aggregate_system_var_info<T, G>(equations);
     this->variables = variables;
 
-    std::cout << "Initialized Integrate object with " << variables.size() << "vars & " << orders.size() << " ords;\n";    
+    // std::cout << "Initialized Integrate object with " << variables.size() << "vars & " << orders.size() << " ords;\n";    
     array::Array<G> freq = domain.getFreqs();
-    std::cout << "N freqs" << freq.size() << '\n';
+    // std::cout << "N freqs" << freq.size() << '\n';
     int freq_size = freq.size();
     if (n_freq <= 0)
         n_freq = freq.size();
@@ -47,21 +47,21 @@ Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>> equations, prod
         n_freq += 1;
 
     harmonic_basis.reserve(n_freq);
-    std::cout << "Included heaviside terms in the sol. series: " << include_heaviside << " in setting freqs ";
+    // std::cout << "Included heaviside terms in the sol. series: " << include_heaviside << " in setting freqs ";
     for (int idx = 0; idx < int(n_freq/2); idx++) // TODO: maybe rework order logic
     {
-        std::cout << " at " << idx << ' ' << (domain.right() - domain.left()) * freq.at(idx) << ' ';
+        // std::cout << " at " << idx << ' ' << (domain.right() - domain.left()) * freq.at(idx) << ' ';
         harmonic_basis.push_back(basisfunc::Harmonic<T, G>( (domain.right() - domain.left()) * freq.at(idx)));
     }
 
     for (int idx = 0; idx < int(n_freq/2); idx++) // TODO: maybe rework order logic
     {
-        std::cout << " at " << freq_size - 1 - idx << ' ' << (domain.right() - domain.left()) * freq.at(freq_size - 1 - idx) << ' ';
+        // std::cout << " at " << freq_size - 1 - idx << ' ' << (domain.right() - domain.left()) * freq.at(freq_size - 1 - idx) << ' ';
         harmonic_basis.push_back(basisfunc::Harmonic<T, G>((domain.right() - domain.left()) * freq.at(freq_size - 1 - idx)));
     }  
-    std::cout << '\n';   
+    // std::cout << '\n';   
 
-    std::cout << "harmonic_basis of size: " << harmonic_basis.size() << " vs n_freq " << n_freq << '\n';
+    // std::cout << "harmonic_basis of size: " << harmonic_basis.size() << " vs n_freq " << n_freq << '\n';
     // SETTING FOURIER SERIES OF THE REQUIRED LENGTHS AND COMPOSITION
     for (int var_idx = 0; var_idx < variables.size(); var_idx++)
     {
@@ -98,9 +98,9 @@ Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>> equations, prod
         cur_init_pos += param_count_comb.at(var_idx);
     }
 
-    std::cout << "Param referernces:\n";
-    for (int idx = 0; idx < parameters.size(); idx++)
-        std::cout << parameters.at(idx) << ' '; std::cout << '\n';
+    // std::cout << "Param referernces:\n";
+    // for (int idx = 0; idx < parameters.size(); idx++)
+    //     std::cout << parameters.at(idx) << ' '; std::cout << '\n';
 
     for (int eq_idx = 0; eq_idx < equations.size(); eq_idx++)
         equations.at(eq_idx).setSeries(&series, n_freq, domain);
@@ -111,7 +111,7 @@ Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>> equations, prod
     // SETTING DISCREPANCIES & THEIR CONTAINMENT ARRAYS
     // SETTING DISCREPANCIES JACOBIAN & THEIR CONTAINMENT ARRAYS
 
-    std::cout << "setting discrepancies:\n";
+    // std::cout << "setting discrepancies:\n";
 
     setDisrepancies(total_params, bconds, equations, harmonic_basis, include_heaviside);
 }
@@ -143,8 +143,8 @@ void Integrate<T, G>::setDisrepancies(int total_params,
     int cons_conds_count = equations.size() * (1+int(include_heaviside) * (domain.grid.size()-2));
     int boundary_conds_count = bconds.size();
 
-    std::cout << "eq_conds_count: " << eq_conds_count << " cons_conds_count: " << cons_conds_count;
-    std::cout << " boundary_conds_count: " << eq_conds_count << '\n';
+    // std::cout << "eq_conds_count: " << eq_conds_count << " cons_conds_count: " << cons_conds_count;
+    // std::cout << " boundary_conds_count: " << eq_conds_count << '\n';
 
     discrepancies::OperatorDiscrepancy<T, G> od;
     operator_cond = std::vector<discrepancies::OperatorDiscrepancy<T, G>>(eq_conds_count, od);
@@ -173,14 +173,14 @@ void Integrate<T, G>::setDisrepancies(int total_params,
                 discrepancies::OperatorDiscrepancy<T, G>(basis.at(harmonic_idx), 
                                                          harmonic_idx, series,
                                                          equations.at(eq_idx), domain);
-            std::cout << "Condition " << harmonic_idx << " set!\n";     
+            // std::cout << "Condition " << harmonic_idx << " set!\n";     
             operator_cond.at(basis.size() * eq_idx + harmonic_idx).createLambdas();
             discrepancies_func.at(discr_idx) = operator_cond.at(basis.size() * eq_idx + harmonic_idx).getEvalLambda();
             discrepancies_jac.at(discr_idx) = operator_cond.at(basis.size() * eq_idx + harmonic_idx).getGradLambda();
             discr_idx++;
         }
 
-        std::cout << "Operator discrepancies for equation " << eq_idx << " were set.\n"; 
+        // std::cout << "Operator discrepancies for equation " << eq_idx << " were set.\n"; 
 
         consistency_cond.at((1 + int(include_heaviside) * (domain.grid.size()-2)) * eq_idx) = 
             discrepancies::ConsistencyDiscrepancy<T, G>(series, equations.at(eq_idx), 

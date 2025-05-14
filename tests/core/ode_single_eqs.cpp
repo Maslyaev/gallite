@@ -50,15 +50,18 @@ template <typename T, typename G>
 Equation<T, G> getMockNonHomo() // std::map<int, gallite::fourier::CorrectedFourierSeries<T, G>> *solution_series
 {
     using gallite::onfunc::identityMap;
+    using gallite::onfunc::noEvalCoeff;
+    using gallite::onfunc::LambdaCoeff;
+    using gallite::onfunc::AbstractCoeff;
 
     std::vector<std::vector<std::vector<int>>> term_vars {{{0}, {0}}, {{0}}, {{0}}};
     std::vector<std::vector<std::vector<int>>> term_deriv_axes {{{0}, {1}}, {{2}}, {{0}}};
     std::vector<std::vector<int>> pow {{1, 1}, {1}, {0}};
 
-    std::vector<std::pair<T, std::function<T(G)>>>
-        coeffs{std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})), 
-               std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})),
-               std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);}))};
+    std::vector<std::pair<T, AbstractCoeff<G>>>
+        coeffs{std::make_pair(T(1.), noEvalCoeff<G>()), 
+               std::make_pair(T(1.), noEvalCoeff<G>()),
+               std::make_pair(T(1.), noEvalCoeff<G>())};
 
     std::vector<Term<T, G>> terms;
     for (int term_idx = 0; term_idx < term_vars.size(); term_idx++)
@@ -86,14 +89,17 @@ template <typename T, typename G>
 Equation<T, G> getMockEq1Ord()
 {
     using gallite::onfunc::identityMap;
+    using gallite::onfunc::noEvalCoeff;
+    using gallite::onfunc::LambdaCoeff;
+    using gallite::onfunc::AbstractCoeff;    
     
     std::vector<std::vector<std::vector<int>>> term_vars {{{0}}, {{0}}};
     std::vector<std::vector<std::vector<int>>> term_deriv_axes {{{1}}, {{0}}};
     std::vector<std::vector<int>> pow {{1}, {0}};
 
-    std::vector<std::pair<T, std::function<T(G)>>>
-        coeffs{std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})),
-               std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(std::sin(arg));}))}; // arg * 
+    std::vector<std::pair<T, AbstractCoeff<G>>>
+        coeffs{std::make_pair(T(1.), noEvalCoeff<G>()),
+               std::make_pair(T(1.), LambdaCoeff<G>(std::function<G(G)>([](G arg){return std::sin(arg);})))}; // arg * 
 
     std::vector<Term<T, G>> terms;
     for (int term_idx = 0; term_idx < term_vars.size(); term_idx++)
@@ -111,7 +117,7 @@ Equation<T, G> getMockEq1Ord()
         }
 
         terms.push_back(Term<T, G>(cur_term_factors,
-                                             coeffs.at(term_idx)));
+                                   coeffs.at(term_idx)));
     }
 
     return Equation<T, G>(terms);
@@ -121,14 +127,17 @@ template <typename T, typename G>
 Equation<T, G> getMockEq1()
 {
     using gallite::onfunc::identityMap;
-    
+    using gallite::onfunc::noEvalCoeff;
+    using gallite::onfunc::LambdaCoeff;
+    using gallite::onfunc::AbstractCoeff;
+
     std::vector<std::vector<std::vector<int>>> term_vars {{{0}, {0}}, {{0}}};
     std::vector<std::vector<std::vector<int>>> term_deriv_axes {{{0}, {1}}, {{2}}};
     std::vector<std::vector<int>> pow {{1, 1}, {1}};
 
-    std::vector<std::pair<T, std::function<T(G)>>>
-        coeffs{std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})), 
-               std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);}))};
+    std::vector<std::pair<T, AbstractCoeff<G>>>
+        coeffs{std::make_pair(T(1.), noEvalCoeff<G>()), 
+               std::make_pair(T(1.), noEvalCoeff<G>())};
 
     std::vector<Term<T, G>> terms;
     for (int term_idx = 0; term_idx < term_vars.size(); term_idx++)
@@ -156,15 +165,18 @@ template <typename T, typename G>
 Equation<T, G> getMockEq2() // std::map<int, gallite::fourier::CorrectedFourierSeries<T, G>> *solution_series
 {
     using gallite::onfunc::identityMap;
+    using gallite::onfunc::noEvalCoeff;
+    using gallite::onfunc::LambdaCoeff;
+    using gallite::onfunc::AbstractCoeff;    
 
     std::vector<std::vector<std::vector<int>>> term_vars {{{0}, {0}}, {{0}}, {{0}}};
     std::vector<std::vector<std::vector<int>>> term_deriv_axes {{{0}, {1}}, {{2}}, {{0}}};
     std::vector<std::vector<int>> pow {{1, 1}, {1}, {1}};
 
-    std::vector<std::pair<T, std::function<T(G)>>>
-        coeffs{std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})), 
-               std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})),
-               std::make_pair(T(2.), std::function<T(G)>([](G arg){return T(1.);}))}; // sin
+    std::vector<std::pair<T, AbstractCoeff<G>>>
+        coeffs{std::make_pair(T(1.), noEvalCoeff<G>()), 
+               std::make_pair(T(1.), noEvalCoeff<G>()),
+               std::make_pair(T(2.), noEvalCoeff<G>())}; // sin
 
     std::vector<Term<T, G>> terms;
     for (int term_idx = 0; term_idx < term_vars.size(); term_idx++)
@@ -192,15 +204,18 @@ template <typename T, typename G>
 Equation<T, G> getMockEq3()
 {
     using gallite::onfunc::identityMap;
+    using gallite::onfunc::noEvalCoeff;
+    using gallite::onfunc::LambdaCoeff;
+    using gallite::onfunc::AbstractCoeff;
 
     std::vector<std::vector<std::vector<int>>> term_vars {{{0}, {0}}, {{0}}, {{0}}};
     std::vector<std::vector<std::vector<int>>> term_deriv_axes {{{0}, {1}}, {{2}}, {{0}}};
     std::vector<std::vector<int>> pow {{1, 1}, {1}, {0}};
 
-    std::vector<std::pair<T, std::function<T(G)>>>
-        coeffs{std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})), 
-               std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})),
-               std::make_pair(T(-1.), std::function<T(G)>([](G arg){return T(1.);}))};
+    std::vector<std::pair<T, AbstractCoeff<G>>>
+        coeffs{std::make_pair(T(1.), noEvalCoeff<G>()), 
+               std::make_pair(T(1.), noEvalCoeff<G>()),
+               std::make_pair(T(-1.), noEvalCoeff<G>())};
 
     std::vector<Term<T, G>> terms;
     for (int term_idx = 0; term_idx < term_vars.size(); term_idx++)
@@ -228,15 +243,18 @@ template <typename T, typename G>
 Equation<T, G> getMockEq4()
 {
     using gallite::onfunc::identityMap;
+    using gallite::onfunc::noEvalCoeff;
+    using gallite::onfunc::LambdaCoeff;
+    using gallite::onfunc::AbstractCoeff;    
 
     std::vector<std::vector<std::vector<int>>> term_vars {{{0}, {0}}, {{0}}, {{0}}};
     std::vector<std::vector<std::vector<int>>> term_deriv_axes {{{0}, {1}}, {{2}}, {{0}}};
     std::vector<std::vector<int>> pow {{1, 1}, {1}, {0}};
 
-    std::vector<std::pair<T, std::function<T(G)>>>
-        coeffs{std::make_pair(T(- 0.01), std::function<T(G)>([](G arg){return T(1.);})), 
-               std::make_pair(T(1.), std::function<T(G)>([](G arg){return T(1.);})),
-               std::make_pair(T(8.), std::function<T(G)>([](G arg){return T(std::sin(4*arg));}))}; // sin
+    std::vector<std::pair<T, AbstractCoeff<G>>>
+        coeffs{std::make_pair(T(- 0.01), noEvalCoeff<G>()), 
+               std::make_pair(T(1.), noEvalCoeff<G>()),
+               std::make_pair(T(8.), LambdaCoeff<G>(std::function<G(G)>([](G arg){return std::sin(G(4.)*arg);})))}; // sin
 
     std::vector<Term<T, G>> terms;
     for (int term_idx = 0; term_idx < term_vars.size(); term_idx++)

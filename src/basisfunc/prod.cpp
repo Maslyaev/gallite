@@ -164,10 +164,10 @@ array::Array<G> LegendrePoly<G>::getRoots() const
         _roots.at(root_idx - 1) = optimize::newton_opt<G>(callable, deriv_callable, position);
     }
     
-    std::cout << "Legendre poly of ord " << order << ": roots ";    
-    for (auto const& root : _roots)
-        std::cout << root << ", ";
-    std::cout << '\n';    
+    // std::cout << "Legendre poly of ord " << order << ": roots ";    
+    // for (auto const& root : _roots)
+    //     std::cout << root << ", ";
+    // std::cout << '\n';    
 
     return _roots;
 }
@@ -182,10 +182,10 @@ array::Array<G> LegendrePoly<G>::getQuadratureCoeff() const
 
 
     array::Array<G> res = static_cast<G> (2.)/quad_coeff_temp;
-    std::cout << "Legendre poly of ord " << order << ": weights ";    
-    for (auto const& weight : res)
-        std::cout << weight << ", ";
-    std::cout << '\n';    
+    // std::cout << "Legendre poly of ord " << order << ": weights ";    
+    // for (auto const& weight : res)
+    //     std::cout << weight << ", ";
+    // std::cout << '\n';    
 
     return res;
 }

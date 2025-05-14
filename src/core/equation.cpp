@@ -7,6 +7,7 @@
 #include <numeric>
 #include <utility>
 #include <complex>
+#include <utility>
 
 #include <iostream>
 
@@ -155,7 +156,7 @@ ParamInitializer<T, G>::ParamInitializer(int param_count, int var_name, const pr
             interp_vals = interp_vals.apply([b = dirichlet_bc.at(0).value, k = neumann_bc.at(0).value, pos = domain.grid.at(0)]
                                             (T arg)
                                             {return (arg - pos) * k + b;});
-            std::cout << "Interp_vals.at(0) "  << interp_vals.at(0) << '\n';
+            // std::cout << "Interp_vals.at(0) "  << interp_vals.at(0) << '\n';
                             
             array::Array<T> fparams = fourier::fft(interp_vals)/T(dsize);
             
@@ -173,9 +174,9 @@ ParamInitializer<T, G>::ParamInitializer(int param_count, int var_name, const pr
         throw std::runtime_error("Selected BC is not yet implemented.");
     }
 
-    std::cout << "Params: ";
-    for (auto const& param : parameters)
-    std::cout << param; std::cout <<'\n';
+    // std::cout << "Params: ";
+    // for (auto const& param : parameters)
+    // std::cout << param; std::cout <<'\n';
 }
 
 template <typename T, typename G>
@@ -221,12 +222,12 @@ Factor<T, G>::Factor(std::vector<int> vars, std::vector<int> deriv_orders, int p
     checkSize();
 
     nonhomogeneous = (pow) ? false : true; // std::all_of(pow.begin(), pow.end(), std::bind(std::equal_to<>(), std::placeholders::_1, 0));
-    std::cout << "Setting coeff with power " << pow << " NH " << nonhomogeneous << '\n';
-    std::cout << "vars: "; 
-    for (int var : vars)
-        std::cout << var; std:: cout << " and deriv axes: ";
-    for (int dord : deriv_orders)
-        std::cout << dord; std:: cout << "\n";
+    // std::cout << "Setting coeff with power " << pow << " NH " << nonhomogeneous << '\n';
+    // std::cout << "vars: "; 
+    // for (int var : vars)
+    //     std::cout << var; std:: cout << " and deriv axes: ";
+    // for (int dord : deriv_orders)
+    //     std::cout << dord; std:: cout << "\n";
 
 }
 
@@ -347,10 +348,13 @@ T Factor<T, G>::operator()(G arg, std::map<int, fourier::CorrectedFourierSeries<
 template <typename T, typename G> 
 std::function<T(G)> getElementaryCallable(const Term<T, G>& term)
 {
-    return std::function<T(G)>([ifr = term.indep_func_recalc,
-                                const_part = term.coeff_const_part, 
-                                func_part = term.coeff_eval_part](G arg)
-                               {return const_part * T(func_part(ifr.first * arg + ifr.second));});
+    // const_part = term.coeff_const_part, func_part = term.getCoeffEvalPart()
+    return std::function<T(G)>([ifr = term.indep_func_recalc, term]
+                                (G arg)
+                               {
+                                   std::cout << "About to call func_part in getElementaryCallable(): " << (*term.coeff_eval_part)(ifr.first * arg + ifr.second) << "\n";
+                                   return term.coeff_const_part * T((*term.coeff_eval_part)(ifr.first * arg + ifr.second));
+                               });
 }
 
 
@@ -358,12 +362,12 @@ template <typename T, typename G>
 Term<T, G>::Term(){}
 
 template <typename T, typename G>
-Term<T, G>::Term(std::vector<Factor<T, G>> factors,
-                 std::pair<T, std::function<T(G)>> coeff)
-: factors(factors), coeff_const_part(coeff.first), coeff_eval_part(coeff.second)
+Term<T, G>::Term(std::vector<Factor<T, G>> factors, T coeff_const_part, 
+                 std::unique_ptr<onfunc::AbstractCoeff<G>>& coeff_eval_part)
+: factors(factors), coeff_const_part(coeff_const_part)
 {
+    this->coeff_eval_part = std::move(coeff_eval_part);
     nonhomogeneity = std::all_of(factors.begin(), factors.end(), [](Factor<T, G> const arg){return arg.nonhomogeneous;});
-    std::cout << "Constructed term with coeff (const part) " << coeff_const_part << '\n';
 }
 
 template <typename T, typename G> 
@@ -381,7 +385,7 @@ std::pair<std::set<int>, std::map<int, int>> Term<T, G>::aggregate_var_info() co
 template <typename T, typename G>
 void Term<T, G>::setIndepFuncRecalcParams(G a, G b)
 {
-    this->indep_func_recalc = std::make_pair(a, b);
+    this->indep_func_recalc = std::make_pair(G(1)/a, b);
 }
 
 template <typename T, typename G>
@@ -438,14 +442,16 @@ T Term<T, G>::operator()(G arg, std::map<int, fourier::CorrectedFourierSeries<T,
                 }
                 val += fval;
             }
-            return val * coeff_eval_part(indep_func_recalc.first * arg + indep_func_recalc.first) * coeff_const_part;
+            std::cout << "about to call CEP in Term<T, G>::operator(), IN PURE FORM " << (*coeff_eval_part)(indep_func_recalc.first * arg + indep_func_recalc.second) << '\n';
+            return val * coeff_const_part * T((*coeff_eval_part)(indep_func_recalc.first * arg + indep_func_recalc.second));
         }
         else
             return T(0.);
     }
     else if (d_ord == 0)
     {
-        T val = coeff_eval_part(indep_func_recalc.first * arg + indep_func_recalc.first) * coeff_const_part;
+        std::cout << "about to call CEP in Term<T, G>::operator(), IN DERIVATIVE " << (*coeff_eval_part)(indep_func_recalc.first * arg + indep_func_recalc.second) << '\n';
+        T val = coeff_const_part * T((*coeff_eval_part)(indep_func_recalc.first * arg + indep_func_recalc.second));
 
         for (int idx = 0; idx < this->size(); idx++)
         {
@@ -485,9 +491,13 @@ EquationIndepPart<T, G>::EquationIndepPart(std::vector<Term<T, G>> terms, const 
         n_freq = domain.size();
 
     elementary_callables.reserve(terms.size());
-    std::cout << "EquationIndepPart consists of " << terms.size() << "-terms\n";
+    // std::cout << "EquationIndepPart consists of " << terms.size() << "-terms\n";
     for (auto const& term : terms)
-        elementary_callables.push_back(getElementaryCallable<T, G>(term));
+    {
+        // std::cout << "Test output:" << term.coeff_eval_part(G(0.)) << '\n';
+        elementary_callables.push_back(getElementaryCallable<T, G>(term));        
+    }
+
 
     int dsize = domain.grid.size();
     array::Array<G> values = domain.grid;
@@ -495,30 +505,30 @@ EquationIndepPart<T, G>::EquationIndepPart(std::vector<Term<T, G>> terms, const 
     array::Array<T> tempvals;
     tempvals = array::apply(values, this->getCallable());
 
-    std::cout << "values of non-homogenity: ";
-    for (int elem_idx = 0; elem_idx < tempvals.size(); elem_idx++ )
-        std::cout << domain.grid.at(elem_idx) << ' ' << tempvals.at(elem_idx) << ' ' ; std::cout << '\n';
+    // std::cout << "values of non-homogenity: ";
+    // for (int elem_idx = 0; elem_idx < tempvals.size(); elem_idx++ )
+    //     std::cout << domain.grid.at(elem_idx) << ' ' << tempvals.at(elem_idx) << ' ' ; std::cout << '\n';
 
     array::Array<G> fftfreq_full = domain.freqs;
     tempvals = fourier::fft(tempvals);
 
-    std::cout << "raw FFT of non-homogenity: ";
-    for (auto const& val : tempvals)
-        std::cout << val << ' '; std::cout << '\n';
+    // std::cout << "raw FFT of non-homogenity: ";
+    // for (auto const& val : tempvals)
+    //     std::cout << val << ' '; std::cout << '\n';
 
     tempvals = fourier::fourierCoeffToIntegration(tempvals, domain);
 
-    std::cout << "IFFT of non-homogenity after correction: ";
-    for (auto const& val : tempvals)
-        std::cout << val << ' '; std::cout << '\n';
+    // std::cout << "IFFT of non-homogenity after correction: ";
+    // for (auto const& val : tempvals)
+    //     std::cout << val << ' '; std::cout << '\n';
 
-    std::cout << "Nonhonogeneous part initial sizes: " <<  tempvals.size() << ' ' << fftfreq_full.size() << '\n';    
+    // std::cout << "Nonhonogeneous part initial sizes: " <<  tempvals.size() << ' ' << fftfreq_full.size() << '\n';    
 
     fourier_repr.append(tempvals.get_slice(std::make_tuple(0, int(n_freq/2), 1)));
     fftfreq.append(fftfreq_full.get_slice(std::make_tuple(0, int(n_freq/2), 1)));
     fourier_repr.append(tempvals.get_slice(std::make_tuple(dsize - int(n_freq/2), dsize, -1)));
     fftfreq.append(fftfreq_full.get_slice(std::make_tuple(dsize - int(n_freq/2), dsize, -1)));
-    std::cout << "Nonhonogeneous part: " <<  fftfreq.size() << ' ' << fourier_repr.size() << '\n';
+    // std::cout << "Nonhonogeneous part: " <<  fftfreq.size() << ' ' << fourier_repr.size() << '\n';
 }
 
 template <typename T, typename G>
@@ -701,14 +711,14 @@ Equation<T, G>::Equation(std::vector<Term<T, G>> terms)
         if (term.nonhomogeneity)
         {
             indep_func_terms.push_back(term);
-            std::cout << "Got non-homogeneous term!\n";
+            // std::cout << "Got non-homogeneous term!\n";
             continue;
         }
 
         if (!term.allIdentityOnFunc())
         {
             unreduced_part_terms.push_back(term);
-            std::cout << "Got term with non-identity function on it!\n";            
+            // std::cout << "Got term with non-identity function on it!\n";            
             continue;
         }
 
@@ -830,10 +840,12 @@ std::pair<T, std::vector<T>>
         {
             std::vector<std::function<T(G)>> intrinsic_coeffs;
             intrinsic_coeffs.reserve(term_repr_for_parsing.size() + 1);
-            intrinsic_coeffs.push_back(std::function<T(G)>([ifr = term.indep_func_recalc,
-                                                            ccp = term.coeff_const_part,
-                                                            cep = term.coeff_eval_part](G arg)
-                                                           {return ccp * cep(ifr.first * arg + ifr.second);}));
+            // intrinsic_coeffs.push_back(getElementaryCallable(term));
+
+            intrinsic_coeffs.push_back(std::function<T(G)>([ifr = term.indep_func_recalc, term] (G arg)
+                                                           {      
+                                                            // std::cout << "about to call CEP in getODParamMultipliers " << arg << " with " << term.coeff_eval_part(ifr.first * arg + ifr.second) << '\n';
+                                                            return term.coeff_const_part * T((*term.coeff_eval_part)(ifr.first * arg + ifr.second));})); // * T(cep(ifr.first * arg + ifr.second))
                                                       
             T exponential = - basis_exp.exponent;
             int power = 0;

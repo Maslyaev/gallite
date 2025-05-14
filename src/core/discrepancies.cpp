@@ -292,7 +292,7 @@ template <typename T, typename G>
 InitialCondDiscrepancy<T, G>::InitialCondDiscrepancy(const std::map<int, fourier::CorrectedFourierSeries<T, G>>& series,
                                                      int var, int ord, G loc, T val) // TODO: implement arbitrary operator form
 {
-    std::cout << "Constructed bcond at " << loc << " with val " << val << "and var - ord of " << var << ' ' << ord << '\n';
+    // std::cout << "Constructed bcond at " << loc << " with val " << val << "and var - ord of " << var << ' ' << ord << '\n';
 
     int condition_param_count = series.at(var).getParamCount();
     this->parameters_keys.reserve(condition_param_count);

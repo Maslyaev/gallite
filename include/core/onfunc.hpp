@@ -7,6 +7,7 @@
 #include <vector>
 #include <map>
 #include <string>
+#include <memory>
 
 #include <Python.h>
 
@@ -21,6 +22,64 @@ const std::function<T(T)> mapUfuncsCallable(const char *name); // static
 
 template <typename T>
 const std::function<T(T)> mapUfuncsDerivs(const char * name); // static 
+
+
+template <typename T> 
+class AbstractCoeff
+{
+    private:
+    using calltype = T;
+
+    calltype func; // const 
+
+    public:
+    
+    AbstractCoeff();
+
+    // AbstractCoeff(calltype func);
+
+    virtual T operator()(const T arg = 0) const; // const!
+};
+
+template <typename T> 
+class LambdaCoeff : public AbstractCoeff<T>
+{
+    private:
+    using calltype = std::function<T(T)>;
+
+    calltype func; // const 
+
+    public:
+    LambdaCoeff();
+
+    LambdaCoeff(calltype func);
+
+    ~LambdaCoeff();
+
+    T operator()(const T arg) const override; // const!
+};
+
+template <typename T>
+std::unique_ptr<LambdaCoeff<T>> noEvalCoeff();
+
+template <typename T>
+class PyCallableCoeff : public AbstractCoeff<T>
+{
+    private:
+    using calltype = PyObject*;
+
+    calltype func; // const
+
+    public:
+    PyCallableCoeff();
+
+    PyCallableCoeff(calltype func);
+
+    ~PyCallableCoeff();
+
+    T operator()(const T arg) const override; // const!
+};
+
 
 template <typename T> // Is abstract class necessary
 class GenericFuncOnFunc
@@ -53,6 +112,7 @@ class GenericFuncOnFunc
     T getDeriv(const std::vector<T> arg, const int var_idx, const int param_num) const; // = 0 virtual   = 0
 };
 
+
 template <typename T>
 class NumpyUfuncOnFunc : public GenericFuncOnFunc<T>
 {
@@ -75,6 +135,7 @@ class NumpyUfuncOnFunc : public GenericFuncOnFunc<T>
 
     T getDeriv(const std::vector<T> arg, const int var_idx, const int param_num) const;
 };
+
 
 template <typename T>
 class TorchFuncOnFunc : public GenericFuncOnFunc<T>
@@ -102,6 +163,7 @@ class TorchFuncOnFunc : public GenericFuncOnFunc<T>
 
     T getDeriv(const std::vector<T> arg, const int var_idx, const int param_num) const;
 };
+
 
 template <typename T>
 class BasicFuncOnFunc : public GenericFuncOnFunc<T>
@@ -131,6 +193,7 @@ class BasicFuncOnFunc : public GenericFuncOnFunc<T>
 
     T getDeriv(const std::vector<T> arg, const int var, const int param_idx) const;
 };
+
 
 template <typename T>
 BasicFuncOnFunc<T> identityMap(std::vector<int> vars, std::vector<int> deriv_orders);

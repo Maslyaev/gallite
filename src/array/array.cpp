@@ -143,22 +143,15 @@ PyObject* Array<T>::to_numpy(PyObject* numpy)
 {
     PyObject *transformed, *nparray_constructor, *npcomplex128, *as_type, *arr_elem;
 
-    std::cout << "In to_numpy! \n";    
     nparray_constructor = PyObject_GetAttrString(numpy, (const char *) "empty");
     as_type = PyUnicode_FromString((const char *) "astype");
     npcomplex128 = PyObject_GetAttrString(numpy, (const char *) "complex128");
 
     transformed = PyObject_CallFunction(nparray_constructor, (const char *) "i", this->size());
+    Py_IncRef(transformed);
     PyObject_CallMethodOneArg(transformed, as_type, npcomplex128);
 
-    PyTypeObject* type = transformed->ob_type;
-    const char* p = type->tp_name;
-    std::cout << "transformed np array element type is " << p << std::endl;
-
     arr_elem = PyObject_GetItem(transformed, PyLong_FromLong(0));
-    type = arr_elem->ob_type;
-    p = type->tp_name;
-    std::cout << "arr_elem type is " << p << std::endl;
 
     int psize = this->size();
     for (int idx = 0; idx < psize; idx++)

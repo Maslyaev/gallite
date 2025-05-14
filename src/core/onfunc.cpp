@@ -7,7 +7,10 @@
 #include <tuple>
 #include <iostream>
 #include <string>
+#include <type_traits>
+#include <memory>
 
+#include "pythontools/pythonmisc.hpp"
 #include "core/onfunc.hpp"
 
 #ifndef complexf
@@ -47,6 +50,72 @@ const std::function<T(T)> mapUfuncsDerivs(const char * name)
 
     throw std::runtime_error("Missing function name");
     return std::function<T(T)>([](T arg) -> T{ return static_cast <T> (0.);});
+}
+
+
+template <typename T>
+AbstractCoeff<T>::AbstractCoeff(){}
+
+// template <typename T>
+// AbstractCoeff<T>::AbstractCoeff(T val): func(func) {}
+
+template <typename T>
+T AbstractCoeff<T>::operator()(const T arg) const
+{
+    std::cout << "I must be never called! I'm abstract! \n";
+    return T(1.);
+}
+
+
+template <typename T>
+LambdaCoeff<T>::LambdaCoeff()
+: func(std::function<T(T)>([](T arg){return T(1.);})), AbstractCoeff<T>() {}  // std::cout << "Creating empty AbstractCoeff.\n";
+
+template <typename T>
+LambdaCoeff<T>::LambdaCoeff(std::function<T(T)> func)
+: func(func), AbstractCoeff<T>() {}  // std::cout << "Creating AbstractCoeff.\n";
+
+template <typename T>
+LambdaCoeff<T>::~LambdaCoeff() = default;
+
+template <typename T>
+T LambdaCoeff<T>::operator()(const T arg) const
+{
+    // std::cout << "Sneakyboi entered the computations.\n";
+    return func(arg);
+}
+
+template <typename T>
+std::unique_ptr<LambdaCoeff<T>> noEvalCoeff()
+{
+    return std::unique_ptr(*LambdaCoeff<T>(std::function<T(T)>([](const T arg){return T(1.);})));
+}
+
+template <typename T>
+PyCallableCoeff<T>::PyCallableCoeff() : func(nullptr) {}
+
+template <typename T>
+PyCallableCoeff<T>::PyCallableCoeff(PyObject* func)
+: func(nullptr), AbstractCoeff<T>() 
+{
+    std::cout << "Created PyCallableCoeff!\n";
+    const_cast<PyObject* &>(this->func) = Py_NewRef(func); 
+}
+
+template <typename T>
+PyCallableCoeff<T>::~PyCallableCoeff()
+{
+    Py_DecRef(func);
+}
+
+template <typename T>
+T PyCallableCoeff<T>::operator()(const T arg) const
+{
+    std::cout << "Expecting segfault.\n";
+    if constexpr (std::is_same_v<T, float> || std::is_same_v<T, double> || std::is_same_v<T, long double>)
+        return T(PyFloat_AsDouble(PyObject_CallOneArg(func, PyFloat_FromDouble(arg))));
+    else
+        return pythontools::pyComplex_AsTrueCComplex<T>(PyObject_CallOneArg(func, pythontools::floatOrComplexToPythoic<T>(arg)));
 }
 
 // TODO: implement methods, similar to BasicFuncOnFunc, but for TorchFuncOnFunc
@@ -219,6 +288,63 @@ BasicFuncOnFunc<T> identityMap(std::vector<int> vars, std::vector<int> deriv_ord
 }
 
 // Explicit instantations
+
+// AbstractCoeff
+
+template class AbstractCoeff<float>;
+
+template class AbstractCoeff<double>;
+
+template class AbstractCoeff<long double>;
+
+template class AbstractCoeff<complexf>;
+
+template class AbstractCoeff<complexd>;
+
+template class AbstractCoeff<complexdd>;
+
+// LambdaCoeff
+
+template class LambdaCoeff<float>;
+
+template class LambdaCoeff<double>;
+
+template class LambdaCoeff<long double>;
+
+template class LambdaCoeff<complexf>;
+
+template class LambdaCoeff<complexd>;
+
+template class LambdaCoeff<complexdd>;
+
+// noEvalCoeff
+
+template std::unique_ptr<LambdaCoeff<float>> noEvalCoeff<float>();
+
+template std::unique_ptr<LambdaCoeff<double>> noEvalCoeff<double>();
+
+template std::unique_ptr<LambdaCoeff<long double>> noEvalCoeff<long double>();
+
+template std::unique_ptr<LambdaCoeff<complexf>> noEvalCoeff<complexf>();
+
+template std::unique_ptr<LambdaCoeff<complexd>> noEvalCoeff<complexd>();
+
+template std::unique_ptr<LambdaCoeff<complexdd>> noEvalCoeff<complexdd>();
+
+// PyCallableCoeff
+
+template class PyCallableCoeff<float>;
+
+template class PyCallableCoeff<double>;
+
+template class PyCallableCoeff<long double>;
+
+template class PyCallableCoeff<complexf>;
+
+template class PyCallableCoeff<complexd>;
+
+template class PyCallableCoeff<complexdd>;
+
 
 // mapUfuncCallable
 
