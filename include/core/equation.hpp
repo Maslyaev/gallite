@@ -76,12 +76,14 @@ struct Factor
     const std::vector<int> deriv_orders; // Diff for ODE only
     int pow;
     
-    onfunc::GenericFuncOnFunc<T> func_on_factor; // const 
+    onfunc::AbstractFuncOnFunc<T>* func_on_factor; // const  std::unique_ptr<
 
     Factor();
 
     Factor(std::vector<int> vars, std::vector<int> deriv_orders, int pow, 
-           onfunc::GenericFuncOnFunc<T> func_on_factor);
+           onfunc::AbstractFuncOnFunc<T> *func_on_factor);
+
+    // ~Factor();
 
     std::pair<std::set<int>, std::map<int, int>> aggregate_var_info() const;
 
@@ -111,12 +113,15 @@ struct Term
     T coeff_const_part;
 
     std::pair<G, G> indep_func_recalc = std::pair<G, G>(G(1.), G(0.));
-    std::unique_ptr<onfunc::AbstractCoeff<G>> coeff_eval_part; // const or add const_cast
+    onfunc::AbstractCoeff<G>* coeff_eval_part; // std::unique_ptr< >const or add const_cast
+    // bool nondefault_cep = false;
 
     Term();
 
-    Term(std::vector<Factor<T, G>> factors, T coeff_const_part, 
-         std::unique_ptr<onfunc::AbstractCoeff<G>>& coeff_eval_part);
+    Term(std::vector<Factor<T, G>> &factors, T coeff_const_part, 
+         onfunc::AbstractCoeff<G> *&coeff_eval_part);
+
+    // ~Term();
 
     std::pair<std::set<int>, std::map<int, int>> aggregate_var_info() const;
 
@@ -154,7 +159,7 @@ class ParamInitializer
 };
 
 template <typename T, typename G> 
-std::function<T(G)> getElementaryCallable(const Term<T, G>& term);
+std::function<T(G)> getElementaryCallable(const Term<T, G> *term);
 
 template <typename T, typename G>
 class EquationIndepPart
@@ -168,7 +173,7 @@ class EquationIndepPart
 
     EquationIndepPart();
 
-    EquationIndepPart(std::vector<Term<T, G>> terms, const prod::Domain1D<G>& domain, int n_freq = 0);
+    EquationIndepPart(std::vector<Term<T, G>*> terms, const prod::Domain1D<G>& domain, int n_freq = 0);
 
     std::function<T(G)> getCallable() const;
 
@@ -190,7 +195,7 @@ class UnreducedPart // : UpdatableObj // : public optimize::UpdatableObj //<T, G
     bool empty = true;
     const prod::Domain1D<G> *domain;
 
-    std::vector<Term<T, G>> terms;
+    // std::vector<Term<T, G>*> terms;
     std::map<int, fourier::CorrectedFourierSeries<T, G>> *series;
 
     std::function<T(G)> eval_func;
@@ -203,7 +208,7 @@ class UnreducedPart // : UpdatableObj // : public optimize::UpdatableObj //<T, G
 
     UnreducedPart();
 
-    UnreducedPart(std::vector<Term<T, G>> terms, std::map<int, fourier::CorrectedFourierSeries<T, G>> *series,
+    UnreducedPart(std::vector<Term<T, G>*> terms, std::map<int, fourier::CorrectedFourierSeries<T, G>> *series,
                   const prod::Domain1D<G> *domain, int n_freq = 0);
 
     // void setSeries();
@@ -224,8 +229,8 @@ class UnreducedPart // : UpdatableObj // : public optimize::UpdatableObj //<T, G
 template <typename T, typename G>
 class Equation
 {
-    std::vector<Term<T, G>> indep_func_terms;
-    std::vector<Term<T, G>> unreduced_part_terms;
+    std::vector<Term<T, G>*> indep_func_terms;
+    std::vector<Term<T, G>*> unreduced_part_terms;
 
     public:
     std::vector<Term<T, G>> terms;
@@ -246,7 +251,7 @@ class Equation
 
     Equation();
 
-    Equation(std::vector<Term<T, G>> terms);
+    Equation(std::vector<Term<T, G>> &terms);
 
     std::pair<std::set<int>, std::map<int, int>> aggregate_var_info() const;
 

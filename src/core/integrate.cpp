@@ -25,7 +25,7 @@
 namespace gallite::integrate{
 
 template <typename T, typename G>
-Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>> equations, prod::Domain1D<G> domain, 
+Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>> &equations, prod::Domain1D<G> domain, 
                         //    std::vector<int> variables, std::vector<int> orders,
                            std::vector<operators::BoundaryCond<G, T>> bconds, 
                            int n_freq, bool include_heaviside)
@@ -61,7 +61,7 @@ Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>> equations, prod
     }  
     // std::cout << '\n';   
 
-    // std::cout << "harmonic_basis of size: " << harmonic_basis.size() << " vs n_freq " << n_freq << '\n';
+    std::cout << "harmonic_basis of size: " << harmonic_basis.size() << " vs n_freq " << n_freq << '\n';
     // SETTING FOURIER SERIES OF THE REQUIRED LENGTHS AND COMPOSITION
     for (int var_idx = 0; var_idx < variables.size(); var_idx++)
     {
@@ -98,29 +98,18 @@ Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>> equations, prod
         cur_init_pos += param_count_comb.at(var_idx);
     }
 
-    // std::cout << "Param referernces:\n";
-    // for (int idx = 0; idx < parameters.size(); idx++)
-    //     std::cout << parameters.at(idx) << ' '; std::cout << '\n';
-
     for (int eq_idx = 0; eq_idx < equations.size(); eq_idx++)
         equations.at(eq_idx).setSeries(&series, n_freq, domain);
 
-    // discrepancies.reserve(total_params);
-    // discrepancies_jac.reserve(total_params);
-
-    // SETTING DISCREPANCIES & THEIR CONTAINMENT ARRAYS
-    // SETTING DISCREPANCIES JACOBIAN & THEIR CONTAINMENT ARRAYS
-
-    // std::cout << "setting discrepancies:\n";
-
+    std::cout << "Setting discrepancies\n";
     setDisrepancies(total_params, bconds, equations, harmonic_basis, include_heaviside);
 }
 
 template <typename T, typename G>
-std::map<int, fourier::CorrectedFourierSeries<T, G>> Integrate<T, G>::solve(int epochs)
+std::map<int, fourier::CorrectedFourierSeries<T, G>> Integrate<T, G>::solve(int epochs, bool levenberg_marquardt_on)
 {
     // In the further reworks after tests: merge logic with constructor's one and split into multiple methods.
-    newton_raphson_solve(T(1E-11), epochs); // Run multiple solutions with different initializer params, 
+    newton_raphson_solve(T(1E-11), epochs,  levenberg_marquardt_on); // Run multiple solutions with different initializer params, 
                                     // if the max number of factors in terms not "1"
     return series;
 }
@@ -128,15 +117,15 @@ std::map<int, fourier::CorrectedFourierSeries<T, G>> Integrate<T, G>::solve(int 
 template <typename T, typename G>
 void Integrate<T, G>::setDisrepancies(int total_params, 
                                       std::vector<operators::BoundaryCond<G, T>> bconds, 
-                                      std::vector<equation::Equation<T, G>> equations, 
+                                      std::vector<equation::Equation<T, G>> &equations, 
                                       std::vector<basisfunc::Harmonic<T, G>> basis,
                                       bool include_heaviside)
 {
     std::vector<equation::UnreducedPart<T, G>*> unred_parts;
     unred_parts.reserve(equations.size());
     
-    for (auto& eq : equations)
-        unred_parts.push_back(&(eq.unreduced_part));
+    for (int eq_idx = 0; eq_idx < equations.size(); eq_idx++)
+        unred_parts.push_back(&(equations.at(eq_idx).unreduced_part));
 
     // TODO: fix for multivariate equation
     int eq_conds_count = equations.size() * basis.size();
@@ -169,11 +158,12 @@ void Integrate<T, G>::setDisrepancies(int total_params,
     {
         for (int harmonic_idx = 0; harmonic_idx < basis.size(); harmonic_idx++)
         {
+            std::cout << eq_idx << ' ' << harmonic_idx << '\n';
             operator_cond.at(basis.size() * eq_idx + harmonic_idx) = 
                 discrepancies::OperatorDiscrepancy<T, G>(basis.at(harmonic_idx), 
                                                          harmonic_idx, series,
                                                          equations.at(eq_idx), domain);
-            // std::cout << "Condition " << harmonic_idx << " set!\n";     
+            // std::cout << "operator_cond_constructed \n";
             operator_cond.at(basis.size() * eq_idx + harmonic_idx).createLambdas();
             discrepancies_func.at(discr_idx) = operator_cond.at(basis.size() * eq_idx + harmonic_idx).getEvalLambda();
             discrepancies_jac.at(discr_idx) = operator_cond.at(basis.size() * eq_idx + harmonic_idx).getGradLambda();
@@ -217,6 +207,8 @@ void Integrate<T, G>::setDisrepancies(int total_params,
         }
     }
 
+    std::cout << "Started working on initial condition discrepancies!\n";
+
     for (int cond_idx = 0; cond_idx < bconds.size(); cond_idx++)// (operators::BoundaryCond<G, T> const& cond : bconds)
     {
         int eq_idx = 0; // TODO: introduce from bconds.at(cond_idx).var
@@ -255,11 +247,11 @@ std::map<int, fourier::CorrectedFourierSeries<T, G>>& Integrate<T, G>::getSeries
 }
 
 template <typename T, typename G>
-void Integrate<T, G>::newton_raphson_solve(T eps, int epochs_max) //  = 1E5 int include_fourier, int include_poly, int include_discont
+void Integrate<T, G>::newton_raphson_solve(T eps, int epochs_max, bool levenberg_marquardt_on) //  = 1E5 int include_fourier, int include_poly, int include_discont
 {
     std::cout << "Initiating discrepancy & consistency equation solution with Newton-Raphson method on ";
-    std::cout << epochs_max << " epochs.\n";
-    parameters = optimize::newton_opt(solvable, parameters, eps, epochs_max, true);
+    std::cout << epochs_max << " epochs and LM flag " << levenberg_marquardt_on << " .\n";
+    parameters = optimize::newton_opt(solvable, parameters, eps, epochs_max, levenberg_marquardt_on);
 }
 
 template <typename T, typename G>

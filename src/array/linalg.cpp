@@ -126,7 +126,7 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<int>> lup(array::Array
 
     for (int idx_i = 0; idx_i < n; idx_i++)
     {
-        #pragma pragma omp parallel        
+        #pragma pragma omp parallel
         for (int idx_j = 0; idx_j < n; idx_j++)
         {
             if (idx_i > idx_j)

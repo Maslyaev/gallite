@@ -29,6 +29,12 @@ set(CMAKE_CXX_STANDARD_REQUIRED TRUE)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 # set(CMAKE_VERBOSE_MAKEFILE ON)
 
+# if(NOT CMAKE_BUILD_TYPE)
+#   set(CMAKE_BUILD_TYPE Release)
+# endif()
+
+# set(CMAKE_CXX_FLAGS "-Wall -Wextra")
+
 add_library(gallite)
 
 find_package(PkgConfig REQUIRED)

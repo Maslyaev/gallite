@@ -128,7 +128,7 @@ template <typename T, typename G>
 std::pair<int, std::vector<equation::Factor<T, G>>> formFactors(std::vector<std::vector<int>> vars, // Switch elsewhere to int?
                                                                 std::vector<std::vector<int>> term_deriv_axes,
                                                                 std::vector<int> powers,
-                                                                std::vector<onfunc::GenericFuncOnFunc<T>> funcs_on_funcs)
+                                                                std::vector<onfunc::AbstractFuncOnFunc<T>*> &funcs_on_funcs)
 {
     int vsize = vars.size();
     if (vsize != term_deriv_axes.size() || vsize != powers.size() || vsize != funcs_on_funcs.size())
@@ -143,9 +143,9 @@ std::pair<int, std::vector<equation::Factor<T, G>>> formFactors(std::vector<std:
     for (int idx = 0; idx < vsize; idx++)
     {
         equation::Factor<T, G> created_factor(vars[idx], term_deriv_axes[idx], powers[idx], funcs_on_funcs[idx]);
-        res.push_back(created_factor);
+        res.push_back(std::move(created_factor));
     }
-    return std::make_pair(1, res);
+    return std::make_pair(1, std::move(res));
 }
 
 
@@ -176,9 +176,9 @@ std::pair<int, equation::Term<T, G>> termFromPythonic(PyObject* term_pydict,
     std::pair<int, std::vector<std::vector<int>>> vars;
     std::pair<int, std::vector<std::vector<int>>> term_deriv_axes;
     std::vector<int> powers;
-    std::vector<onfunc::GenericFuncOnFunc<T>> funcs_on_funcs;
+    std::vector<onfunc::AbstractFuncOnFunc<T>*> funcs_on_funcs;
 
-    T coeff_const_part; std::unique_ptr<onfunc::AbstractCoeff<G>> coeff_eval_part;
+    T coeff_const_part; onfunc::AbstractCoeff<G> *coeff_eval_part;
 
     PyObject* pyvars = PyDict_GetItemString(term_pydict, (const char*) "var");
     Py_ssize_t psize = PyList_Size(pyvars);
@@ -210,9 +210,8 @@ std::pair<int, equation::Term<T, G>> termFromPythonic(PyObject* term_pydict,
             }
             else if (PyCallable_Check(value))
             {
-                std::cout << "PyCallableCoeff must be declared somewhere nearby!\n";
                 coeff_const_part =  T(1.);
-                coeff_eval_part = std::unique_ptr(&onfunc::PyCallableCoeff<G>(value));
+                coeff_eval_part = new onfunc::PyCallableCoeff<G>(value);
                 // Implement coeffs as separate structs
                 // coeff = std::make_pair( T(1.), std::unique_ptr(&onfunc::PyCallableCoeff<G>(value)));// Make the callable function safe!
                     // std::function<T(G)>([pyeval = value](G arg) 
@@ -237,7 +236,7 @@ std::pair<int, equation::Term<T, G>> termFromPythonic(PyObject* term_pydict,
             if (!vars.first)
             {
                 std::cout << "Failed to parse vars argument.\n"; 
-                return std::make_pair(0, equation::Term<T, G>());                               
+                return std::pair<int, equation::Term<T, G>>(0, std::move(equation::Term<T, G>()));                               
             }
         }
         else if (!strcmp(key_str, (char*) "pow"))
@@ -250,7 +249,7 @@ std::pair<int, equation::Term<T, G>> termFromPythonic(PyObject* term_pydict,
             if (!term_deriv_axes.first)
             {
                 std::cout << "Failed to parse term_deriv_axes.\n";
-                return std::make_pair(0, equation::Term<T, G>());
+                return std::pair<int, equation::Term<T, G>>(0, std::move(equation::Term<T, G>()));
             }
         }
     }
@@ -286,7 +285,7 @@ std::pair<int, equation::Term<T, G>> termFromPythonic(PyObject* term_pydict,
             Py_DecRef(term_pydict); Py_DecRef(pyvars);
             Py_DecRef(torch_sequential); Py_DecRef(torch_modulelist); Py_DecRef(numpy_ufunc);
 
-            return std::make_pair(0, equation::Term<T, G>());
+            return std::pair<int, equation::Term<T, G>>(0, std::move(equation::Term<T, G>()));
         }
 
         if (PyLong_Check(separate_pow))
@@ -297,10 +296,10 @@ std::pair<int, equation::Term<T, G>> termFromPythonic(PyObject* term_pydict,
         }
         else if (PyObject_IsInstance(separate_pow, numpy_ufunc))
         {
-            onfunc::NumpyUfuncOnFunc<T> np_onfunc(vars.second[pidx], term_deriv_axes.second[pidx], 
-                                                     separate_pow, numpy, false);
+            // onfunc::NumpyUfuncOnFunc<T> ;
             powers.push_back(1);
-            funcs_on_funcs.push_back(np_onfunc);
+            funcs_on_funcs.push_back(new onfunc::NumpyUfuncOnFunc<T>(vars.second[pidx], term_deriv_axes.second[pidx], 
+                                                                     separate_pow, numpy, false));
         }
         else if (PyObject_IsInstance(separate_pow, torch_sequential) || 
                  PyObject_IsInstance(separate_pow, torch_modulelist))
@@ -310,11 +309,11 @@ std::pair<int, equation::Term<T, G>> termFromPythonic(PyObject* term_pydict,
 
             std::pair<int, int> inp_outp = getANNCounts(separate_pow);
             pyonfuncs::TorchNNFunc<T> nn_container(separate_pow, torch, inp_outp.first, inp_outp.second);
-            onfunc::TorchFuncOnFunc<T> torch_onfunc(vars.second[pidx], term_deriv_axes.second[pidx],
-                                                       nn_container, output_idx, false); // TODO: fix output_idx
+            // onfunc::TorchFuncOnFunc<T>  // TODO: fix output_idx
 
             powers.push_back(1);
-            funcs_on_funcs.push_back(torch_onfunc);
+            funcs_on_funcs.push_back(new onfunc::TorchFuncOnFunc<T>(vars.second[pidx], term_deriv_axes.second[pidx],
+                                                                    nn_container, output_idx, false));
         }
         else
         {
@@ -327,16 +326,18 @@ std::pair<int, equation::Term<T, G>> termFromPythonic(PyObject* term_pydict,
                                                                                     powers, funcs_on_funcs);
 
     if (factors.first)
-        return std::make_pair(1, equation::Term<T, G>(factors.second, coeff_const_part, coeff_eval_part));
+        return std::pair<int, equation::Term<T, G>>(1, std::move(equation::Term<T, G>(factors.second, 
+                                                                                      coeff_const_part,
+                                                                                      coeff_eval_part)));
     else
-        return std::make_pair(0, equation::Term<T, G>());
+        return std::pair<int, equation::Term<T, G>>(0, std::move(equation::Term<T, G>()));
 
 }
 
 template <typename T, typename G>
 std::pair<int, std::vector<equation::Equation<T, G>>> errorEquationsCreation()
 {
-    return std::make_pair(0, std::vector<equation::Equation<T, G>>());
+    return std::make_pair(0, std::move(std::vector<equation::Equation<T, G>>()));
 }
 
 template <typename T, typename G>
@@ -397,11 +398,11 @@ std::pair<int, std::vector<equation::Equation<T, G>>> prepareEquations(PyObject*
                 // Py_DecRef(equation_dict); Py_DecRef(system_pylist);
                 return errorEquationsCreation<T, G>();
             }
-            terms.push_back(generated_term); // TODO: check, if the correct method is called!
+            terms.push_back(std::move(generated_term)); // TODO: check, if the correct method is called!
         }
 
         termsToStandardInterval(terms, domain);
-        equations.push_back(equation::Equation(terms));
+        equations.push_back(std::move(equation::Equation(terms)));
     }
     return std::make_pair(1, equations);
 }
@@ -728,8 +729,9 @@ PyObject* gallite_solve(PyObject *pyequation, PyObject*pygrid, PyObject *pycondi
     // Solver parameter specification. TODO: consider separating into a new function
     int legendre_poly_ord = parse_parameter(parameter_dict, (const char*) "legendre_poly_ord", long(3));
     int n_freq = parse_parameter(parameter_dict, (const char*) "n_frequencies", long(0));
+    bool levenberg_marquardt = (parse_parameter(parameter_dict, (const char*) "levenberg_marquardt", long(0))) ? true : false;
     int include_heaviside = parse_parameter(parameter_dict, (const char*) "heaviside_components", long(0));
-    int epochs_max = parse_parameter(parameter_dict, (const char*) "epochs_max", long(1E5));
+    int epochs_max = parse_parameter(parameter_dict, (const char*) "epochs_max", long(1E2));
 
     PyObject *numpy, *torch;
     numpy = pyloaders::numpyInit();
@@ -741,20 +743,18 @@ PyObject* gallite_solve(PyObject *pyequation, PyObject*pygrid, PyObject *pycondi
     {
         Py_DecRef(numpy); Py_DecRef(torch);
         Py_DecRef(sys); // Py_DecRef(sys_path); Py_DecRef(folder_path);
-        // Py_DecRef(pyequation); Py_DecRef(pygrid); Py_DecRef(pyconditions);
         std::cout << "Warning! Solver did not manage to parse grid object. Returning null solution object.\n";
         return NULL;
     }
 
     gallite::prod::Domain1D<G> domain(grid.second, legendre_poly_ord);
 
-    std::pair<int, std::vector<equation::Equation<T, G>>> equations;
-    equations = prepareEquations<T, G>(pyequation, numpy, torch, domain);
+    //  equations;
+    std::pair<int, std::vector<equation::Equation<T, G>>>equations(prepareEquations<T, G>(pyequation, numpy, torch, domain));
     if (!equations.first)
     {
         Py_DecRef(numpy); Py_DecRef(torch);
         Py_DecRef(sys); // Py_DecRef(sys_path); Py_DecRef(folder_path);
-        // Py_DecRef(pyequation); Py_DecRef(pygrid); Py_DecRef(pyconditions);
         std::cout << "Warning! Solver did not manage to parse equations. Returning null solution object.\n";
         return NULL;
     }
@@ -764,8 +764,7 @@ PyObject* gallite_solve(PyObject *pyequation, PyObject*pygrid, PyObject *pycondi
     if (!conditions.first)
     {
         Py_DecRef(numpy); Py_DecRef(torch);
-        Py_DecRef(sys); // Py_DecRef(sys_path); Py_DecRef(folder_path);
-        // Py_DecRef(pyequation); Py_DecRef(pygrid); Py_DecRef(pyconditions);
+        Py_DecRef(sys);
         std::cout << "Warning! Solver did not manage to parse conditions. Returning null solution object.\n";
         return NULL;
     }
@@ -787,7 +786,8 @@ PyObject* gallite_solve(PyObject *pyequation, PyObject*pygrid, PyObject *pycondi
                                           n_freq,
                                           include_heaviside);
 
-    integrator.solve(epochs_max); // Maybe, use N-R solve method to set custom termination precision
+    std::cout << "levenberg_marquardt flag is " << int(levenberg_marquardt) << '\n'; 
+    integrator.solve(epochs_max, levenberg_marquardt); // Maybe, use N-R solve method to set custom termination precision
     
     std::map<int, array::Array<T>> solution_arrays = integrator.get_solutions(domain.grid);
 
@@ -810,22 +810,6 @@ PyObject* gallite_solve(PyObject *pyequation, PyObject*pygrid, PyObject *pycondi
     // Py_DecRef(pyequation); Py_DecRef(pygrid); Py_DecRef(pyconditions);
 
     return solution;
-}
-
-PyObject* test_add_numbers(PyObject* a_obj, PyObject* b_obj) {
-    // PyObject *a_obj, *b_obj;
-    // if (!PyArg_ParseTuple(args, "OO", &a_obj, &b_obj)) return nullptr;
-    PyObject* baddie;
-    Py_IncRef(baddie);
-    // Verify both are integers
-    if (!PyLong_Check(a_obj) || !PyLong_Check(b_obj)) {
-        PyErr_SetString(PyExc_TypeError, "Integers required");
-        return nullptr;
-    }
-
-    long a = PyLong_AsLong(a_obj);
-    long b = PyLong_AsLong(b_obj);
-    return PyLong_FromLong(a + b);
 }
 
 // PyMethodDef GalliteMethods[] = {
@@ -869,37 +853,37 @@ template std::pair<int, std::vector<equation::Factor<complexf, float>>>
     formFactors<complexf, float>(std::vector<std::vector<int>> vars,
                                  std::vector<std::vector<int>> term_deriv_axes,
                                  std::vector<int> powers,
-                                 std::vector<onfunc::GenericFuncOnFunc<complexf>> funcs_on_funcs);
+                                 std::vector<onfunc::AbstractFuncOnFunc<complexf>*> &funcs_on_funcs);
 
 template std::pair<int, std::vector<equation::Factor<complexf, complexf>>> 
     formFactors<complexf, complexf>(std::vector<std::vector<int>> vars,
                                     std::vector<std::vector<int>> term_deriv_axes,
                                     std::vector<int> powers,
-                                    std::vector<onfunc::GenericFuncOnFunc<complexf>> funcs_on_funcs);
+                                    std::vector<onfunc::AbstractFuncOnFunc<complexf>*> &funcs_on_funcs);
 
 template std::pair<int, std::vector<equation::Factor<complexd, double>>> 
     formFactors<complexd, double>(std::vector<std::vector<int>> vars,
                                   std::vector<std::vector<int>> term_deriv_axes,
                                   std::vector<int> powers,
-                                  std::vector<onfunc::GenericFuncOnFunc<complexd>> funcs_on_funcs);
+                                  std::vector<onfunc::AbstractFuncOnFunc<complexd>*> &funcs_on_funcs);
 
 template std::pair<int, std::vector<equation::Factor<complexd, complexd>>> 
     formFactors<complexd, complexd>(std::vector<std::vector<int>> vars,
                                     std::vector<std::vector<int>> term_deriv_axes,
                                     std::vector<int> powers,
-                                    std::vector<onfunc::GenericFuncOnFunc<complexd>> funcs_on_funcs);
+                                    std::vector<onfunc::AbstractFuncOnFunc<complexd>*> &funcs_on_funcs);
 
 template std::pair<int, std::vector<equation::Factor<complexdd, long double>>> 
     formFactors<complexdd, long double>(std::vector<std::vector<int>> vars, 
                                         std::vector<std::vector<int>> term_deriv_axes,
                                         std::vector<int> powers,
-                                        std::vector<onfunc::GenericFuncOnFunc<complexdd>> funcs_on_funcs);
+                                        std::vector<onfunc::AbstractFuncOnFunc<complexdd>*> &funcs_on_funcs);
 
 template std::pair<int, std::vector<equation::Factor<complexdd, complexdd>>> 
     formFactors<complexdd, complexdd>(std::vector<std::vector<int>> vars,
                                       std::vector<std::vector<int>> term_deriv_axes,
                                       std::vector<int> powers,
-                                      std::vector<onfunc::GenericFuncOnFunc<complexdd>> funcs_on_funcs);
+                                      std::vector<onfunc::AbstractFuncOnFunc<complexdd>*> &funcs_on_funcs);
 
 // termFromPythonic
 

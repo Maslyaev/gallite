@@ -57,7 +57,7 @@ class Integrate
     PARAMARR(T) parameters = PARAMARR(T)(0);
     
     prod::Domain1D<G> domain;
-    std::vector<equation::Equation<T, G>> equations;
+    // std::vector<equation::Equation<T, G>> equations;
     // std::map<int, int> orders;
 
     std::vector<basisfunc::Harmonic<T, G>> harmonic_basis;
@@ -70,18 +70,18 @@ class Integrate
 
     public:
 
-    Integrate(std::vector<equation::Equation<T, G>> equations, prod::Domain1D<G> domain,
+    Integrate(std::vector<equation::Equation<T, G>> &equations, prod::Domain1D<G> domain,
             //   std::vector<int> variables, std::vector<int> orders,
               std::vector<operators::BoundaryCond<G, T>> bconds, int n_freq = 0, bool include_heaviside = true);
 
-    std::map<int, fourier::CorrectedFourierSeries<T, G>> solve(int epochs);
+    std::map<int, fourier::CorrectedFourierSeries<T, G>> solve(int epochs, bool levenberg_marquardt_on = true);
 
     void setDisrepancies(int total_params, std::vector<operators::BoundaryCond<G, T>> bconds,
-                         std::vector<equation::Equation<T, G>> equations,
+                         std::vector<equation::Equation<T, G>> &equations,
                          std::vector<basisfunc::Harmonic<T, G>> basis,
                          bool include_heaviside = true);
 
-    void newton_raphson_solve(T eps, int epochs_max = 1E5);
+    void newton_raphson_solve(T eps, int epochs_max = 1E5, bool levenberg_marquardt_on = true);
 
     PARAMARR(T)& getParams();
 

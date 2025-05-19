@@ -63,7 +63,7 @@ template <typename T, typename G>
 std::pair<int, std::vector<equation::Factor<T, G>>> formFactors(std::vector<std::vector<int>> vars, // Switch elsewhere to int?
                                                                 std::vector<std::vector<int>> term_deriv_axes,
                                                                 std::vector<int> powers,
-                                                                std::vector<onfunc::GenericFuncOnFunc<T>> funcs_on_funcs);
+                                                                std::vector<onfunc::AbstractFuncOnFunc<T>*> &funcs_on_funcs);
 
 std::pair<int, int> getANNCounts(PyObject* ann);
 

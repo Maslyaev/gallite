@@ -2,7 +2,8 @@
 # and similar files from the repository.
 
 set(TESTS
-    "equation"
+    "ode_systems"
+    "ode_single_eqs"
     "operator"
     )
 

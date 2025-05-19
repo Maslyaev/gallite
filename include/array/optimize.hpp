@@ -40,7 +40,7 @@ array::Array<T> newton_opt(
                            discrepancies::NonlinearSolvable<T, G, discrepancy_type, jacob_type> solvable,
                            array::Array<T> position,
                            T eps = static_cast <T> (1E-6), int epochs_max = 1E4,
-                           bool levenberg_marq_on = false, bool armijo_on = false);
+                           bool levenberg_marquardt_on = false, bool armijo_on = false);
 
 template <typename T, typename G, typename discrepancy_type, typename jacob_type>
 T armijoBacktrackingLS(

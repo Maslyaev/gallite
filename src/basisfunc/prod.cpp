@@ -6,6 +6,7 @@
 #include <functional>
 #include <complex>
 #include <numeric>
+#include <Python.h>
 
 #include "array/array.hpp"
 #include "array/linalg.hpp"
@@ -182,10 +183,10 @@ array::Array<G> LegendrePoly<G>::getQuadratureCoeff() const
 
 
     array::Array<G> res = static_cast<G> (2.)/quad_coeff_temp;
-    // std::cout << "Legendre poly of ord " << order << ": weights ";    
+    // std::cout << "Legendre poly of ord " << order << ": weights ";
     // for (auto const& weight : res)
     //     std::cout << weight << ", ";
-    // std::cout << '\n';    
+    // std::cout << '\n';
 
     return res;
 }
@@ -297,9 +298,12 @@ T integrate(const std::function<T(G)>& func, const Domain1D<G>& domain)
     int subdomain_idx;
     int gs = domain.grid.size();
     array::Array<T> temp_val(gs-1);
-    #pragma omp parallel for shared(domain, func, step, temp_val, gs) private(subdomain_idx)
+
+    // #pragma omp parallel for shared(domain, func, step, temp_val, gs) private(subdomain_idx)
     for (int subdomain_idx = 0; subdomain_idx < gs - 1; subdomain_idx++)
+    {
         temp_val.at(subdomain_idx) = (func(domain.grid.at(subdomain_idx+1)) + func(domain.grid.at(subdomain_idx))) * step;
+    }
     
     T integral_value = static_cast<T>(0.5) * temp_val.sum();
     
@@ -309,15 +313,22 @@ T integrate(const std::function<T(G)>& func, const Domain1D<G>& domain)
 template <typename T, typename G>
 T integrate_GQ(const std::function<T(G)>& func, const Domain1D<G>& domain)
 {
+    PyThreadState *_save;
     int subdomain_idx;    
     int gs = domain.grid.size();
     array::Array<T> temp_val(gs-1);
     
-    #pragma omp parallel for shared(domain, func, temp_val, gs) private(subdomain_idx)
+    // _save = PyEval_SaveThread();
+    // #pragma omp parallel for shared(domain, func, temp_val, gs) private(subdomain_idx)
     for (int subdomain_idx = 0; subdomain_idx < gs - 1; subdomain_idx++)
+    {
+        // auto state = PyGILState_Ensure();
         temp_val.at(subdomain_idx) = quad_integrate<T, G>(func, domain.interp_polynomial,
                                                           domain.grid.at(subdomain_idx),
                                                           domain.grid.at(subdomain_idx + 1));
+        // PyGILState_Release(state);
+    }
+    // PyEval_RestoreThread(_save);
     T integral_value = temp_val.sum();
     return integral_value;
 }
