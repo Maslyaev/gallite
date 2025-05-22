@@ -76,13 +76,17 @@ struct Domain1D{
 
     array::Array<G>& getFreqs();
 
-    int size() const; 
+    int size() const;
 
     G left();
 
     G right();
 
     array::Array<G> discontinuities();
+
+    template <typename T>
+    std::tuple<array::Array<T>, std::pair<T, T>, array::Array<T>> 
+        valsFromFunc(std::function<T(G)> func, bool include_discont, G eps);
 };
 
 

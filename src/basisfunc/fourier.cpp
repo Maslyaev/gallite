@@ -6,6 +6,7 @@
 #include <numeric>
 #include <type_traits>
 #include <iostream>
+#include <map>
 
 #include "basisfunc/fourier.hpp"
 #include "array/array.hpp"
@@ -65,6 +66,9 @@ unsigned int bitReverse(unsigned int x, int log2n)
     return n;
 }
 
+// TODO: implement library of exponentials 
+// static std::map<int, double> exponentials;
+
 template<class T>
 void performFFT_bitwise(const array::Array<T>& a, array::Array<T>& b, int log2n)
 {
@@ -81,15 +85,24 @@ void performFFT_bitwise(const array::Array<T>& a, array::Array<T>& b, int log2n)
         int m = 1 << s;
         int m2 = m >> 1;
 
-        T w(1, 0);
-        T wm = exp(-J * (getPI<T>() / T(m2)));
+        T w(1, 0), wm(exp(-J * (getPI<T>() / T(m2))));
+        // if (exponentials.count(m2))
+        // {
+        //     wm = exponentials.at(m2);
+        // }
+        // else
+        // {
+        //     wm = exp(-J * (getPI<T>() / T(m2)));
+        //     exponentials.emplace(std::make_pair(m2, wm));
+        // }
         for (int j = 0; j < m2; ++j)
         {
-            #pragma omp parallel for
-            for (int k = j; k < n; k += m)
+            T t, u; int k;
+            #pragma omp parallel for shared(w, b, n, m, m2) private(k, t, u)
+            for (k = j; k < n; k += m)
             {
-                T t = w * b.at(k + m2);
-                T u = b.at(k);
+                t = w * b.at(k + m2);
+                u = b.at(k);
 
                 b.at(k) = u + t;
                 b.at(k + m2) = u - t;

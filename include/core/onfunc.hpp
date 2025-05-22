@@ -12,6 +12,7 @@
 #include <Python.h>
 
 #include "basisfunc/fourier.hpp"
+#include "basisfunc/prod.hpp"
 #include "pythontools/pyonfunc.hpp"
 
 namespace gallite::onfunc
@@ -23,6 +24,31 @@ const std::function<T(T)> mapUfuncsCallable(const char *name); // static
 template <typename T>
 const std::function<T(T)> mapUfuncsDerivs(const char * name); // static 
 
+template <typename T, typename G> // avoid typename G, if possible
+class GridEvaluatedCoeff
+{
+    array::Array<T> coeff_vals_legendre;
+    // 2D arr, [i, j] - coefficients, evaluated at j-th root of Legendre polynomial in subdomain i. Size: n_subdomains x legendre_poly_order
+
+    std::pair<T, T> limits;
+
+    array::Array<T> point_based_diffs; 
+    // 2D arr, [i, j] - coefficients, evaluated at +- eps from the heaviside function departure points;
+
+    // prod::Domain1D<G>* domain;
+
+    public:
+
+    GridEvaluatedCoeff();
+
+    GridEvaluatedCoeff(AbstractCoeff<T>* coeff, prod::Domain1D<G>* domain, bool include_pbd = false, G eps = 1E-7);
+
+    // Consider implementing separate eval on domain func
+
+    T operator()(std::tuple<int, int> arg);
+
+    // T operator()(G arg);
+};
 
 template <typename T> 
 class AbstractCoeff

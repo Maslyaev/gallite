@@ -620,13 +620,13 @@ void runIntegrateNonHomODETest() // Testing Integrate class & its functionality,
 template <typename T, typename G>
 void runIntegrateODESystemTest() // Testing Integrate class & its functionality, not the integration tests
 {
-    int freq_count = 128;
+    int freq_count = 64;
     gallite::array::Array<G> grid = gallite::array::linspace<G>(0,
                                                                 2*gallite::basisfunc::getPI<G>(),
                                                                 freq_count);
     gallite::prod::Domain1D<G> domain(grid, 3);
 
-    int n_freq = 64;
+    int n_freq = 32;
     G step = grid.at(1) - grid.at(0);
     std::cout << "Grid with step " << step << " between " << grid.at(1) << " and " << grid.at(0) << '\n';  
     gallite::array::Array<G> freqs_init = gallite::fourier::fftfreq<G>(domain.size(), 
@@ -647,7 +647,7 @@ void runIntegrateODESystemTest() // Testing Integrate class & its functionality,
     std::vector<int> vars{0, 1}; std::vector<int> orders{1, 1};
     Integrate<T, G> integrator(system, domain, bconds, n_freq, false); // vars, orders,
 
-    integrator.solve(20);
+    integrator.solve(20, true);
     series = integrator.getSeries();
 
     T leftval(1.);

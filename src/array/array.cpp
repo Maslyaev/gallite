@@ -33,7 +33,7 @@ namespace gallite::array
 {
 
 template <typename T>
-int sgn(T arg) 
+int sgn(T arg)
 {
     return (T(0) < arg) - (arg < T(0));
 }
@@ -53,7 +53,7 @@ Array<T>::Array(const Array<T>& other)
 
 
 template <typename T>
-Array<T>::Array(int sh) 
+Array<T>::Array(int sh)
 : _size(sh)
 {
     ndim = 1;
@@ -64,7 +64,7 @@ Array<T>::Array(int sh)
 
 
 template <typename T>
-Array<T>::Array(std::vector<int> sh) 
+Array<T>::Array(std::vector<int> sh)
 : shape(sh)
 {
     ndim = sh.size();

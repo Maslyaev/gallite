@@ -101,9 +101,8 @@ PyCallableCoeff<T>::PyCallableCoeff() : func(nullptr) {}
 
 template <typename T>
 PyCallableCoeff<T>::PyCallableCoeff(PyObject* func)
-: func(nullptr), AbstractCoeff<T>() 
+: func(nullptr), AbstractCoeff<T>()
 {
-    // std::cout << "Created PyCallableCoeff!\n";
     const_cast<PyObject* &>(this->func) = Py_NewRef(func); 
     Py_IncRef(func);
 }
@@ -111,9 +110,9 @@ PyCallableCoeff<T>::PyCallableCoeff(PyObject* func)
 template <typename T>
 PyCallableCoeff<T>::~PyCallableCoeff()
 {
-    // std::cout << "Deleting PyCallableCoeff with ref: " << &func << '\n';
     Py_DecRef(func);
 }
+
 
 template <typename T>
 T PyCallableCoeff<T>::operator()(const T arg) const
