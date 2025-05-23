@@ -24,11 +24,11 @@ int factorial_straight(int n);
 unsigned int bitReverse(unsigned int x, int log2n);
 
 template <typename T, typename G>
-std::function<T(G)> constructEvalFunc(std::vector<std::function<T(G)>> intrinsic_coeffs,
+std::function<T(G)> constructExpPart(std::vector<std::function<T(G)>> intrinsic_coeffs,
                                       T exponential, int power);
 
 template <typename T, typename G>
-std::function<T(G)> constructEvalFunc(std::vector<std::tuple<std::vector<std::function<T(G)>>, T, int>> term_eval_components);
+std::function<T(G)> constructExpPart(std::vector<std::tuple<std::vector<std::function<T(G)>>, T, int>> term_eval_components);
 
 template <typename T>
 array::Array<T> fftfreq(int n, T d);

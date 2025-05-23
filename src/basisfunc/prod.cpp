@@ -228,44 +228,6 @@ Domain1D<G>::Domain1D(array::Array<G>& grid,
     interp_polynomial = LegendrePoly<G>(legendre_poly_order);
 }
 
-
-template <typename G>
-template <typename T>
-std::tuple<array::Array<T>, std::pair<T, T>, array::Array<T>> 
-    Domain1D<G>::valsFromFunc(std::function<T(G)> func, bool include_discont, G eps)
-{
-
-    if (include_discont && (eps > (this->grid(1) - this->grid(0))/G(2.)))
-        throw std::runtime_error("EPS exceeds grid step, calculations terminated due to high expected error.");
-
-    array::Array<T> coeff_vals_legendre = array::zeros({this->size() - 1, this->interp_polynomial.order});
-    array::Array<T> point_based_diffs = array::zeros({this->size() - 2, 2});
-
-    std::pair<T, T> init_end_val = std::make_pair(func(this->left()), func(this->right()));
-    
-    // TODO: consider implementing vectorized calls via PyObject_Vectorcall(...)
-    for (int subdomain_idx = 0; subdomain_idx < this->size() - 1; subdomain_idx++)
-    {
-        G v_plus((this->grid.at(subdomain_idx+1) + this->grid.at(subdomain_idx))/G(2.));
-        G v_minus((this->grid.at(subdomain_idx+1) - this->grid.at(subdomain_idx))/G(2.));
-        
-        for (int root_idx = 0; root_idx < this->interp_polynomial.order, root_idx++)
-            coeff_vals_legendre[std::make_tuple<int, int>(subdomain_idx, root_idx)] = 
-                func(v_minus*this->interp_polynomial.roots + v_plus);
-    }
-
-    if (include_discont)
-    {
-        for (int discont_loc_idx = 0; discont_loc_idx < this->size() - 2; discont_loc_idx++)
-        {
-            point_based_diffs[std::make_tuple<int, int>(discont_loc_idx, 0)] = func(this->grid.at(discont_loc_idx + 1) - eps);
-            point_based_diffs[std::make_tuple<int, int>(discont_loc_idx, 1)] = func(this->grid.at(discont_loc_idx + 1) + eps);
-        }
-    }
-
-    return std::make_tuple(coeff_vals_legendre, init_end_val, point_based_diffs);
-}
-
 template <typename G>
 void Domain1D<G>::setFreqs(array::Array<G>& freqs)
 {
@@ -299,7 +261,7 @@ G Domain1D<G>::right()
 }
 
 template <typename G>
-array::Array<G> Domain1D<G>::discontinuities()
+array::Array<G> Domain1D<G>::discontinuities() const
 {
     std::vector<G> dicont_loc_vector;
     dicont_loc_vector.reserve(grid.size() - 2);
@@ -312,6 +274,49 @@ array::Array<G> Domain1D<G>::discontinuities()
     array::Array<G> discont_loc(grid.size() - 2);
     discont_loc.from_vector(dicont_loc_vector);
     return discont_loc;
+}
+
+template <typename G>
+std::tuple<array::Array<G>, array::Array<G>, array::Array<G>> 
+    Domain1D<G>::valsFromFunc(const std::function<G(G)> func, bool include_discont, G eps) const
+{
+
+    if (include_discont && (eps > (this->grid(1) - this->grid(0))/G(2.)))
+        throw std::runtime_error("EPS exceeds grid step, calculations terminated due to high expected error.");
+
+    array::Array<G> coeff_vals_legendre = array::zeros({this->size() - 1, this->interp_polynomial.order});
+    array::Array<G> point_based_diffs;
+
+    array::Array<G> init_end_val(2);
+    init_end_val.at(0) = func(this->left());
+    init_end_val.at(1) = func(this->right());
+    
+    // TODO: consider implementing vectorized calls via PyObject_Vectorcall(...)
+    for (int subdomain_idx = 0; subdomain_idx < this->size() - 1; subdomain_idx++)
+    {
+        G v_plus((this->grid.at(subdomain_idx+1) + this->grid.at(subdomain_idx))/G(2.));
+        G v_minus((this->grid.at(subdomain_idx+1) - this->grid.at(subdomain_idx))/G(2.));
+        
+        for (int root_idx = 0; root_idx < this->interp_polynomial.order, root_idx++)
+            coeff_vals_legendre[std::make_tuple<int, int>(subdomain_idx, root_idx)] = 
+                func(v_minus*this->interp_polynomial.roots + v_plus);
+    }
+
+    if (include_discont)
+    {
+        point_based_diffs = array::zeros<G>({this->size() - 2, 2});
+        for (int discont_loc_idx = 0; discont_loc_idx < this->size() - 2; discont_loc_idx++)
+        {
+            point_based_diffs[std::make_tuple<int, int>(discont_loc_idx, 0)] = func(this->grid.at(discont_loc_idx + 1) - eps);
+            point_based_diffs[std::make_tuple<int, int>(discont_loc_idx, 1)] = func(this->grid.at(discont_loc_idx + 1) + eps);
+        }
+    }
+    else
+    {
+        point_based_diffs = array::Array<G>(0);
+    }
+
+    return std::make_tuple(coeff_vals_legendre, init_end_val, point_based_diffs);
 }
 
 // template <typename G>

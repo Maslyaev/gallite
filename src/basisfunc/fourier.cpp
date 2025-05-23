@@ -161,7 +161,7 @@ int factorial_straight(int n){ // Remove into some file for better code usabilit
 
 // TODO: investigate unnecessary & redundant function constructions 
 template <typename T, typename G>
-std::function<T(G)> constructEvalFunc(std::vector<std::function<T(G)>> intrinsic_coeffs,
+std::function<T(G)> constructExpPart(std::vector<std::function<T(G)>> intrinsic_coeffs,
                                       T exponential, int power)
 {
     return std::function<T(G)> ([intrinsic_coeffs, exponential, power](G arg)
@@ -178,14 +178,14 @@ std::function<T(G)> constructEvalFunc(std::vector<std::function<T(G)>> intrinsic
 }
 
 template <typename T, typename G>
-std::function<T(G)> constructEvalFunc(std::vector<std::tuple<std::vector<std::function<T(G)>>, T, int>> term_eval_components)
+std::function<T(G)> constructExpPart(std::vector<std::tuple<std::vector<std::function<T(G)>>, T, int>> term_eval_components)
 {
     return std::function<T(G)> ([term_eval_components](G arg)
                 {
                     T sum_val(0.);
                     for (std::tuple<std::vector<std::function<T(G)>>, T, int> const term_eval_comp : term_eval_components)
                     {
-                        sum_val += constructEvalFunc(std::get<0>(term_eval_comp),
+                        sum_val += constructExpPart(std::get<0>(term_eval_comp),
                                                      std::get<1>(term_eval_comp),
                                                      std::get<2>(term_eval_comp))(arg);
                     }
@@ -663,69 +663,69 @@ template array::Array<complexd> fftfreq(int n, complexd d);
 
 template array::Array<complexdd> fftfreq(int n, complexdd d);
 
-// constructEvalFunc
+// constructExpPart
 
 template std::function<float(float)> 
-    constructEvalFunc<float, float>(std::vector<std::function<float(float)>> intrinsic_coeffs,
-                                    float exponential, int power);
+    constructExpPart<float, float>(std::vector<std::function<float(float)>> intrinsic_coeffs,
+                                   float exponential, int power);
 
 template std::function<complexf(float)> 
-    constructEvalFunc<complexf, float>(std::vector<std::function<complexf(float)>> intrinsic_coeffs,
-                                       complexf exponential, int power);
+    constructExpPart<complexf, float>(std::vector<std::function<complexf(float)>> intrinsic_coeffs,
+                                      complexf exponential, int power);
 
 template std::function<complexf(complexf)> 
-    constructEvalFunc<complexf, complexf>(std::vector<std::function<complexf(complexf)>> intrinsic_coeffs,
-                                          complexf exponential, int power);                                       
+    constructExpPart<complexf, complexf>(std::vector<std::function<complexf(complexf)>> intrinsic_coeffs,
+                                         complexf exponential, int power);                                       
 
 template std::function<double(double)> 
-    constructEvalFunc<double, double>(std::vector<std::function<double(double)>> intrinsic_coeffs,
-                                      double exponential, int power);
+    constructExpPart<double, double>(std::vector<std::function<double(double)>> intrinsic_coeffs,
+                                     double exponential, int power);
 
 template std::function<complexd(double)> 
-    constructEvalFunc<complexd, double>(std::vector<std::function<complexd(double)>> intrinsic_coeffs,
-                                        complexd exponential, int power);
+    constructExpPart<complexd, double>(std::vector<std::function<complexd(double)>> intrinsic_coeffs,
+                                       complexd exponential, int power);
 
 template std::function<complexd(complexd)> 
-    constructEvalFunc<complexd, complexd>(std::vector<std::function<complexd(complexd)>> intrinsic_coeffs,
-                                          complexd exponential, int power);    
+    constructExpPart<complexd, complexd>(std::vector<std::function<complexd(complexd)>> intrinsic_coeffs,
+                                         complexd exponential, int power);    
 
 template std::function<long double(long double)> 
-    constructEvalFunc<long double, long double>(std::vector<std::function<long double(long double)>> intrinsic_coeffs,
-                                                long double exponential, int power);
+    constructExpPart<long double, long double>(std::vector<std::function<long double(long double)>> intrinsic_coeffs,
+                                               long double exponential, int power);
 
 template std::function<complexdd(long double)> 
-    constructEvalFunc<complexdd, long double>(std::vector<std::function<complexdd(long double)>> intrinsic_coeffs,
-                                              complexdd exponential, int power);
+    constructExpPart<complexdd, long double>(std::vector<std::function<complexdd(long double)>> intrinsic_coeffs,
+                                             complexdd exponential, int power);
 
 template std::function<complexdd(complexdd)> 
-    constructEvalFunc<complexdd, complexdd>(std::vector<std::function<complexdd(complexdd)>> intrinsic_coeffs,
-                                            complexdd exponential, int power);                                              
+    constructExpPart<complexdd, complexdd>(std::vector<std::function<complexdd(complexdd)>> intrinsic_coeffs,
+                                           complexdd exponential, int power);                                              
 
-// constructEvalFunc for vector of arguments
+// constructExpPart for vector of arguments
 
 template std::function<complexf(complexf)> 
-    constructEvalFunc<complexf, complexf>(std::vector<std::tuple<std::vector<std::function<complexf(complexf)>>, 
+    constructExpPart<complexf, complexf>(std::vector<std::tuple<std::vector<std::function<complexf(complexf)>>, 
                                                                              complexf, int>> term_eval_components);
 
 template std::function<complexf(float)> 
-    constructEvalFunc<complexf, float>(std::vector<std::tuple<std::vector<std::function<complexf(float)>>, 
+    constructExpPart<complexf, float>(std::vector<std::tuple<std::vector<std::function<complexf(float)>>, 
                                                                           complexf, int>> term_eval_components);
 
 
 template std::function<complexd(complexd)> 
-    constructEvalFunc<complexd, complexd>(std::vector<std::tuple<std::vector<std::function<complexd(complexd)>>, 
+    constructExpPart<complexd, complexd>(std::vector<std::tuple<std::vector<std::function<complexd(complexd)>>, 
                                                                              complexd, int>> term_eval_components);
 
 template std::function<complexd(double)> 
-    constructEvalFunc<complexd, double>(std::vector<std::tuple<std::vector<std::function<complexd(double)>>, 
+    constructExpPart<complexd, double>(std::vector<std::tuple<std::vector<std::function<complexd(double)>>, 
                                                                            complexd, int>> term_eval_components);
 
 template std::function<complexdd(complexdd)> 
-    constructEvalFunc<complexdd, complexdd>(std::vector<std::tuple<std::vector<std::function<complexdd(complexdd)>>, 
+    constructExpPart<complexdd, complexdd>(std::vector<std::tuple<std::vector<std::function<complexdd(complexdd)>>, 
                                                                                complexdd, int>> term_eval_components);
 
 template std::function<complexdd(long double)> 
-    constructEvalFunc<complexdd, long double>(std::vector<std::tuple<std::vector<std::function<complexdd(long double)>>, 
+    constructExpPart<complexdd, long double>(std::vector<std::tuple<std::vector<std::function<complexdd(long double)>>, 
                                                                                  complexdd, int>> term_eval_components);
 
 // // Fourier frequencies

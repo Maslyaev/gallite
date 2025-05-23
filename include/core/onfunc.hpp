@@ -24,58 +24,61 @@ const std::function<T(T)> mapUfuncsCallable(const char *name); // static
 template <typename T>
 const std::function<T(T)> mapUfuncsDerivs(const char * name); // static 
 
-template <typename T, typename G> // avoid typename G, if possible
-class GridEvaluatedCoeff
-{
-    array::Array<T> coeff_vals_legendre;
-    // 2D arr, [i, j] - coefficients, evaluated at j-th root of Legendre polynomial in subdomain i. Size: n_subdomains x legendre_poly_order
+// template <typename T, typename G> // avoid typename G, if possible
+// class GridEvaluatedCoeff
+// {
+//     array::Array<T> coeff_vals_legendre;
+//     // 2D arr, [i, j] - coefficients, evaluated at j-th root of Legendre polynomial in subdomain i. Size: n_subdomains x legendre_poly_order
 
-    std::pair<T, T> limits;
+//     std::pair<T, T> limits;
 
-    array::Array<T> point_based_diffs; 
-    // 2D arr, [i, j] - coefficients, evaluated at +- eps from the heaviside function departure points;
+//     array::Array<T> point_based_diffs; 
+//     // 2D arr, [i, j] - coefficients, evaluated at +- eps from the heaviside function departure points;
 
-    // prod::Domain1D<G>* domain;
+//     // prod::Domain1D<G>* domain;
 
-    public:
+//     public:
 
-    GridEvaluatedCoeff();
+//     GridEvaluatedCoeff();
 
-    GridEvaluatedCoeff(AbstractCoeff<T>* coeff, prod::Domain1D<G>* domain, bool include_pbd = false, G eps = 1E-7);
+//     GridEvaluatedCoeff(AbstractCoeff<T>* coeff, prod::Domain1D<G>* domain, bool include_pbd = false, G eps = 1E-7);
 
-    // Consider implementing separate eval on domain func
+//     // Consider implementing separate eval on domain func
 
-    T operator()(std::tuple<int, int> arg);
+//     T operator()(std::tuple<int, int> arg);
 
-    // T operator()(G arg);
-};
+//     // T operator()(G arg);
+// };
 
 template <typename T> 
 class AbstractCoeff
 {
-    private:
+    protected:
     using calltype = T;
 
-    calltype func; // const 
+    calltype func;
+
+    protected:
+    array::Array<T> quad_points_val, init_end_val, discont_based_val;
+    std::function<T(std::tuple<int, int>)> coeff_quad_points, coeff_init_end, coeff_discont_based;
 
     public:
-    
     AbstractCoeff();
 
-    // AbstractCoeff(calltype func);
+    virtual T operator()(const T arg = 0) const;
 
-    virtual T operator()(const T arg = 0) const; // const!
+    virtual void setValuesOnDomain(const prod::Domain1D<T>& domain, bool include_discont = false, T eps = T(1E-7));
 
-    // virtual ~AbstractCoeff();
+    std::function<T(std::tuple<int, int>)> callOnDomain(int mode);
 };
 
-template <typename T> 
+template <typename T>
 class LambdaCoeff : public AbstractCoeff<T>
 {
     private:
     using calltype = std::function<T(T)>;
 
-    calltype func; // const 
+    calltype func;
 
     public:
     LambdaCoeff();
@@ -84,7 +87,11 @@ class LambdaCoeff : public AbstractCoeff<T>
 
     ~LambdaCoeff();
 
-    T operator()(const T arg) const override; // const!
+    T operator()(const T arg) const override;
+
+    void setValuesOnDomain(const prod::Domain1D<T>& domain, bool include_discont = false, T eps = T(1E-7)) override;
+
+    // std::function<T(std::tuple<int, int>)> callOnDomain(int mode) override;
 };
 
 template <typename T>
@@ -96,7 +103,7 @@ class PyCallableCoeff : public AbstractCoeff<T>
     private:
     using calltype = PyObject*;
 
-    calltype func; // const
+    calltype func;
 
     public:
     PyCallableCoeff();
@@ -105,7 +112,11 @@ class PyCallableCoeff : public AbstractCoeff<T>
 
     ~PyCallableCoeff();
 
-    T operator()(const T arg) const override; // const!
+    T operator()(const T arg) const override;
+
+    void setValuesOnDomain(const prod::Domain1D<T>& domain, bool include_discont = false, T eps = T(1E-7)) override;
+
+    // std::function<T(std::pair<int, int>)> callOnDomain(int mode) override;
 };
 
 

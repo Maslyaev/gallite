@@ -82,11 +82,10 @@ struct Domain1D{
 
     G right();
 
-    array::Array<G> discontinuities();
+    array::Array<G> discontinuities() const;
 
-    template <typename T>
-    std::tuple<array::Array<T>, std::pair<T, T>, array::Array<T>> 
-        valsFromFunc(std::function<T(G)> func, bool include_discont, G eps);
+    std::tuple<array::Array<G>, array::Array<G>, array::Array<G>>
+        valsFromFunc(std::function<G(G)> func, bool include_discont, G eps) const;
 };
 
 

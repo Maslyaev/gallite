@@ -56,29 +56,49 @@ const std::function<T(T)> mapUfuncsDerivs(const char * name)
 template <typename T>
 AbstractCoeff<T>::AbstractCoeff(){}
 
-// template <typename T>
-// AbstractCoeff<T>::AbstractCoeff(T val): func(func) {}
-
 template <typename T>
 T AbstractCoeff<T>::operator()(const T arg) const
 {
-    std::cout << "I must be never called! I'm abstract! \n";
+    std::cout << "Don't call me, I'm abstract! \n";
     return T(1.);
 }
 
-// template <typename T>
-// AbstractCoeff<T>::~AbstractCoeff()
-// {
-//     std::cout << "Calling virtual destructor of AbstractCoeff\n";
-// }
+template <typename T>
+void AbstractCoeff<T>::setValuesOnDomain(const prod::Domain1D<T>& domain, bool include_discont = false, T eps = T(1E-7))
+{
+    std::cout << "Don't call me, I'm abstract! \n";
+}
+
+template <typename T>
+std::function<T(std::tuple<int, int>)> AbstractCoeff<T>::callOnDomain(int mode)
+{
+    // std::cout << "Don't call me, I'm abstract! \n";
+    // return std::function<T(std::tuple<int, int>)>([](std::tuple<int, int> arg){return T(0.);});
+    switch (mode)
+    {
+    case 1:
+        return this->coeff_quad_points;
+        // break;
+    case 2:
+        return this->coeff_init_end;
+        // break;
+    case 3:
+        return this->coeff_point_based_diffs;        
+        // break;    
+    default:
+        // std::cout << "AbstractCoeff<T>::callOnDomain mode should be 1 (Gaussian quadrature points), 2 (initial/end points )"
+        return std::function<T(std::tuple<int, int>)>([](std::tuple<int, int> arg){return T(0.);});
+    }    
+}
+
 
 template <typename T>
 LambdaCoeff<T>::LambdaCoeff()
-: func(std::function<T(T)>([](T arg){return T(1.);})), AbstractCoeff<T>() {}  // std::cout << "Creating empty AbstractCoeff.\n";
+: func(std::function<T(T)>([](T arg){return T(1.);})), AbstractCoeff<T>() {}
 
 template <typename T>
 LambdaCoeff<T>::LambdaCoeff(std::function<T(T)> func)
-: func(func), AbstractCoeff<T>() {}  // std::cout << "Creating AbstractCoeff.\n";
+: func(func), AbstractCoeff<T>() {}
 
 template <typename T>
 LambdaCoeff<T>::~LambdaCoeff() = default;
@@ -86,9 +106,51 @@ LambdaCoeff<T>::~LambdaCoeff() = default;
 template <typename T>
 T LambdaCoeff<T>::operator()(const T arg) const
 {
-    // std::cout << "Sneakyboi entered the computations.\n";
     return func(arg);
 }
+
+template <typename T>
+void LambdaCoeff<T>::setValuesOnDomain(const prod::Domain1D<T>& domain, bool include_discont = false, T eps = T(1E-7))
+{
+    std::tie(this->quad_points_val, this->init_end_val, this->discont_based_val) = 
+        domain.valsFromFunc(func, include_discont, eps);
+
+    this->coeff_quad_points = std::function<T(std::tuple<int, int>)>([arg_arr = &quad_points_val](std::tuple<int, int> arg)
+                                                                     {
+                                                                         return (*arg_arr).at(arg);
+                                                                     });
+
+    this->coeff_init_end = std::function<T(std::tuple<int, int>)>([arg_arr = &init_end_val](std::tuple<int, int> arg)
+                                                                  {
+                                                                      return (*arg_arr).at(arg);
+                                                                  });
+
+    this->coeff_discont_based = std::function<T(std::tuple<int, int>)>([arg_arr = &init_end_val](std::tuple<int, int> arg)
+                                                                       {
+                                                                           return (*arg_arr).at(arg);
+                                                                       });
+}
+
+// template <typename T>
+// std::function<T(std::tuple<int, int>)> LambdaCoeff<T>::callOnDomain(int mode)
+// {
+//     switch (mode)
+//     {
+//     case 1:
+//         return this->coeff_quad_points;
+//         // break;
+//     case 2:
+//         return this->coeff_init_end;
+//         // break;
+//     case 3:
+//         return this->coeff_point_based_diffs;        
+//         // break;    
+//     default:
+//         // std::cout << "AbstractCoeff<T>::callOnDomain mode should be 1 (Gaussian quadrature points), 2 (initial/end points )"
+//         return std::function<T(std::tuple<int, int>)>([](std::tuple<int, int> arg){return T(0.);});
+//     }
+// }
+
 
 template <typename T>
 LambdaCoeff<T> *noEvalCoeff()
@@ -135,6 +197,42 @@ T PyCallableCoeff<T>::operator()(const T arg) const
     // std::cout << "Calculated: got res " << res << '\n';
     return res;
 }
+
+template <typename T>
+void PyCallableCoeff<T>::setValuesOnDomain(const prod::Domain1D<T>& domain, bool include_discont = false, T eps = T(1E-7))
+{
+    std::function<T(T)> cfunc;
+    if constexpr (std::is_same_v<T, float> || std::is_same_v<T, double> || std::is_same_v<T, long double>)
+    {
+        cfunc = std::function<T(T)>([&func](T arg)
+                                    {return T(PyFloat_AsDouble(PyObject_CallOneArg(func, PyFloat_FromDouble(arg))));});
+    }
+    else
+    {
+        cfunc = std::function<T(T)>([&func](T arg)
+                                    {return pythontools::pyComplex_AsTrueCComplex<T>(PyObject_CallOneArg(func, 
+                                                pythontools::floatOrComplexToPythoic<T>(arg)));});
+    }
+
+    std::tie(this->quad_points_val, this->init_end_val, this->discont_based_val) = 
+        domain.valsFromFunc(cfunc, include_discont, eps);
+
+    this->coeff_quad_points = std::function<T(std::tuple<int, int>)>([arg_arr = &quad_points_val](std::tuple<int, int> arg)
+                                                                     {
+                                                                         return (*arg_arr).at(arg);
+                                                                     });
+
+    this->coeff_init_end = std::function<T(std::tuple<int, int>)>([arg_arr = &init_end_val](std::tuple<int, int> arg)
+                                                                  {
+                                                                      return (*arg_arr).at(arg);
+                                                                  });
+
+    this->coeff_discont_based = std::function<T(std::tuple<int, int>)>([arg_arr = &init_end_val](std::tuple<int, int> arg)
+                                                                       {
+                                                                           return (*arg_arr).at(arg);
+                                                                       });
+}
+
 
 // TODO: implement methods, similar to BasicFuncOnFunc, but for TorchFuncOnFunc
 

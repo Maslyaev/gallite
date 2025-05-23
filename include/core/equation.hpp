@@ -279,7 +279,7 @@ class Equation
                                                       const std::vector<std::vector<std::pair<int, int>>>& keys,
                                                       G left, G right
                                                       ) const;
-};
+}; // , bool total_consistency = false
 
 template <typename T, typename G>
 std::pair<std::vector<int>, std::vector<int>> aggregate_system_var_info(const std::vector<Equation<T, G>>& equations); 
