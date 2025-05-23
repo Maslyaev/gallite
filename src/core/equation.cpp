@@ -923,6 +923,8 @@ pair<T, vector<T>>
 
         eval_func_exp_part = fourier::constructExpPart<T, G>(calc_term->second);
 
+        if (calc_term->second.size() != calc_coeff.size())
+            throw std::runtime_error("Mismatching number of coefficients and terms.")
 
         eval_func_coeff_part = 
 
