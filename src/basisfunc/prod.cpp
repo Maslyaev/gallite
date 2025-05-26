@@ -202,6 +202,34 @@ T quad_integrate(const std::function<T(G)>& func, const LegendrePoly<G>& poly, G
     return T(right - left) / T(2.) * (temp).sum();
 }
 
+template <typename T>
+array::Array<T> arrayFromGridFunc(std::function<T(std::tuple<int, int>)> grid_func, 
+                                  int subdomain_idx, int domain_size)
+{
+    array::Array<T> res(domain_size);
+    for (unsigned int idx = 0; idx < domain_size; idx++)
+    {
+        res.at(idx) = grid_func(std::make_tuple(subdomain_idx, idx));
+    }
+    return res;
+}
+
+template <typename T, typename G>
+T quad_integrate(const std::function<T(G)>& func,
+                 const std::function<G(std::tuple<int, int>)>& grid_eval_part,
+                 const LegendrePoly<G>& poly,
+                 int interval_idx, G left, G right)
+{
+    array::Array<G> integr_points = poly.roots;
+    integr_points = (right - left)/G(2.) * integr_points + (right + left)/G(2.);
+    array::Array<G> grid_funcs = arrayFromGridFunc<G>(grid_eval_part, interval_idx, poly.order) * poly.quadrature_coeff;
+
+    array::Array<T> temp = array::matchTypes<T, G>(grid_funcs);
+    temp = array::apply<T, G>(integr_points, func) * temp;
+    
+    return T(right - left) / T(2.) * (temp).sum();
+}
+
 
 template <typename G>
 Domain1D<G>::Domain1D(){}
@@ -369,6 +397,29 @@ T integrate_GQ(const std::function<T(G)>& func, const Domain1D<G>& domain)
     T integral_value = temp_val.sum();
     return integral_value;
 }
+
+template <typename T, typename G>
+T integrate_GQ(const std::function<T(G)>& func,
+               const std::function<T(std::tuple<int, int>)>& grid_eval_part,
+               const Domain1D<G>& domain)
+{
+    int subdomain_idx;    
+    int gs = domain.grid.size();
+    array::Array<T> temp_val(gs-1);
+    
+    for (int subdomain_idx = 0; subdomain_idx < gs - 1; subdomain_idx++)
+    {
+        temp_val.at(subdomain_idx) = quad_integrate<T, G>(func, 
+                                                          grid_eval_part, 
+                                                          domain.interp_polynomial,
+                                                          subdomain_idx,
+                                                          domain.grid.at(subdomain_idx),
+                                                          domain.grid.at(subdomain_idx + 1));
+    }
+    T integral_value = temp_val.sum();
+    return integral_value;
+}
+
 
 // Explicit instantiation
 

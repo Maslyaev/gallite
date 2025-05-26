@@ -56,6 +56,11 @@ class LegendrePoly {
 template <typename T, typename G>
 T quad_integrate(const std::function<T(G)>& func, const LegendrePoly<G>& poly, G left, G right);
 
+template <typename T, typename G>
+T quad_integrate(const std::function<T(G)>& func,
+                 const std::function<T(std::tuple<int, int>)>& grid_eval_part,
+                 const LegendrePoly<G>& poly,
+                 int interval_idx, G left, G right);
 
 template <typename G>
 struct Domain1D{
@@ -94,5 +99,10 @@ T integrate(const std::function<T(G)>& func, const Domain1D<G>& domain);
 
 template <typename T, typename G>
 T integrate_GQ(const std::function<T(G)>& func, const Domain1D<G>& domain);
+
+template <typename T, typename G>
+T integrate_GQ(const std::function<T(G)>& func,
+               const std::function<T(std::tuple<int, int>)>& grid_eval_part,
+               const Domain1D<G>& domain);
 
 } // namespace gallite::basisfun

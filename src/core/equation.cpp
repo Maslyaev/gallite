@@ -905,6 +905,8 @@ pair<T, vector<T>>
         python_exec = true;
     }
 
+
+
     #pragma omp parallel for \
     shared(keys, mct_size, multipl_calc_terms, multipliers, domain, python_exec) \
     private(i, multiplier_idx, eval_func_exp_part, state, calc_term, calc_coeff)
@@ -924,9 +926,7 @@ pair<T, vector<T>>
         eval_func_exp_part = fourier::constructExpPart<T, G>(calc_term->second);
 
         if (calc_term->second.size() != calc_coeff.size())
-            throw std::runtime_error("Mismatching number of coefficients and terms.")
-
-        eval_func_coeff_part = 
+            throw std::runtime_error("Mismatching number of coefficients and terms.");
 
         multipliers[multiplier_idx] += prod::integrate_GQ<T, G>(eval_func_exp_part, domain);
 
