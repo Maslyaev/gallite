@@ -17,18 +17,23 @@
 
 namespace gallite::fourier{
 
+// using std::vector;
+
 #define PARAMREF(T) std::vector<std::reference_wrapper<T>>
 
 int factorial_straight(int n);
 
 unsigned int bitReverse(unsigned int x, int log2n);
 
-template <typename T, typename G>
-std::function<T(G)> constructExpPart(std::vector<std::function<T(G)>> intrinsic_coeffs,
-                                      T exponential, int power);
+// template <typename T, typename G>
+// std::function<T(G)> constructExpPart(std::vector<std::function<T(G)>> intrinsic_coeffs,
+//                                       T exponential, int power);
 
 template <typename T, typename G>
-std::function<T(G)> constructExpPart(std::vector<std::tuple<std::vector<std::function<T(G)>>, T, int>> term_eval_components);
+std::vector<basisfunc::TermExpEvalPart<T, G>>
+    constructExpPart(std::vector<std::tuple<std::vector<std::function<T(G)>>, T, int>> term_eval_components);
+
+// std::function<T(G)> 
 
 template <typename T>
 array::Array<T> fftfreq(int n, T d);
@@ -126,7 +131,7 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
 };
 
 // template <typename T, typename G>
-// T term_deriv(std::vector<CorrectedFourierSeries<T, G>> terms, 
+// T term_deriv(vector<CorrectedFourierSeries<T, G>> terms, 
 //              std::tuple<PARAMREF(T), PARAMREF(T), PARAMREF(T)> params,
 //              T arg, int var, int param_idx);
 

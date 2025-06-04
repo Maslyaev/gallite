@@ -59,7 +59,9 @@ class Array{
 
     Array<std::complex<T>> to_complex();
 
-    void swap(int first, int second, int axis = 0);    
+    void swap(int first, int second, int axis = 0);
+
+    Array<T> squeeze() const;
 
     // bool operator==(Array<T>& arg);
 

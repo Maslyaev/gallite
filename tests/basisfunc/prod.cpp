@@ -58,13 +58,14 @@ void runProdTest()
 
     int cbn = combnum(3, 2);
 
-    for (int root_idx = 0; root_idx < poly.roots.size(); root_idx++)
+    Array<T> poly_roots = poly.getRoots();
+    for (int root_idx = 0; root_idx < poly_roots.size(); root_idx++)
     {
-        TEST_ASSERT(std::abs(poly.roots.at(root_idx) - roots_ref.at(0)) < eps || 
-                    std::abs(poly.roots.at(root_idx) - roots_ref.at(1)) < eps || 
-                    std::abs(poly.roots.at(root_idx) - roots_ref.at(2)) < eps || 
-                    std::abs(poly.roots.at(root_idx) - roots_ref.at(3)) < eps ||
-                    std::abs(poly.roots.at(root_idx) - roots_ref.at(4)) < eps   );
+        TEST_ASSERT(std::abs(poly_roots.at(root_idx) - roots_ref.at(0)) < eps || 
+                    std::abs(poly_roots.at(root_idx) - roots_ref.at(1)) < eps || 
+                    std::abs(poly_roots.at(root_idx) - roots_ref.at(2)) < eps || 
+                    std::abs(poly_roots.at(root_idx) - roots_ref.at(3)) < eps ||
+                    std::abs(poly_roots.at(root_idx) - roots_ref.at(4)) < eps   );
 
         // TODO: implement quadrature test, even though the cur. implementation values are correct
     }

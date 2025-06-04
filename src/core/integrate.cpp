@@ -98,11 +98,14 @@ Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>> &equations, pro
         cur_init_pos += param_count_comb.at(var_idx);
     }
 
+    G proportion = 1E-5;
+    G heaviside_eps = proportion * ((domain.right() - domain.left()) /
+                      static_cast<G> (domain.grid.size() - 1));
+            
     for (int eq_idx = 0; eq_idx < equations.size(); eq_idx++)
-        equations.at(eq_idx).setSeries(&series, n_freq, domain);
+        equations.at(eq_idx).setSeries(&series, n_freq, domain, include_heaviside, heaviside_eps);
 
-    std::cout << "Setting discrepancies\n";
-    setDisrepancies(total_params, bconds, equations, harmonic_basis, include_heaviside);
+    setDisrepancies(total_params, bconds, equations, harmonic_basis, include_heaviside, heaviside_eps);
 }
 
 template <typename T, typename G>
@@ -119,7 +122,7 @@ void Integrate<T, G>::setDisrepancies(int total_params,
                                       std::vector<operators::BoundaryCond<G, T>> bconds, 
                                       std::vector<equation::Equation<T, G>> &equations, 
                                       std::vector<basisfunc::Harmonic<T, G>> basis,
-                                      bool include_heaviside)
+                                      bool include_heaviside, G heaviside_eps)
 {
     std::vector<equation::UnreducedPart<T, G>*> unred_parts;
     unred_parts.reserve(equations.size());
@@ -150,7 +153,7 @@ void Integrate<T, G>::setDisrepancies(int total_params,
     std::vector<discrepancies::EvalJacob<T, G>> basic_jac(eq_conds_count + cons_conds_count + boundary_conds_count,
                                                           discrepancies::EvalJacob<T, G>());
 
-    std::vector<std::vector<discrepancies::EvalJacob<T, G>>> discrepancies_jac(eq_conds_count + cons_conds_count + 
+    std::vector<std::vector<discrepancies::EvalJacob<T, G>>> discrepancies_jac(eq_conds_count + cons_conds_count +
                                                                                boundary_conds_count, basic_jac);
 
     unsigned int discr_idx(0);
@@ -158,19 +161,16 @@ void Integrate<T, G>::setDisrepancies(int total_params,
     {
         for (int harmonic_idx = 0; harmonic_idx < basis.size(); harmonic_idx++)
         {
-            std::cout << eq_idx << ' ' << harmonic_idx << '\n';
-            operator_cond.at(basis.size() * eq_idx + harmonic_idx) = 
-                discrepancies::OperatorDiscrepancy<T, G>(basis.at(harmonic_idx), 
+            operator_cond.at(basis.size() * eq_idx + harmonic_idx) =
+                discrepancies::OperatorDiscrepancy<T, G>(basis.at(harmonic_idx),
                                                          harmonic_idx, series,
                                                          equations.at(eq_idx), domain);
-            // std::cout << "operator_cond_constructed \n";
+
             operator_cond.at(basis.size() * eq_idx + harmonic_idx).createLambdas();
             discrepancies_func.at(discr_idx) = operator_cond.at(basis.size() * eq_idx + harmonic_idx).getEvalLambda();
             discrepancies_jac.at(discr_idx) = operator_cond.at(basis.size() * eq_idx + harmonic_idx).getGradLambda();
             discr_idx++;
         }
-
-        // std::cout << "Operator discrepancies for equation " << eq_idx << " were set.\n"; 
 
         consistency_cond.at((1 + int(include_heaviside) * (domain.grid.size()-2)) * eq_idx) = 
             discrepancies::ConsistencyDiscrepancy<T, G>(series, equations.at(eq_idx), 
@@ -207,11 +207,8 @@ void Integrate<T, G>::setDisrepancies(int total_params,
         }
     }
 
-    std::cout << "Started working on initial condition discrepancies!\n";
-
-    for (int cond_idx = 0; cond_idx < bconds.size(); cond_idx++)// (operators::BoundaryCond<G, T> const& cond : bconds)
+    for (int cond_idx = 0; cond_idx < bconds.size(); cond_idx++)
     {
-        int eq_idx = 0; // TODO: introduce from bconds.at(cond_idx).var
         initial_cond.at(cond_idx) = discrepancies::InitialCondDiscrepancy<T, G>(series,
                                                                                 bconds.at(cond_idx).var, 
                                                                                 bconds.at(cond_idx).diff_axes.size(), 

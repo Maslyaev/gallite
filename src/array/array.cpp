@@ -33,7 +33,7 @@ namespace gallite::array
 {
 
 template <typename T>
-int sgn(T arg)
+int sgn(T arg) 
 {
     return (T(0) < arg) - (arg < T(0));
 }
@@ -53,7 +53,7 @@ Array<T>::Array(const Array<T>& other)
 
 
 template <typename T>
-Array<T>::Array(int sh)
+Array<T>::Array(int sh) 
 : _size(sh)
 {
     ndim = 1;
@@ -96,7 +96,7 @@ int Array<T>::get_flat_idx(std::tuple<int> idx) const
 
 
 template <typename T>
-int Array<T>::get_flat_idx(index2d idx) const
+int Array<T>::get_flat_idx(index2d idx) const // TODO: rework logic!
 {
     if (std::get<0>(idx) >= this->shape[0])
     {
@@ -110,7 +110,7 @@ int Array<T>::get_flat_idx(index2d idx) const
         throw std::runtime_error("Accessing element out of allocated range.");  
     }
       
-    int flat_idx = std::get<1>(idx) + std::get<0>(idx) * this->shape[0];
+    int flat_idx = std::get<1>(idx) + std::get<0>(idx) * this->shape[1];
     // std::cout << "flat idx " << flat_idx << '\n';
     return flat_idx;
 }
@@ -208,6 +208,19 @@ void Array<T>::swap(int first, int second, int axis)
                             vals.begin() + pair_idx * pair_step + second * interpair_step);
         }
     }
+}
+
+template <typename T>
+Array<T> Array<T>::squeeze() const
+{
+    Array<T> squeezed(this->size());
+    std::vector<T> arg_vector = this->vals;
+    // std::cout << "Size of arg_vector with vals to squeeze: " << arg_vector.size() << '\n';
+    squeezed.from_vector(arg_vector);
+
+    // std::cout << "Size of squeezed arr in method: " << squeezed.size() << '\n';
+
+    return squeezed;
 }
 
 // template <typename T>
@@ -330,6 +343,7 @@ Array<T> Array<T>::operator/(Array<T>& arg){
     
     if (arg.shape[0] != shape[0])
     {
+        std::cout << arg.shape[0] << " vs " << shape[0] << '\n';        
         throw std::invalid_argument{"Mismatching shapes of arrays are unsupported in summation operator."};
     }
 
@@ -380,6 +394,7 @@ Array<T> Array<T>::operator+(Array<T>& arg){
     
     if (arg.shape[0] != shape[0])
     {
+        std::cout << arg.shape[0] << " vs " << shape[0] << '\n';        
         throw std::invalid_argument{"Mismatching shapes of arrays are unsupported in summation operator."};
     }
 
@@ -404,6 +419,7 @@ Array<T> Array<T>::operator-(Array<T>& arg){
     
     if (arg.shape[0] != shape[0])
     {
+        std::cout << arg.shape[0] << " vs " << shape[0] << '\n';
         throw std::invalid_argument{"Mismatching shapes of arrays are unsupported in summation operator."};
     }
 
@@ -428,6 +444,7 @@ Array<T>& Array<T>::operator+=(Array<T>& arg){
     
     if (arg.shape[0] != shape[0])
     {
+        std::cout << arg.shape[0] << " vs " << shape[0] << '\n';        
         throw std::invalid_argument{"Mismatching shapes of arrays are unsupported in summation operator."};
     }
 

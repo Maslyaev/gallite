@@ -2,7 +2,9 @@
 #include <functional>
 #include <math.h>
 #include <complex>
+#include <numeric>
 #include <type_traits>
+#include <iostream>
 
 #include "array/array.hpp"
 #include "basisfunc/basis.hpp"
@@ -135,6 +137,44 @@ T Harmonic<T, G>::operator()(G arg, int d_ord) const
         return std::pow(exponent, d_ord) * intrinsic_coeff(arg) * std::exp(exponent * arg);
 }
 
+template <typename T, typename G>
+TermExpEvalPart<T, G>::TermExpEvalPart(){} //  : eval_components(nullptr) 
+
+template <typename T, typename G>
+TermExpEvalPart<T, G>::TermExpEvalPart(std::tuple<std::vector<std::function<T(G)>>, T, int> eval_components)
+: eval_components(eval_components){}
+
+template <typename T, typename G>
+void TermExpEvalPart<T, G>::createEval()
+{
+    term_eval_func = std::function<T(G)>([eval_components = this->eval_components](G arg)
+                                         {
+                                            std::function<T(T, std::function<T(G)>)> 
+                                                accfunc = std::function<T(T, std::function<T(G)>)>(
+                                                    [arg](T accval, std::function<T(G)> next_func)
+                                                    {return accval * next_func(arg);});
+                                            T coeff_val = std::accumulate(std::get<0>(eval_components).begin(), 
+                                                                          std::get<0>(eval_components).end(),
+                                                                          T(1.), accfunc);
+
+
+                                            T res = coeff_val * std::exp(std::get<1>(eval_components) * static_cast<T>(arg)) *
+                                                static_cast<T>(std::pow(arg, std::get<2>(eval_components))); 
+                                            return res;
+                                         });
+}
+
+template <typename T, typename G>
+T TermExpEvalPart<T, G>::operator()(G arg) const
+{
+    return term_eval_func(arg);
+}
+
+template <typename T, typename G>
+std::function<T(G)> TermExpEvalPart<T, G>::getEvalFunc() const
+{
+    return this->term_eval_func;
+}
 
 // Explicit instantiation for functions
 
@@ -213,6 +253,26 @@ template struct Harmonic<complexd, complexd>;
 template struct Harmonic<complexdd, long double>;
 
 template struct Harmonic<complexdd, complexdd>;
+
+// TermExpEvalPart
+
+template struct TermExpEvalPart<float, float>;
+
+template struct TermExpEvalPart<complexf, float>;
+
+template struct TermExpEvalPart<complexf, complexf>;
+
+template struct TermExpEvalPart<double, double>;
+
+template struct TermExpEvalPart<complexd, double>;
+
+template struct TermExpEvalPart<complexd, complexd>;
+
+template struct TermExpEvalPart<long double, long double>;
+
+template struct TermExpEvalPart<complexdd, long double>;
+
+template struct TermExpEvalPart<complexdd, complexdd>;
 
 // Basis ifunction function
 

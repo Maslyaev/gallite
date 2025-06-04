@@ -60,6 +60,25 @@ struct Harmonic{ // : public AbstractFunction
 template <typename T, typename G>
 Harmonic<T, G> operator*(Harmonic<T, G> left, Harmonic<T, G> right);
 
+template <typename T, typename G>
+struct TermExpEvalPart
+{
+    // A simple container for representation of terms in form of a_1(t) * exp(i a_2 t) * t ** (a_3) 
+    // std::tuple<std::vector<std::function<T(G)>>, T, int>* eval_components;
+    std::tuple<std::vector<std::function<T(G)>>, T, int> eval_components;
+    std::function<T(G)> term_eval_func;
+ 
+    TermExpEvalPart();
+
+    TermExpEvalPart(std::tuple<std::vector<std::function<T(G)>>, T, int> eval_components);
+
+    void createEval();
+
+    T operator()(G arg) const;
+
+    std::function<T(G)> getEvalFunc() const;
+};
+
 template <typename T>
 class BasisFunction{
     // Implemented for further framework development, actualization TBD.

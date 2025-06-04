@@ -54,20 +54,55 @@ const std::function<T(T)> mapUfuncsDerivs(const char * name)
 
 
 template <typename T>
-AbstractCoeff<T>::AbstractCoeff(){}
+AbstractCoeff<T>::AbstractCoeff()
+: raw_func(0.)
+{
+    func = std::function<T(const T)>([val = this->raw_func](T arg){return val;});
+}
+
+template <typename T>
+void AbstractCoeff<T>::setIndepFuncRecalcParams(T a, T b){}
 
 template <typename T>
 T AbstractCoeff<T>::operator()(const T arg) const
 {
-    std::cout << "Don't call me, I'm abstract! \n";
-    return T(1.);
+    return this->func(arg);
 }
 
 template <typename T>
-void AbstractCoeff<T>::setValuesOnDomain(const prod::Domain1D<T>& domain, bool include_discont = false, T eps = T(1E-7))
+array::Array<T>& AbstractCoeff<T>::getGridVals()
 {
-    std::cout << "Don't call me, I'm abstract! \n";
+    return this->grid_points_val;
 }
+
+template <typename T>
+std::function<T(const T)>& AbstractCoeff<T>::getEvalFunc()
+{
+    return this->func;
+}
+
+template <typename T>
+void AbstractCoeff<T>::setValuesOnDomain(const prod::Domain1D<T>& domain, bool include_discont, T eps)
+{
+    std::tie(this->quad_points_val, this->grid_points_val, this->discont_based_val) = 
+        domain.valsFromFunc(this->func, include_discont, eps);
+
+    this->coeff_quad_points = std::function<T(std::tuple<int, int>)>([arg_arr = &(this->quad_points_val)](std::tuple<int, int> arg)
+                                                                     {
+                                                                         return (*arg_arr).at(arg);
+                                                                     });
+
+    this->coeff_init_end = std::function<T(std::tuple<int, int>)>([arg_arr = &(this->grid_points_val)](std::tuple<int, int> arg)
+                                                                  {
+                                                                      return (*arg_arr).at(arg);
+                                                                  });
+
+    this->coeff_discont_based = std::function<T(std::tuple<int, int>)>([arg_arr = &(this->discont_based_val)](std::tuple<int, int> arg)
+                                                                       {
+                                                                           return (*arg_arr).at(arg);
+                                                                       });
+}
+
 
 template <typename T>
 std::function<T(std::tuple<int, int>)> AbstractCoeff<T>::callOnDomain(int mode)
@@ -76,14 +111,16 @@ std::function<T(std::tuple<int, int>)> AbstractCoeff<T>::callOnDomain(int mode)
     // return std::function<T(std::tuple<int, int>)>([](std::tuple<int, int> arg){return T(0.);});
     switch (mode)
     {
-    case 1:
+    case 0:
+        // std::cout << "this->coeff_quad_points sample " << this->coeff_quad_points(std::make_tuple(0, 0)) << '\n';
         return this->coeff_quad_points;
         // break;
-    case 2:
+    case 1:
+        // std::cout << "this->coeff_init_end sample " << this->coeff_init_end(std::make_tuple(0, 0)) << '\n';
         return this->coeff_init_end;
         // break;
-    case 3:
-        return this->coeff_point_based_diffs;        
+    case 2:
+        return this->coeff_discont_based;        
         // break;    
     default:
         // std::cout << "AbstractCoeff<T>::callOnDomain mode should be 1 (Gaussian quadrature points), 2 (initial/end points )"
@@ -94,11 +131,19 @@ std::function<T(std::tuple<int, int>)> AbstractCoeff<T>::callOnDomain(int mode)
 
 template <typename T>
 LambdaCoeff<T>::LambdaCoeff()
-: func(std::function<T(T)>([](T arg){return T(1.);})), AbstractCoeff<T>() {}
+: raw_func(std::function<T(const T)>([](T arg){return T(1.);})), AbstractCoeff<T>() 
+{
+    setIndepFuncRecalcParams();
+    // this->func = raw_func;
+}
 
 template <typename T>
-LambdaCoeff<T>::LambdaCoeff(std::function<T(T)> func)
-: func(func), AbstractCoeff<T>() {}
+LambdaCoeff<T>::LambdaCoeff(std::function<T(const T)> func)
+: raw_func(func), AbstractCoeff<T>()
+{
+    setIndepFuncRecalcParams();
+    // this->func = func;
+}
 
 template <typename T>
 LambdaCoeff<T>::~LambdaCoeff() = default;
@@ -106,30 +151,49 @@ LambdaCoeff<T>::~LambdaCoeff() = default;
 template <typename T>
 T LambdaCoeff<T>::operator()(const T arg) const
 {
-    return func(arg);
+    return this->func(arg);
 }
 
 template <typename T>
-void LambdaCoeff<T>::setValuesOnDomain(const prod::Domain1D<T>& domain, bool include_discont = false, T eps = T(1E-7))
+std::function<T(const T)>& LambdaCoeff<T>::getEvalFunc()
 {
-    std::tie(this->quad_points_val, this->init_end_val, this->discont_based_val) = 
-        domain.valsFromFunc(func, include_discont, eps);
-
-    this->coeff_quad_points = std::function<T(std::tuple<int, int>)>([arg_arr = &quad_points_val](std::tuple<int, int> arg)
-                                                                     {
-                                                                         return (*arg_arr).at(arg);
-                                                                     });
-
-    this->coeff_init_end = std::function<T(std::tuple<int, int>)>([arg_arr = &init_end_val](std::tuple<int, int> arg)
-                                                                  {
-                                                                      return (*arg_arr).at(arg);
-                                                                  });
-
-    this->coeff_discont_based = std::function<T(std::tuple<int, int>)>([arg_arr = &init_end_val](std::tuple<int, int> arg)
-                                                                       {
-                                                                           return (*arg_arr).at(arg);
-                                                                       });
+    return this->func;
 }
+
+template <typename T>
+void LambdaCoeff<T>::setIndepFuncRecalcParams(T a, T b)
+{
+    this->func = std::function<T(const T)>([a, b, raw_func = &(this->raw_func)](const T arg)
+                                           {return (*raw_func)(a * arg + b);});
+}
+
+// template <typename T>
+// T LambdaCoeff<T>::operator()(const T arg) const
+// {
+//     return this->func(arg);
+// }
+
+// template <typename T>
+// void LambdaCoeff<T>::setValuesOnDomain(const prod::Domain1D<T>& domain, bool include_discont, T eps)
+// {
+//     std::tie(this->quad_points_val, this->grid_points_val, this->discont_based_val) = 
+//         domain.valsFromFunc(this->func, include_discont, eps);
+
+//     this->coeff_quad_points = std::function<T(std::tuple<int, int>)>([arg_arr = &(this->quad_points_val)](std::tuple<int, int> arg)
+//                                                                      {
+//                                                                          return (*arg_arr).at(arg);
+//                                                                      });
+
+//     this->coeff_init_end = std::function<T(std::tuple<int, int>)>([arg_arr = &(this->grid_points_val)](std::tuple<int, int> arg)
+//                                                                   {
+//                                                                       return (*arg_arr).at(arg);
+//                                                                   });
+
+//     this->coeff_discont_based = std::function<T(std::tuple<int, int>)>([arg_arr = &(this->grid_points_val)](std::tuple<int, int> arg)
+//                                                                        {
+//                                                                            return (*arg_arr).at(arg);
+//                                                                        });
+// }
 
 // template <typename T>
 // std::function<T(std::tuple<int, int>)> LambdaCoeff<T>::callOnDomain(int mode)
@@ -159,79 +223,68 @@ LambdaCoeff<T> *noEvalCoeff()
 }
 
 template <typename T>
-PyCallableCoeff<T>::PyCallableCoeff() : func(nullptr) {}
+PyCallableCoeff<T>::PyCallableCoeff() : raw_func(nullptr) {}
 
 template <typename T>
-PyCallableCoeff<T>::PyCallableCoeff(PyObject* func)
-: func(nullptr), AbstractCoeff<T>()
+PyCallableCoeff<T>::PyCallableCoeff(PyObject* raw_func)
+: raw_func(nullptr), AbstractCoeff<T>()
 {
-    const_cast<PyObject* &>(this->func) = Py_NewRef(func); 
-    Py_IncRef(func);
+    const_cast<PyObject* &>(this->raw_func) = Py_NewRef(raw_func); 
+    Py_IncRef(raw_func);
 }
 
 template <typename T>
 PyCallableCoeff<T>::~PyCallableCoeff()
 {
-    Py_DecRef(func);
+    Py_DecRef(raw_func);
 }
 
+template <typename T>
+std::function<T(const T)>& PyCallableCoeff<T>::getEvalFunc()
+{
+    return this->func;
+}
 
 template <typename T>
 T PyCallableCoeff<T>::operator()(const T arg) const
 {
-    T res; // (1.)
-
-    // if (!func)
-    //     std::cout << "For some reason eval func got corrupted!" << " \n";
-    if constexpr (std::is_same_v<T, float> || std::is_same_v<T, double> || std::is_same_v<T, long double>)
-    {
-        // std::cout << "Real-valued: " << &func << ' ' << &arg << ' ' << PyFloat_FromDouble(arg) <<  "\n";    
-        res = T(PyFloat_AsDouble(PyObject_CallOneArg(func, PyFloat_FromDouble(arg))));
-    }
-    else
-    {
-        // std::cout << "Complex: " << &func << ' ' << &arg << ' ' << pythontools::floatOrComplexToPythoic<T>(arg) <<  "\n";       
-        res =  pythontools::pyComplex_AsTrueCComplex<T>(PyObject_CallOneArg(func, pythontools::floatOrComplexToPythoic<T>(arg)));
-    }
-
-    // std::cout << "Calculated: got res " << res << '\n';
-    return res;
+    return this->func(arg);
 }
 
 template <typename T>
-void PyCallableCoeff<T>::setValuesOnDomain(const prod::Domain1D<T>& domain, bool include_discont = false, T eps = T(1E-7))
+void PyCallableCoeff<T>::setIndepFuncRecalcParams(T a, T b)
 {
-    std::function<T(T)> cfunc;
     if constexpr (std::is_same_v<T, float> || std::is_same_v<T, double> || std::is_same_v<T, long double>)
     {
-        cfunc = std::function<T(T)>([&func](T arg)
-                                    {return T(PyFloat_AsDouble(PyObject_CallOneArg(func, PyFloat_FromDouble(arg))));});
+        this->func = std::function<T(const T)>([a, b, raw_func = &(this->raw_func)](T arg)
+                                               {return T(PyFloat_AsDouble(PyObject_CallOneArg(*raw_func,
+                                                                                              PyFloat_FromDouble(a * arg + b))));});
     }
     else
     {
-        cfunc = std::function<T(T)>([&func](T arg)
-                                    {return pythontools::pyComplex_AsTrueCComplex<T>(PyObject_CallOneArg(func, 
-                                                pythontools::floatOrComplexToPythoic<T>(arg)));});
+        this->func = std::function<T(const T)>([a, b, raw_func = &(this->raw_func)](T arg)
+                                               {return pythontools::pyComplex_AsTrueCComplex<T>(PyObject_CallOneArg(*raw_func, 
+                                                        pythontools::floatOrComplexToPythoic<T>(a * arg + b)));});
     }
-
-    std::tie(this->quad_points_val, this->init_end_val, this->discont_based_val) = 
-        domain.valsFromFunc(cfunc, include_discont, eps);
-
-    this->coeff_quad_points = std::function<T(std::tuple<int, int>)>([arg_arr = &quad_points_val](std::tuple<int, int> arg)
-                                                                     {
-                                                                         return (*arg_arr).at(arg);
-                                                                     });
-
-    this->coeff_init_end = std::function<T(std::tuple<int, int>)>([arg_arr = &init_end_val](std::tuple<int, int> arg)
-                                                                  {
-                                                                      return (*arg_arr).at(arg);
-                                                                  });
-
-    this->coeff_discont_based = std::function<T(std::tuple<int, int>)>([arg_arr = &init_end_val](std::tuple<int, int> arg)
-                                                                       {
-                                                                           return (*arg_arr).at(arg);
-                                                                       });
 }
+
+// template <typename T>
+// T PyCallableCoeff<T>::operator()(const T arg) const
+// {
+//     // T res;
+
+//     // if constexpr (std::is_same_v<T, float> || std::is_same_v<T, double> || std::is_same_v<T, long double>)
+//     // {
+//     //     res = T(PyFloat_AsDouble(PyObject_CallOneArg(func, PyFloat_FromDouble(arg))));
+//     // }
+//     // else
+//     // {
+//     //     res =  pythontools::pyComplex_AsTrueCComplex<T>(PyObject_CallOneArg(func, pythontools::floatOrComplexToPythoic<T>(arg)));
+//     // }
+
+//     // return res;
+//     return this->func(arg);
+// }
 
 
 // TODO: implement methods, similar to BasicFuncOnFunc, but for TorchFuncOnFunc

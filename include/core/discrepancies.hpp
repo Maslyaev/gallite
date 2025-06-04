@@ -45,8 +45,8 @@ class EvalFunc
              const equation::UnreducedPart<T, G> *unreducible_parts,
              const std::map<std::pair<int, int>, int> *param_idxs,
              unred_info_tuple(G) unred_part_info = std::make_tuple<bool, bool, int, std::pair<G, G>>(false, false, 0, 
-                                                                                                     std::make_pair<G(0.),
-                                                                                                                    G(0.)>));
+                                                                                                     std::make_pair(G(0.),
+                                                                                                                    G(0.))));
 
     T operator()(PARAMARR(T) parameters) const;
 };

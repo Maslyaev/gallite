@@ -6,6 +6,7 @@
 #include <functional>
 
 #include "array/array.hpp"
+#include "basisfunc/basis.hpp"
 
 namespace gallite::prod{
 
@@ -30,22 +31,28 @@ int combnum(int n, int k);
 template <typename T>
 class LegendrePoly {
     bool default_domain = true; // Remove declaration
-    int order;
+
     array::Array<T> alpha; // Coefficients of the polynomials (undivided by 2^{-n})
     array::Array<T> beta; // Coefficients of the polynomials of reduced order to calc derivs (undivided by 2^{-n})
 
     std::function<T(T)> callable; // Callable polynomial
     std::function<T(T)> deriv_callable; // Callable derivative of the polynomial
 
-    public:
     array::Array<T> roots;
     array::Array<T> quadrature_coeff;
+
+    public:
+    int order;
 
     LegendrePoly();
 
     LegendrePoly(int order);
 
     array::Array<T> operator()(array::Array<T> inp);
+
+    array::Array<T> calculateRoots() const;
+
+    array::Array<T> calculateQuadratureCoeff() const;
 
     array::Array<T> getRoots() const;
 
@@ -56,9 +63,13 @@ class LegendrePoly {
 template <typename T, typename G>
 T quad_integrate(const std::function<T(G)>& func, const LegendrePoly<G>& poly, G left, G right);
 
+template <typename T>
+array::Array<T> arrayFromGridFunc(std::function<T(std::tuple<int, int>)> grid_func, 
+                                  int subdomain_idx, int domain_size);
+
 template <typename T, typename G>
-T quad_integrate(const std::function<T(G)>& func,
-                 const std::function<T(std::tuple<int, int>)>& grid_eval_part,
+T quad_integrate(const std::vector<basisfunc::TermExpEvalPart<T, G>>& func,
+                 const std::vector<std::pair<T, std::function<G(std::tuple<int, int>)>>>& grid_eval_part,
                  const LegendrePoly<G>& poly,
                  int interval_idx, G left, G right);
 
@@ -83,9 +94,9 @@ struct Domain1D{
 
     int size() const;
 
-    G left();
+    G left() const;
 
-    G right();
+    G right() const;
 
     array::Array<G> discontinuities() const;
 
@@ -101,8 +112,8 @@ template <typename T, typename G>
 T integrate_GQ(const std::function<T(G)>& func, const Domain1D<G>& domain);
 
 template <typename T, typename G>
-T integrate_GQ(const std::function<T(G)>& func,
-               const std::function<T(std::tuple<int, int>)>& grid_eval_part,
+T integrate_GQ(const std::vector<basisfunc::TermExpEvalPart<T, G>>& func,
+               const std::vector<std::pair<T, std::function<G(std::tuple<int, int>)>>>& grid_eval_part,
                const Domain1D<G>& domain);
 
 } // namespace gallite::basisfun

@@ -44,7 +44,7 @@
 
 namespace gallite::equation{
 
-using std::vector;
+// using std::vector;
 using std::pair;
 using std::map;
 using array::Array;
@@ -58,7 +58,7 @@ T getPI()
 }
 
 #ifndef PARAMREF
-#define PARAMREF(T) vector<std::reference_wrapper<T>>
+#define PARAMREF(T) std::vector<std::reference_wrapper<T>>
 #endif
 
 #ifndef PARAMARR
@@ -66,10 +66,10 @@ T getPI()
 #endif
 
 template <typename RangeType>
-vector<RangeType> cartprod_by_elem(vector<RangeType> const &r1, RangeType const &r2)
+std::vector<RangeType> cartprod_by_elem(std::vector<RangeType> const &r1, RangeType const &r2)
 {
     // Modified tool from reference in https://stackoverflow.com/questions/29451291/cartesian-product-in-c
-    vector<RangeType> res;
+    std::vector<RangeType> res;
     auto inserter = std::back_inserter(res);
     for (auto i = std::begin(r1); i < std::end(r1); ++i)
     {
@@ -85,9 +85,9 @@ vector<RangeType> cartprod_by_elem(vector<RangeType> const &r1, RangeType const 
 
 
 template <typename RangeType>
-vector<RangeType> cartesian_product(vector<RangeType> const &args)
+std::vector<RangeType> cartesian_product(std::vector<RangeType> const &args)
 {
-    vector<RangeType> res;
+    std::vector<RangeType> res;
     for (auto const& elem : args[0])
     {
         RangeType elem_vectorized = {elem};
@@ -100,7 +100,7 @@ vector<RangeType> cartesian_product(vector<RangeType> const &args)
 
 template <typename T, typename G>
 ParamInitializer<T, G>::ParamInitializer(int param_count, int var_name, const prod::Domain1D<G>& domain,
-                                         const vector<operators::BoundaryCond<G, T>>& operators, int n_freq)
+                                         const std::vector<operators::BoundaryCond<G, T>>& operators, int n_freq)
 : param_count(param_count), domain(domain)
 {
     int dsize = domain.size();
@@ -185,7 +185,7 @@ PARAMARR(T)& ParamInitializer<T, G>::getParams()
 }
 
 pair<std::set<int>, map<int, int>> 
-    generic_aggregate_var_info(const vector<pair<std::set<int>, map<int, int>>> args)
+    generic_aggregate_var_info(const std::vector<pair<std::set<int>, map<int, int>>> args)
 {
     std::set<int> aggregated_vars;
     map<int, int> aggr_associated_ords;
@@ -214,13 +214,13 @@ template <typename T, typename G>
 Factor<T, G>::Factor() {} // : func_on_factor(new onfunc::AbstractFuncOnFunc<T>())
 
 template <typename T, typename G> 
-Factor<T, G>::Factor(vector<int> vars, vector<int> deriv_orders, int pow,// vector<int> pow, 
+Factor<T, G>::Factor(std::vector<int> vars, std::vector<int> deriv_orders, int pow,// std::vector<int> pow, 
                      onfunc::AbstractFuncOnFunc<T> *func_on_factor)
 : vars(vars), deriv_orders(deriv_orders), pow(pow), func_on_factor(func_on_factor)
 {
      // std::unique_ptr<onfunc::AbstractFuncOnFunc<T>>(func_on_factor);
     checkSize();
-    std::cout << "created FOF at " << this->func_on_factor << " from " << func_on_factor << '\n';
+    // std::cout << "created FOF at " << this->func_on_factor << " from " << func_on_factor << '\n';
     nonhomogeneous = (pow) ? false : true; // std::all_of(pow.begin(), pow.end(), std::bind(std::equal_to<>(), std::placeholders::_1, 0));
     // std::cout << "Setting coeff with power " << pow << " NH " << nonhomogeneous << '\n';
     // std::cout << "vars: "; 
@@ -285,7 +285,7 @@ int Factor<T, G>::combPower() const
 template <typename T, typename G>
 bool Factor<T, G>::allIdentity() const
 {
-    std::cout << "while constructing factor: allIdentity() " << func_on_factor->is_identity << '\n';
+    // std::cout << "while constructing factor: allIdentity() " << func_on_factor->is_identity << '\n';
     return func_on_factor->is_identity;
 }
 
@@ -296,11 +296,11 @@ bool Factor<T, G>::checkVarPresence(int d_var) const
 }
 
 template <typename T, typename G>
-vector<T> Factor<T, G>::createFuncArgs(G arg, map<int, fourier::CorrectedFourierSeries<T, G>> *series) const
+std::vector<T> Factor<T, G>::createFuncArgs(G arg, map<int, fourier::CorrectedFourierSeries<T, G>> *series) const
 {
-    std::cout << "In createFuncArgs!\n";
+    // std::cout << "In createFuncArgs!\n";
 
-    vector<T> args;
+    std::vector<T> args;
     args.reserve(this->size());
 
     for (int arg_idx = 0; arg_idx < this->size(); arg_idx++)
@@ -309,7 +309,7 @@ vector<T> Factor<T, G>::createFuncArgs(G arg, map<int, fourier::CorrectedFourier
         // val *= ;// functions_on_factors.at(idx)((*series).at(vars.at(idx))(arg, deriv_orders.at(idx)));
     }
 
-    std::cout << "Factor<T, G>::createFuncArgs size: " << this->size() << '\n';
+    // std::cout << "Factor<T, G>::createFuncArgs size: " << this->size() << '\n';
 
     return args;
 } 
@@ -328,8 +328,8 @@ T Factor<T, G>::operator()(G arg, map<int, fourier::CorrectedFourierSeries<T, G>
                 if (vars.at(arg_idx) != d_var)
                     continue;
 
-                for (auto const& elem : createFuncArgs(arg, series))
-                    std::cout << elem << ' '; std::cout << '\n';
+                // for (auto const& elem : createFuncArgs(arg, series))
+                //     std::cout << elem << ' '; std::cout << '\n';
                 T fval = func_on_factor->getDeriv(createFuncArgs(arg, series),
                                                   vars[arg_idx], deriv_orders[arg_idx]);
 
@@ -338,8 +338,8 @@ T Factor<T, G>::operator()(G arg, map<int, fourier::CorrectedFourierSeries<T, G>
                 T pow_factor;
                 if (this->pow > 1)
                 {
-                    for (auto const& elem : createFuncArgs(arg, series))
-                        std::cout << elem << ' '; std::cout << '\n';                    
+                    // for (auto const& elem : createFuncArgs(arg, series))
+                    //     std::cout << elem << ' '; std::cout << '\n';                    
                     pow_factor = T(this->pow - 1) * std::pow((*func_on_factor)(createFuncArgs(arg, series)), this->pow - 1);
                 }
                 else
@@ -361,12 +361,19 @@ T Factor<T, G>::operator()(G arg, map<int, fourier::CorrectedFourierSeries<T, G>
         throw std::runtime_error("Negative derivatives orders are not supported, and method call can be made only by error");
 }
 
+template <typename T, typename G> 
+std::function<T(G)> getElementaryCallable(const Term<T, G>& term)
+{
+    return std::function<T(G)>([const_part = term.coeff_const_part, 
+                                func_part  = term.coeff_eval_part->getEvalFunc()](G arg)
+                               {return const_part * T(func_part(arg));});
+}
 
 template <typename T, typename G>
 Term<T, G>::Term(): coeff_eval_part(){}
 
 template <typename T, typename G>
-Term<T, G>::Term(vector<Factor<T, G>> &factors, T coeff_const_part, 
+Term<T, G>::Term(std::vector<Factor<T, G>> &factors, T coeff_const_part, 
                  onfunc::AbstractCoeff<G> *&coeff_eval_part)
 : coeff_const_part(coeff_const_part), coeff_eval_part(coeff_eval_part), factors(factors)
 {
@@ -376,7 +383,7 @@ Term<T, G>::Term(vector<Factor<T, G>> &factors, T coeff_const_part,
 template <typename T, typename G>
 pair<std::set<int>, map<int, int>> Term<T, G>::aggregate_var_info() const
 {
-    vector<pair<std::set<int>, map<int, int>>> factors_info;
+    std::vector<pair<std::set<int>, map<int, int>>> factors_info;
     factors_info.reserve(factors.size());
     
     for (int factor_idx = 0; factor_idx < factors.size(); factor_idx++)
@@ -388,17 +395,18 @@ pair<std::set<int>, map<int, int>> Term<T, G>::aggregate_var_info() const
 template <typename T, typename G>
 void Term<T, G>::setIndepFuncRecalcParams(G a, G b)
 {
-    this->indep_func_recalc = std::make_pair(G(1)/a, b);
+    // this->indep_func_recalc = std::make_pair(G(1)/a, b);
+    this->coeff_eval_part->setIndepFuncRecalcParams(a, b);
 }
 
 template <typename T, typename G>
-pair<vector<int>, vector<int>> Term<T, G>::getFactorKeys() const
+pair<std::vector<int>, std::vector<int>> Term<T, G>::getFactorKeys() const
 {
 
     int key_count = std::accumulate(factors.begin(), factors.end(), 0,
                                     [](int prev, const Factor<T, G> &next){return prev + next.combPower();});
-    vector<int> resulting_factors(key_count);
-    vector<int> resulting_deriv_ords(key_count);
+    std::vector<int> resulting_factors(key_count);
+    std::vector<int> resulting_deriv_ords(key_count);
 
     int outer_idx = 0;
     for (auto const& factor : factors)
@@ -424,7 +432,7 @@ T Term<T, G>::operator()(G arg, map<int, fourier::CorrectedFourierSeries<T, G>> 
                          int d_ord, int param_idx, int d_var) const
 {
     // Implement partial derivatives in relation to params
-    std::cout << "Calling term()\n";
+    // std::cout << "Calling term()\n";
     if (d_ord > 0)
     {
         if (std::any_of(factors.begin(), factors.end(), [d_var](const Factor<T, G>& arg){return arg.checkVarPresence(d_var);}))
@@ -447,7 +455,7 @@ T Term<T, G>::operator()(G arg, map<int, fourier::CorrectedFourierSeries<T, G>> 
                 val += fval;
             }
             // std::cout << "about to call CEP in Term<T, G>::operator(), IN PURE FORM " << (*coeff_eval_part)(indep_func_recalc.first * arg + indep_func_recalc.second) << '\n';
-            return val * coeff_const_part * T((*coeff_eval_part)(indep_func_recalc.first * arg + indep_func_recalc.second));
+            return val * coeff_const_part * T((*coeff_eval_part)(arg));
         }
         else
             return T(0.);
@@ -455,7 +463,7 @@ T Term<T, G>::operator()(G arg, map<int, fourier::CorrectedFourierSeries<T, G>> 
     else if (d_ord == 0)
     {
         // std::cout << "about to call CEP in Term<T, G>::operator(), IN DERIVATIVE " << (*coeff_eval_part)(indep_func_recalc.first * arg + indep_func_recalc.second) << '\n';
-        T val = coeff_const_part * T((*coeff_eval_part)(indep_func_recalc.first * arg + indep_func_recalc.second));
+        T val = coeff_const_part * T((*coeff_eval_part)(arg));
 
         for (int idx = 0; idx < this->size(); idx++)
         {
@@ -489,56 +497,63 @@ template <typename T, typename G>
 EquationIndepPart<T, G>::EquationIndepPart(){}
 
 template <typename T, typename G>
-EquationIndepPart<T, G>::EquationIndepPart(vector<Term<T, G>*> terms, const prod::Domain1D<G>& domain, int n_freq)
+EquationIndepPart<T, G>::EquationIndepPart(std::vector<Term<T, G>*> terms, const prod::Domain1D<G>& domain, int n_freq)
 {
     if (n_freq == 0 || n_freq > domain.size())
         n_freq = domain.size();
 
     elementary_callables.reserve(terms.size());
-    // std::cout << "EquationIndepPart consists of " << terms.size() << "-terms\n";
+
     for (Term<T, G>* const& term : terms)
     {
-        std::cout << "Test output:" << '\n';
-        elementary_callables.push_back(getElementaryCallable<T, G>(term));        
+        // std::cout << "Test output:" << '\n';
+        std::function<T(G)> temp_func = getElementaryCallable<T, G>(*term); 
+        elementary_callables.push_back(std::move(temp_func));
+    }
+
+    int dsize = domain.grid.size();
+    array::Array<T> partsum = array::zeros<T>(dsize), tempvals;
+    array::Array<G> gridvals;
+    for (Term<T, G>* const& term : terms)
+    {
+        gridvals = term->coeff_eval_part->getGridVals();
+        // std::cout << "gridvals size: " << gridvals.size() << '\n';
+
+        tempvals = array::matchTypes<T, G>(gridvals.squeeze());
+        // std::cout << "squeezed array size: " << tempvals.size() << '\n';
+        partsum = term->coeff_const_part * tempvals + partsum; 
     }
 
 
-    int dsize = domain.grid.size();
-    Array<G> values = domain.grid;
-
-    Array<T> tempvals;
-    tempvals = array::apply(values, this->getCallable());
-
-    // std::cout << "values of non-homogenity: ";
-    // for (int elem_idx = 0; elem_idx < tempvals.size(); elem_idx++ )
-    //     std::cout << domain.grid.at(elem_idx) << ' ' << tempvals.at(elem_idx) << ' ' ; std::cout << '\n';
+    // std::cout << "Independent part evaluated on a grid: \n";
+    // for (int idx = 0; idx < domain.size(); idx++)//(auto const& val : partsum)
+    //     std::cout << "complex" << partsum.at(idx) << ", "; std::cout << '\n'; // << domain.grid.at(idx) << ' '
+    // Array<T> tempvals;
+    // tempvals = array::apply(values, this->getCallable());
 
     Array<G> fftfreq_full = domain.freqs;
-    tempvals = fourier::fft(tempvals);
+    partsum = fourier::fft(partsum);
 
     // std::cout << "raw FFT of non-homogenity: ";
-    // for (auto const& val : tempvals)
-    //     std::cout << val << ' '; std::cout << '\n';
+    // for (auto const& val : partsum)
+    //     std::cout << "complex" << val << ", "; std::cout << '\n';
 
-    tempvals = fourier::fourierCoeffToIntegration(tempvals, domain);
+    partsum = fourier::fourierCoeffToIntegration(partsum, domain);
 
     // std::cout << "IFFT of non-homogenity after correction: ";
-    // for (auto const& val : tempvals)
+    // for (auto const& val : partsum)
     //     std::cout << val << ' '; std::cout << '\n';
 
-    // std::cout << "Nonhonogeneous part initial sizes: " <<  tempvals.size() << ' ' << fftfreq_full.size() << '\n';    
-
-    fourier_repr.append(tempvals.get_slice(std::make_tuple(0, int(n_freq/2), 1)));
+    fourier_repr.append(partsum.get_slice(std::make_tuple(0, int(n_freq/2), 1)));
     fftfreq.append(fftfreq_full.get_slice(std::make_tuple(0, int(n_freq/2), 1)));
-    fourier_repr.append(tempvals.get_slice(std::make_tuple(dsize - int(n_freq/2), dsize, -1)));
+    fourier_repr.append(partsum.get_slice(std::make_tuple(dsize - int(n_freq/2), dsize, -1)));
     fftfreq.append(fftfreq_full.get_slice(std::make_tuple(dsize - int(n_freq/2), dsize, -1)));
-    // std::cout << "Nonhonogeneous part: " <<  fftfreq.size() << ' ' << fourier_repr.size() << '\n';
 }
 
 template <typename T, typename G>
 std::function<T(G)> EquationIndepPart<T, G>::getCallable() const
 {
-    std::cout << "In indep_part.getCallable: elementary_callables.size() " << elementary_callables.size() << '\n';
+    // std::cout << "In indep_part.getCallable: elementary_callables.size() " << elementary_callables.size() << '\n';
     if (this->elementary_callables.size() > 0)
         return std::function<T(G)>([this](G arg)
                                    {
@@ -571,7 +586,7 @@ UnreducedPart<T, G>::UnreducedPart(){
 }
 
 template <typename T, typename G>
-UnreducedPart<T, G>::UnreducedPart(vector<Term<T, G>*> terms, 
+UnreducedPart<T, G>::UnreducedPart(std::vector<Term<T, G>*> terms, 
                                    map<int, fourier::CorrectedFourierSeries<T, G>> *series,
                                    const prod::Domain1D<G> *domain,
                                    int n_freq)
@@ -636,7 +651,7 @@ void UnreducedPart<T, G>::update() // Recalculate FFT, based on the new paramete
     // Calculate discrepancy of the operator & its fft
     if (!empty)
     {
-        Array<T> fft_comp_full = array::apply(domain->grid, this->eval_func); //  .apply(this->eval_func);
+        Array<T> fft_comp_full = array::apply(domain->grid, this->eval_func);
         
         fft_comp = Array<T>(0);
         fft_comp.append(fft_comp_full.get_slice(std::make_tuple(0, int(this->nFreq()/2), 1)));
@@ -644,7 +659,7 @@ void UnreducedPart<T, G>::update() // Recalculate FFT, based on the new paramete
                                                                 fft_comp_full.size(), -1)));
 
         // Calculate discrepancy of the operator's partial derivatives & its fft
-        grad_fft_comp = vector<Array<T>>();
+        grad_fft_comp = std::vector<Array<T>>();
         grad_fft_comp.reserve(grad_funcs.size());
         for (int p_idx = 0; p_idx < grad_funcs.size(); p_idx++)
         {
@@ -701,11 +716,11 @@ template <typename T, typename G>
 Equation<T, G>::Equation(){}
 
 template <typename T, typename G>
-Equation<T, G>::Equation(vector<Term<T, G>> &terms)
+Equation<T, G>::Equation(std::vector<Term<T, G>> &terms)
 : terms(terms)
 {
     //  = terms;
-    std::cout << "in equation constructor: " << terms.size() << ' ' << this->terms.size() << '\n';    
+    // std::cout << "in equation constructor: " << terms.size() << ' ' << this->terms.size() << '\n';    
     indep_func_terms.reserve(terms.size());
     unreduced_part_terms.reserve(terms.size());
     params_occurence.reserve(terms.size()); // Detect parameter occurence in equation
@@ -723,11 +738,11 @@ Equation<T, G>::Equation(vector<Term<T, G>> &terms)
         if (!term.allIdentityOnFunc())
         {
             unreduced_part_terms.push_back(&term);
-            std::cout << "Got term with non-identity function on it!\n";            
+            // std::cout << "Got term with non-identity function on it!\n";            
             continue;
         }
 
-        pair<vector<int>, vector<int>> term_vec = term.getFactorKeys();
+        pair<std::vector<int>, std::vector<int>> term_vec = term.getFactorKeys();
 
         std::sort(term_vec.first.begin(), term_vec.first.end(), [](int c1, int c2){return c1 < c2;});
                     // [](unsigned char c1, unsigned char c2){ return std::tolower(c1) < std::tolower(c2);});            
@@ -742,15 +757,15 @@ Equation<T, G>::Equation(vector<Term<T, G>> &terms)
     indep_func_terms.shrink_to_fit();
     unreduced_part_terms.shrink_to_fit();
 
-    std::cout << "params_occurence length is " << params_occurence.size() << " from terms with len " << terms.size() << '\n';
+    // std::cout << "params_occurence length is " << params_occurence.size() << " from terms with len " << terms.size() << '\n';
 }
 
 template <typename T, typename G>
 pair<std::set<int>, map<int, int>> Equation<T, G>::aggregate_var_info() const
 {
-    vector<pair<std::set<int>, map<int, int>>> terms_info;
+    std::vector<pair<std::set<int>, map<int, int>>> terms_info;
     terms_info.reserve(terms.size());
-    for (int term_idx = 0; term_idx < terms.size(); term_idx++) // (Factor<T, G> const& term : terms)
+    for (int term_idx = 0; term_idx < terms.size(); term_idx++)
         terms_info.push_back(terms.at(term_idx).aggregate_var_info());
 
     return generic_aggregate_var_info(terms_info);
@@ -758,9 +773,11 @@ pair<std::set<int>, map<int, int>> Equation<T, G>::aggregate_var_info() const
 
 template <typename T, typename G>
 void Equation<T, G>::setSeries(map<int, fourier::CorrectedFourierSeries<T, G>> *solution_series, 
-                               int n_freq, const prod::Domain1D<G>& domain)
+                               int n_freq, const prod::Domain1D<G>& domain, bool include_heaviside, G heaviside_eps)
 {
     this->solution_series = solution_series;
+    for (Term<T, G>& term : terms)
+        term.coeff_eval_part->setValuesOnDomain(domain, include_heaviside, heaviside_eps); // SET INFO ABOUT EPS AND HEAVISIDE TERMS
 
     indep_part = EquationIndepPart<T, G>(indep_func_terms, domain, n_freq);
     indep_func_terms.clear();
@@ -783,18 +800,18 @@ int Equation<T, G>::getParamCount()
 }
 
 template <typename T, typename G>
-vector<vector<pair<int, int>>> Equation<T, G>::getParametersKeys() const
+std::vector<std::vector<pair<int, int>>> Equation<T, G>::getParametersKeys() const
 {
     // std::cout << "terms.size() " << terms.size() << '\n';
     if (params_occurence.size() == 0)
         throw std::runtime_error("Vector of parameter occurence in equation has not been constructed yet.");
-    vector<vector<pair<int, int>>> keys;
-    for (vector<int> const& vec : params_occurence)
+    std::vector<std::vector<pair<int, int>>> keys;
+    for (std::vector<int> const& vec : params_occurence)
     {
-        vector<vector<pair<int, int>>> param_keys;
+        std::vector<std::vector<pair<int, int>>> param_keys;
         for (int var : vec)
         {
-            vector<pair<int, int>> var_param_keys;
+            std::vector<pair<int, int>> var_param_keys;
             for (int idx_coef = 0; idx_coef < (*solution_series).at(var).getParamCount(); idx_coef++)
             {
                 pair<int, int> pair = std::make_pair(var, idx_coef);
@@ -811,32 +828,32 @@ vector<vector<pair<int, int>>> Equation<T, G>::getParametersKeys() const
 }
 
 template <typename T, typename G>
-pair<T, vector<T>> 
+pair<T, std::vector<T>> 
     Equation<T, G>::getODParamMultipliers(const basisfunc::Harmonic<T, G>& basis_exp, int exp_idx,
                                           const map<int, fourier::CorrectedFourierSeries<T, G>>& series,
-                                          const vector<vector<pair<int, int>>>& keys, 
+                                          const std::vector<std::vector<pair<int, int>>>& keys, 
                                           const prod::Domain1D<G>& domain) const
 {
-    vector<T> multipliers(keys.size(), static_cast <T> (0.));
+    std::vector<T> multipliers(keys.size(), static_cast <T> (0.));
 
     T additive_val = indep_part.getFourier(exp_idx);
 
-    map<vector<pair<int, int>>, vector<std::tuple<vector<std::function<T(G)>>, T, int>>> multipl_calc_terms;
-    map<vector<pair<int, int>>, vector<pair<T, std::function<T(std::tuple<int, int>)>>>> multipl_calc_grid_coeffs;
+    map<std::vector<pair<int, int>>, std::vector<std::tuple<std::vector<std::function<T(G)>>, T, int>>> multipl_calc_terms;
+    map<std::vector<pair<int, int>>, std::vector<pair<T, std::function<G(std::tuple<int, int>)>>>> multipl_calc_grid_coeffs;
     
     for (Term<T, G> const& term : terms)
     {
         if (term.nonhomogeneity)
             continue;
 
-        pair<vector<int>, vector<int>> term_info = term.getFactorKeys();
+        pair<std::vector<int>, std::vector<int>> term_info = term.getFactorKeys();
 
-        vector<vector<pair<int, int>>> mentioned_factors;
+        std::vector<std::vector<pair<int, int>>> mentioned_factors;
         mentioned_factors.reserve(term_info.first.size());
         for (int key : term_info.first)
         {
             int params_num = series.at(key).getParamCount();
-            vector<pair<int, int>> term_params_keys_matched;
+            std::vector<pair<int, int>> term_params_keys_matched;
             term_params_keys_matched.reserve(params_num);
             for (int param_idx = 0; param_idx < params_num; param_idx++)
                 term_params_keys_matched.push_back(std::make_pair(key, param_idx));
@@ -844,11 +861,11 @@ pair<T, vector<T>>
             mentioned_factors.push_back(term_params_keys_matched);
         }
 
-        mentioned_factors = cartesian_product<vector<pair<int, int>>>(mentioned_factors);
+        mentioned_factors = cartesian_product<std::vector<pair<int, int>>>(mentioned_factors);
 
         for (auto const& term_repr_for_parsing : mentioned_factors)
         {
-            vector<std::function<T(G)>> intrinsic_coeffs;
+            std::vector<std::function<T(G)>> intrinsic_coeffs;
 
             intrinsic_coeffs.reserve(term_repr_for_parsing.size());
 
@@ -869,19 +886,20 @@ pair<T, vector<T>>
             if (multipl_calc_terms.count(term_repr_for_parsing))
             {
                 multipl_calc_terms.at(term_repr_for_parsing).push_back(std::make_tuple(intrinsic_coeffs, exponential, power));
-                multipl_calc_grid_coeffs.at(term_repr_for_parsing).push_back(term.coeff_eval_part->callOnDomain(0));
+                multipl_calc_grid_coeffs.at(term_repr_for_parsing).push_back(std::make_pair(term.coeff_const_part,
+                                                                                            term.coeff_eval_part->callOnDomain(0)));
             }
             else
             {
-                vector<std::tuple<vector<std::function<T(G)>>, T, int>> multipl_contatining_terms;
-                vector<pair<T, std::function<T(std::tuple<int, int>)>>> coeff_containing_terms;
-                // vector<std::function<T(G)>> multipl_eval_grid_terms;
+                std::vector<std::tuple<std::vector<std::function<T(G)>>, T, int>> multipl_contatining_terms;
+                std::vector<pair<T, std::function<G(std::tuple<int, int>)>>> coeff_containing_terms;
+
                 multipl_contatining_terms.reserve(terms.size());
                 multipl_contatining_terms.push_back(std::make_tuple(intrinsic_coeffs, exponential, power));
 
                 coeff_containing_terms.reserve(terms.size());
                 coeff_containing_terms.push_back(std::make_pair(term.coeff_const_part,
-                                                                term.coeff_eval_part->term.coeff_eval_part->callOnDomain(0)));
+                                                                term.coeff_eval_part->callOnDomain(0)));
 
                 multipl_calc_terms.emplace(std::make_pair(term_repr_for_parsing,
                                                           multipl_contatining_terms));
@@ -891,11 +909,10 @@ pair<T, vector<T>>
         }
     }
 
-    // std::cout << "calculating getODParamMultipliers:\n";
-
     PyThreadState *_save = NULL; bool python_exec = Py_IsInitialized(); PyGILState_STATE state;
     int i; int mct_size = multipl_calc_terms.size(); int multiplier_idx; 
-    std::function<T(G)> eval_func_exp_part; std::function<T(pair<int, int>)> eval_func_coeff_part;
+    std::vector<basisfunc::TermExpEvalPart<T, G>> eval_func_exp_part;
+    std::vector<std::pair<T, std::function<G(std::tuple<int, int>)>>> eval_func_coeff_part;
     auto calc_term = multipl_calc_terms.begin();
     auto calc_coeff = multipl_calc_grid_coeffs.begin();
 
@@ -905,11 +922,9 @@ pair<T, vector<T>>
         python_exec = true;
     }
 
-
-
     #pragma omp parallel for \
     shared(keys, mct_size, multipl_calc_terms, multipliers, domain, python_exec) \
-    private(i, multiplier_idx, eval_func_exp_part, state, calc_term, calc_coeff)
+    private(i, multiplier_idx, eval_func_exp_part, eval_func_coeff_part, state, calc_term, calc_coeff)
     for(int i = 0; i < mct_size; i++)
     {
         calc_term = multipl_calc_terms.begin();
@@ -920,18 +935,24 @@ pair<T, vector<T>>
 
         multiplier_idx = std::find(keys.begin(), keys.end(), calc_term->first) - keys.begin();
 
-        if (python_exec)
-            state = PyGILState_Ensure();
+        // if (python_exec)
+        //     state = PyGILState_Ensure();
 
+        // std::cout << "In getODParamMultipliers: i = " << i << ' ' << std::get<1>(calc_term->second.at(0)) << ' ' << std::get<2>(calc_term->second.at(0)) << '\n';
         eval_func_exp_part = fourier::constructExpPart<T, G>(calc_term->second);
 
-        if (calc_term->second.size() != calc_coeff.size())
+        eval_func_coeff_part = calc_coeff->second; // Am I right?
+
+        if (calc_term->second.size() != calc_coeff->second.size())
             throw std::runtime_error("Mismatching number of coefficients and terms.");
 
-        multipliers[multiplier_idx] += prod::integrate_GQ<T, G>(eval_func_exp_part, domain);
+        multipliers[multiplier_idx] += prod::integrate_GQ<T, G>(eval_func_exp_part,
+                                                                eval_func_coeff_part,
+                                                                domain);
 
-        if (python_exec)
-            PyGILState_Release(state);
+
+        // if (python_exec)
+        //     PyGILState_Release(state);
     }
 
     if (_save)
@@ -944,45 +965,45 @@ pair<T, vector<T>>
 
 
 template <typename T, typename G>
-pair<T, vector<T>> 
+pair<T, std::vector<T>> 
     Equation<T, G>::getCParamMultipliers(const map<int, fourier::CorrectedFourierSeries<T, G>>& series,
-                                         const vector<vector<pair<int, int>>>& keys,
+                                         const std::vector<std::vector<pair<int, int>>>& keys,
                                          G left, G right) const // int loc_idx, bool total_consistency
 {
     // This method differs from the getODParamMultipliers only by absence of Fourier domain integration
-    vector<T> multipliers(keys.size(), static_cast <T> (0.));
-    std::cout << "calling indep_part.getCallable()\n";  
+    std::vector<T> multipliers(keys.size(), static_cast <T> (0.));
+    // std::cout << "calling indep_part.getCallable()\n";  
 
     T additive_val = indep_part.getCallable()(right) - indep_part.getCallable()(left);
-    map<vector<pair<int, int>>, vector<std::tuple<vector<std::function<T(G)>>, T, int>>> multipl_calc_terms;
-    // map<vector<pair<int, int>>, vector<pair<T, std::function<T(std::tuple<int, int>)>>>> multipl_calc_grid_coeffs;
+    map<std::vector<pair<int, int>>, std::vector<std::tuple<std::vector<std::function<T(G)>>, T, int>>> multipl_calc_terms;
+    map<std::vector<pair<int, int>>, std::vector<pair<T, std::function<G(std::tuple<int, int>)>>>> multipl_calc_grid_coeffs;
 
-    std::cout << "calling getCParamMultipliers\n";
+    // std::cout << "calling getCParamMultipliers\n";
 
     for (Term<T, G> const& term : terms)
     {
         if (term.nonhomogeneity)
             continue;
 
-        pair<vector<int>, vector<int>> term_info = term.getFactorKeys();
+        pair<std::vector<int>, std::vector<int>> term_info = term.getFactorKeys();
         
-        vector<vector<pair<int, int>>> mentioned_factors;
+        std::vector<std::vector<pair<int, int>>> mentioned_factors;
         mentioned_factors.reserve(term_info.first.size());
         for (int key : term_info.first)
         {
             int params_num = series.at(key).getParamCount();
-            vector<pair<int, int>> term_params_keys_matched;
+            std::vector<pair<int, int>> term_params_keys_matched;
             term_params_keys_matched.reserve(params_num);
             for (int param_idx = 0; param_idx < params_num; param_idx++)
                 term_params_keys_matched.push_back(std::make_pair(key, param_idx));
             mentioned_factors.push_back(term_params_keys_matched);
         }
 
-        mentioned_factors = cartesian_product<vector<pair<int, int>>>(mentioned_factors);
+        mentioned_factors = cartesian_product<std::vector<pair<int, int>>>(mentioned_factors);
         
         for (auto const& term_repr_for_parsing : mentioned_factors)
         {
-            vector<std::function<T(G)>> intrinsic_coeffs;
+            std::vector<std::function<T(G)>> intrinsic_coeffs;
             intrinsic_coeffs.reserve(term_repr_for_parsing.size());
             T exponential(0.);
             int power = 0;
@@ -1001,24 +1022,36 @@ pair<T, vector<T>>
             if (multipl_calc_terms.count(term_repr_for_parsing))
             {
                 multipl_calc_terms.at(term_repr_for_parsing).push_back(std::make_tuple(intrinsic_coeffs, exponential, power));
-                // if (total_consistency)
-                //     multipl_calc_grid_coeffs.push_back();
+                multipl_calc_grid_coeffs.at(term_repr_for_parsing).push_back(std::make_pair(term.coeff_const_part,
+                                                                                            term.coeff_eval_part->callOnDomain(1)));
             }
             else
             {
-                vector<std::tuple<vector<std::function<T(G)>>, T, int>> multipl_contatining_terms;
+                std::vector<std::tuple<std::vector<std::function<T(G)>>, T, int>> multipl_contatining_terms;
+                std::vector<pair<T, std::function<G(std::tuple<int, int>)>>> coeff_containing_terms;
+
                 multipl_contatining_terms.reserve(terms.size());
                 multipl_contatining_terms.push_back(std::make_tuple(intrinsic_coeffs, exponential, power));
                 
-                multipl_calc_terms.emplace(pair(term_repr_for_parsing, multipl_contatining_terms));
+                coeff_containing_terms.reserve(terms.size());
+                coeff_containing_terms.push_back(std::make_pair(term.coeff_const_part,
+                                                                term.coeff_eval_part->callOnDomain(1)));
+
+                multipl_calc_terms.emplace(std::make_pair(term_repr_for_parsing,
+                                                          multipl_contatining_terms));
+                multipl_calc_grid_coeffs.emplace(std::make_pair(term_repr_for_parsing,
+                                                                coeff_containing_terms));                
             }
         }
     }
 
-    // PyThreadState *_save;
-    int i; int mct_size = multipl_calc_terms.size(); int multiplier_idx; std::function<T(G)> eval_fun;
+    int i; int mct_size = multipl_calc_terms.size(); int multiplier_idx;
+    std::vector<basisfunc::TermExpEvalPart<T, G>> eval_func_exp_part;    // std::function<T(G)> eval_fun;
+    std::vector<std::pair<T, std::function<G(std::tuple<int, int>)>>> eval_func_coeff_part;    
     auto calc_term = multipl_calc_terms.begin();
+    auto calc_coeff = multipl_calc_grid_coeffs.begin();    
 
+    // TODO: rework in a manner, similar to getODParamMultipliers
     // _save = PyEval_SaveThread();
 
     // // #pragma omp parallel for
@@ -1032,8 +1065,21 @@ pair<T, vector<T>>
 
         multiplier_idx = std::find(keys.begin(), keys.end(), calc_term->first) - keys.begin();
 
-        eval_fun = fourier::constructExpPart<T, G>((*calc_term).second);
-        multipliers[multiplier_idx] += eval_fun(right) - eval_fun(left);
+        eval_func_exp_part = fourier::constructExpPart<T, G>(calc_term->second);
+        eval_func_coeff_part = calc_coeff->second;
+        
+        // Ugly code: TODO - rework
+        T right_sum(0.), left_sum(0.);
+        for (unsigned int term_idx = 0; term_idx < eval_func_exp_part.size(); term_idx++)
+        {
+            right_sum += eval_func_coeff_part.at(term_idx).first * eval_func_exp_part.at(term_idx)(right) *
+                         eval_func_coeff_part.at(term_idx).second(std::make_pair(1, 0));
+
+            left_sum += eval_func_coeff_part.at(term_idx).first * eval_func_exp_part.at(term_idx)(left) *
+                        eval_func_coeff_part.at(term_idx).second(std::make_pair(0, 0));
+        }
+
+        multipliers[multiplier_idx] += right_sum - left_sum;    //eval_func(right) - eval_func(left);
         // PyGILState_Release(state);
     }
 
@@ -1043,16 +1089,16 @@ pair<T, vector<T>>
 }
 
 template <typename T, typename G>
-pair<vector<int>, vector<int>> aggregate_system_var_info(const vector<Equation<T, G>>& equations)
+pair<std::vector<int>, std::vector<int>> aggregate_system_var_info(const std::vector<Equation<T, G>>& equations)
 {
-    vector<pair<std::set<int>, map<int, int>>> equations_info;
+    std::vector<pair<std::set<int>, map<int, int>>> equations_info;
     equations_info.reserve(equations.size());
     for (int equation_idx = 0; equation_idx < equations.size(); equation_idx++)// (Equation<T, G> const& eq : equations)
         equations_info.push_back(equations.at(equation_idx).aggregate_var_info());
     pair<std::set<int>, map<int, int>> info = generic_aggregate_var_info(equations_info);
 
-    vector<int> variables(info.first.size());
-    vector<int> deriv_ords(info.first.size(), 0);
+    std::vector<int> variables(info.first.size());
+    std::vector<int> deriv_ords(info.first.size(), 0);
 
     std::copy(info.first.begin(), info.first.end(), variables.begin());
 
@@ -1065,12 +1111,12 @@ pair<vector<int>, vector<int>> aggregate_system_var_info(const vector<Equation<T
 
 // Explicit instantiation
 
-template vector<vector<pair<int, int>>>
-    cartprod_by_elem<vector<pair<int, int>>>(vector<vector<pair<int, int>>> const &r1,
-                                                        vector<pair<int, int>> const &r2);
+template std::vector<std::vector<pair<int, int>>>
+    cartprod_by_elem<std::vector<pair<int, int>>>(std::vector<std::vector<pair<int, int>>> const &r1,
+                                                        std::vector<pair<int, int>> const &r2);
 
-template vector<vector<pair<int, int>>> 
-    cartesian_product<vector<pair<int, int>>>(vector<vector<pair<int, int>>> const &args);
+template std::vector<std::vector<pair<int, int>>> 
+    cartesian_product<std::vector<pair<int, int>>>(std::vector<std::vector<pair<int, int>>> const &args);
 
 // TODO: Implement other templates of cartesian product, if needed
 
@@ -1174,39 +1220,39 @@ template class Equation<complexdd, complexdd>;
 
 // getElementaryCallable
 
-// template std::function<complexf(float)> getElementaryCallable<complexf, float>(const Term<complexf, float> *term);
+template std::function<complexf(float)> getElementaryCallable<complexf, float>(const Term<complexf, float>& term);
 
-// template std::function<complexf(complexf)> getElementaryCallable<complexf, complexf>(const Term<complexf, complexf> *term);
+template std::function<complexf(complexf)> getElementaryCallable<complexf, complexf>(const Term<complexf, complexf>& term);
 
-// template std::function<complexd(double)> getElementaryCallable<complexd, double>(const Term<complexd, double> *term);
+template std::function<complexd(double)> getElementaryCallable<complexd, double>(const Term<complexd, double>& term);
 
-// template std::function<complexd(complexd)> getElementaryCallable<complexd, complexd>(const Term<complexd, complexd> *term);
+template std::function<complexd(complexd)> getElementaryCallable<complexd, complexd>(const Term<complexd, complexd>& term);
 
-// template std::function<complexdd(long double)> 
-//     getElementaryCallable<complexdd, long double>(const Term<complexdd, long double> *term);
+template std::function<complexdd(long double)> 
+    getElementaryCallable<complexdd, long double>(const Term<complexdd, long double>& term);
 
-// template std::function<complexdd(complexdd)> 
-//     getElementaryCallable<complexdd, complexdd>(const Term<complexdd, complexdd> *term);
+template std::function<complexdd(complexdd)> 
+    getElementaryCallable<complexdd, complexdd>(const Term<complexdd, complexdd>& term);
 
 // aggregate_system_var_info
 
-template pair<vector<int>, vector<int>>
-    aggregate_system_var_info<complexf, float>(const vector<Equation<complexf, float>>& equations);
+template pair<std::vector<int>, std::vector<int>>
+    aggregate_system_var_info<complexf, float>(const std::vector<Equation<complexf, float>>& equations);
 
-template pair<vector<int>, vector<int>>
-    aggregate_system_var_info<complexf, complexf>(const vector<Equation<complexf, complexf>>& equations);
+template pair<std::vector<int>, std::vector<int>>
+    aggregate_system_var_info<complexf, complexf>(const std::vector<Equation<complexf, complexf>>& equations);
 
-template pair<vector<int>, vector<int>>
-    aggregate_system_var_info<complexd, double>(const vector<Equation<complexd, double>>& equations);
+template pair<std::vector<int>, std::vector<int>>
+    aggregate_system_var_info<complexd, double>(const std::vector<Equation<complexd, double>>& equations);
 
-template pair<vector<int>, vector<int>>
-    aggregate_system_var_info<complexd, complexd>(const vector<Equation<complexd, complexd>>& equations);
+template pair<std::vector<int>, std::vector<int>>
+    aggregate_system_var_info<complexd, complexd>(const std::vector<Equation<complexd, complexd>>& equations);
 
-template pair<vector<int>, vector<int>>
-    aggregate_system_var_info<complexdd, long double>(const vector<Equation<complexdd, long double>>& equations);
+template pair<std::vector<int>, std::vector<int>>
+    aggregate_system_var_info<complexdd, long double>(const std::vector<Equation<complexdd, long double>>& equations);
 
-template pair<vector<int>, vector<int>>
-    aggregate_system_var_info<complexdd, complexdd>(const vector<Equation<complexdd, complexdd>>& equations); 
+template pair<std::vector<int>, std::vector<int>>
+    aggregate_system_var_info<complexdd, complexdd>(const std::vector<Equation<complexdd, complexdd>>& equations); 
 
 
 } // namespace gallite::equation

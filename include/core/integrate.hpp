@@ -79,7 +79,7 @@ class Integrate
     void setDisrepancies(int total_params, std::vector<operators::BoundaryCond<G, T>> bconds,
                          std::vector<equation::Equation<T, G>> &equations,
                          std::vector<basisfunc::Harmonic<T, G>> basis,
-                         bool include_heaviside = true);
+                         bool include_heaviside = true, G heaviside_eps = 1E-8);
 
     void newton_raphson_solve(T eps, int epochs_max = 1E5, bool levenberg_marquardt_on = true);
 

@@ -53,21 +53,30 @@ const std::function<T(T)> mapUfuncsDerivs(const char * name); // static
 template <typename T> 
 class AbstractCoeff
 {
-    protected:
+    private:
     using calltype = T;
 
-    calltype func;
+    // std::pair<T, T> indep_func_recalc = std::pair<G, G>(G(1.), G(0.));
+    calltype raw_func;
 
     protected:
-    array::Array<T> quad_points_val, init_end_val, discont_based_val;
+    array::Array<T> quad_points_val, grid_points_val, discont_based_val;
     std::function<T(std::tuple<int, int>)> coeff_quad_points, coeff_init_end, coeff_discont_based;
+
+    std::function<T(const T)> func;
 
     public:
     AbstractCoeff();
 
-    virtual T operator()(const T arg = 0) const;
+    array::Array<T>& getGridVals();
 
-    virtual void setValuesOnDomain(const prod::Domain1D<T>& domain, bool include_discont = false, T eps = T(1E-7));
+    virtual std::function<T(const T)>& getEvalFunc();
+
+    void setIndepFuncRecalcParams(T a = T(1.), T b = T(0.));
+
+    virtual T operator()(const T arg = 0) const; // virtual
+
+    void setValuesOnDomain(const prod::Domain1D<T>& domain, bool include_discont = false, T eps = T(1E-7)); // virtual 
 
     std::function<T(std::tuple<int, int>)> callOnDomain(int mode);
 };
@@ -76,20 +85,24 @@ template <typename T>
 class LambdaCoeff : public AbstractCoeff<T>
 {
     private:
-    using calltype = std::function<T(T)>;
+    using calltype = std::function<T(const T)>;
 
-    calltype func;
+    calltype raw_func;
 
     public:
     LambdaCoeff();
 
-    LambdaCoeff(calltype func);
+    LambdaCoeff(calltype raw_func);
 
     ~LambdaCoeff();
 
+    std::function<T(const T)>& getEvalFunc() override;
+
+    void setIndepFuncRecalcParams(T a = T(1.), T b = T(0.));
+
     T operator()(const T arg) const override;
 
-    void setValuesOnDomain(const prod::Domain1D<T>& domain, bool include_discont = false, T eps = T(1E-7)) override;
+    // void setValuesOnDomain(const prod::Domain1D<T>& domain, bool include_discont = false, T eps = T(1E-7)) override;
 
     // std::function<T(std::tuple<int, int>)> callOnDomain(int mode) override;
 };
@@ -103,18 +116,22 @@ class PyCallableCoeff : public AbstractCoeff<T>
     private:
     using calltype = PyObject*;
 
-    calltype func;
+    calltype raw_func;
 
     public:
     PyCallableCoeff();
 
-    PyCallableCoeff(calltype func);
+    PyCallableCoeff(calltype raw_func);
 
     ~PyCallableCoeff();
 
+    std::function<T(const T)>& getEvalFunc() override;    
+
+    void setIndepFuncRecalcParams(T a = T(1.), T b = T(0.));
+
     T operator()(const T arg) const override;
 
-    void setValuesOnDomain(const prod::Domain1D<T>& domain, bool include_discont = false, T eps = T(1E-7)) override;
+    // void setValuesOnDomain(const prod::Domain1D<T>& domain, bool include_discont = false, T eps = T(1E-7)) override;
 
     // std::function<T(std::pair<int, int>)> callOnDomain(int mode) override;
 };
@@ -130,9 +147,6 @@ class AbstractFuncOnFunc
     const std::vector<int> vars;
     const std::vector<int> deriv_orders;
 
-    // const calltype func;
-    // std::map<std::pair<int, int>, calltype> dfuncs;
-
     public:
 
     const bool is_identity;
@@ -140,11 +154,6 @@ class AbstractFuncOnFunc
     AbstractFuncOnFunc();
 
     AbstractFuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, bool is_identity = false); //  = 0 virtual ~
-    //  calltype func, std::vector<calltype> dfuncs, 
-
-    // void setIndepValLinearFunc(T a, T b);
-
-    // virtual ~AbstractFuncOnFunc();    
 
     void checkIntegrity(const int dfuncs_size); // virtual  = 0
     

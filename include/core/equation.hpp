@@ -112,7 +112,7 @@ struct Term
     bool nonhomogeneity;
     T coeff_const_part;
 
-    std::pair<G, G> indep_func_recalc = std::pair<G, G>(G(1.), G(0.));
+    // std::pair<G, G> indep_func_recalc = std::pair<G, G>(G(1.), G(0.));
     onfunc::AbstractCoeff<G>* coeff_eval_part; // std::unique_ptr< >const or add const_cast
     // bool nondefault_cep = false;
 
@@ -159,7 +159,7 @@ class ParamInitializer
 };
 
 template <typename T, typename G> 
-std::function<T(G)> getElementaryCallable(const Term<T, G> *term);
+std::function<T(G)> getElementaryCallable(const Term<T, G>& term);
 
 template <typename T, typename G>
 class EquationIndepPart
@@ -255,7 +255,8 @@ class Equation
 
     std::pair<std::set<int>, std::map<int, int>> aggregate_var_info() const;
 
-    void setSeries(std::map<int, fourier::CorrectedFourierSeries<T, G>> *solution_series, int n_freq, const prod::Domain1D<G>& domain);
+    void setSeries(std::map<int, fourier::CorrectedFourierSeries<T, G>> *solution_series, 
+                    int n_freq, const prod::Domain1D<G>& domain, bool include_heaviside, G heaviside_eps);
 
     std::vector<int> orders();
 

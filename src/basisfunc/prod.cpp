@@ -39,6 +39,7 @@ T getPI()
     return static_cast<T> (PI);
 }
 
+
 template <typename T>
 bool closeToInt(T value, T eps)
 {
@@ -54,17 +55,20 @@ bool closeToInt(T value, T eps)
     }
 }
 
+
 template <typename T>
 bool floatCloseToInt(T value, T eps)
 {
     return std::abs(value - std::round(value)) < eps;
 }
 
+
 template <typename T>
 bool complexCloseToInt(T value, T eps)
 {
     return (floatCloseToInt(value.real(), std::abs(eps)) && floatCloseToInt(value.imag(), std::abs(eps)));
 }
+
 
 int factorial_stirling(int n)
 {
@@ -102,14 +106,12 @@ template <typename G>
 LegendrePoly<G>::LegendrePoly(int order)
 : order(order)
 {
-    // default_domain = true;
     int poly_terms_num = (int) std::floor(1.0 * order / 2.0) + 1; 
     alpha = array::Array<G>{poly_terms_num};
 
     int deriv_terms_num = (int) std::floor(1.0 * (order - 1) / 2.0) + 1;
     this->beta = array::Array<G>{deriv_terms_num};
 
-    // G c = alpha.at(0);
     for(int cur_ord = 0; cur_ord < poly_terms_num; cur_ord++)
     {
         alpha.at(cur_ord) = G(std::pow(-1, cur_ord) * combnum(order, cur_ord) * combnum(2*order - 2*cur_ord, order));
@@ -141,8 +143,8 @@ LegendrePoly<G>::LegendrePoly(int order)
                                           return static_cast<G> (this->order) / 
                                                  (static_cast<G> (1.) - std::pow(x, 2)) * (red_ord_poly - full_ord_poly);
                                         });
-    this->roots = getRoots();
-    this->quadrature_coeff = getQuadratureCoeff();
+    this->roots = calculateRoots();
+    this->quadrature_coeff = calculateQuadratureCoeff();
 }
 
 template <typename G>
@@ -153,7 +155,7 @@ array::Array<G> LegendrePoly<G>::operator()(array::Array<G> inp)
 }
 
 template <typename G>
-array::Array<G> LegendrePoly<G>::getRoots() const
+array::Array<G> LegendrePoly<G>::calculateRoots() const
 {
     array::Array<G> _roots(order);
     optimize::LegendrePolyInitPos<G> initial_pos_generator;
@@ -165,39 +167,41 @@ array::Array<G> LegendrePoly<G>::getRoots() const
         _roots.at(root_idx - 1) = optimize::newton_opt<G>(callable, deriv_callable, position);
     }
     
-    // std::cout << "Legendre poly of ord " << order << ": roots ";    
-    // for (auto const& root : _roots)
-    //     std::cout << root << ", ";
-    // std::cout << '\n';    
-
     return _roots;
+}
+
+template <typename G>
+array::Array<G> LegendrePoly<G>::getRoots() const
+{
+    return this->roots;
+}
+
+template <typename G>
+array::Array<G> LegendrePoly<G>::calculateQuadratureCoeff() const
+{
+    array::Array<G> quad_coeff_temp = this->getRoots();
+    array::Array<G> quad_squared = quad_coeff_temp.power(2);
+    quad_coeff_temp = quad_coeff_temp.apply(deriv_callable).power(2);
+    quad_coeff_temp = (static_cast<G> (1.) - quad_squared) * quad_coeff_temp;
+
+
+    array::Array<G> res = static_cast<G> (2.)/quad_coeff_temp;
+    return res;
 }
 
 template <typename G>
 array::Array<G> LegendrePoly<G>::getQuadratureCoeff() const
 {
-    array::Array<G> quad_coeff_temp = this->roots;
-    array::Array<G> quad_squared = quad_coeff_temp.power(2);
-    quad_coeff_temp = quad_coeff_temp.apply(deriv_callable).power(2); // Ugly code to avoid operator errors with r- and lvalues; TODO: refactor
-    quad_coeff_temp = (static_cast<G> (1.) - quad_squared) * quad_coeff_temp;
-
-
-    array::Array<G> res = static_cast<G> (2.)/quad_coeff_temp;
-    // std::cout << "Legendre poly of ord " << order << ": weights ";
-    // for (auto const& weight : res)
-    //     std::cout << weight << ", ";
-    // std::cout << '\n';
-
-    return res;
+    return this->quadrature_coeff;
 }
 
 
 template <typename T, typename G>
-T quad_integrate(const std::function<T(G)>& func, const LegendrePoly<G>& poly, G left, G right) // Better optimize, possibly introduce storing roots points as T
+T quad_integrate(const std::function<T(G)>& func, const LegendrePoly<G>& poly, G left, G right)
 {
-    array::Array<G> integr_points = poly.roots;
+    array::Array<G> integr_points = poly.getRoots();
     integr_points = (right - left)/G(2.) * integr_points + (right + left)/G(2.);
-    array::Array<T> temp = array::matchTypes<T, G>(poly.quadrature_coeff);
+    array::Array<T> temp = array::matchTypes<T, G>(poly.getQuadratureCoeff());
     temp = array::apply<T, G>(integr_points, func) * temp;
     return T(right - left) / T(2.) * (temp).sum();
 }
@@ -206,28 +210,44 @@ template <typename T>
 array::Array<T> arrayFromGridFunc(std::function<T(std::tuple<int, int>)> grid_func, 
                                   int subdomain_idx, int domain_size)
 {
-    array::Array<T> res(domain_size);
+    array::Array<T> res = array::zeros<T>(domain_size);
     for (unsigned int idx = 0; idx < domain_size; idx++)
     {
         res.at(idx) = grid_func(std::make_tuple(subdomain_idx, idx));
+        // std::cout << "res.at(idx) at " << idx << " = " << grid_func(std::make_tuple(subdomain_idx, idx)) << '\n';
     }
     return res;
 }
 
 template <typename T, typename G>
-T quad_integrate(const std::function<T(G)>& func,
-                 const std::function<G(std::tuple<int, int>)>& grid_eval_part,
+T quad_integrate(const std::vector<basisfunc::TermExpEvalPart<T, G>>& func,
+                 const std::vector<std::pair<T, std::function<G(std::tuple<int, int>)>>>& grid_eval_part,
                  const LegendrePoly<G>& poly,
                  int interval_idx, G left, G right)
 {
-    array::Array<G> integr_points = poly.roots;
-    integr_points = (right - left)/G(2.) * integr_points + (right + left)/G(2.);
-    array::Array<G> grid_funcs = arrayFromGridFunc<G>(grid_eval_part, interval_idx, poly.order) * poly.quadrature_coeff;
+    array::Array<G> integr_points(poly.getRoots()), grid_funcs;
+    array::Array<T> temp;
 
-    array::Array<T> temp = array::matchTypes<T, G>(grid_funcs);
-    temp = array::apply<T, G>(integr_points, func) * temp;
+    integr_points = (right - left)/G(2.) * integr_points + (right + left)/G(2.);
+
+    T integral_val(0.);
+
+    // std::cout << "func.size() " << func.size() << '\n';
+    for (unsigned int term_idx = 0; term_idx < func.size(); term_idx++)
+    {
+        grid_funcs = poly.getQuadratureCoeff();
+        grid_funcs = arrayFromGridFunc<G>(grid_eval_part.at(term_idx).second, interval_idx, poly.order) *
+                     grid_funcs;
+
+        temp = array::matchTypes<T, G>(grid_funcs);
+        
+        temp = array::apply<T, G>(integr_points, func.at(term_idx)) * temp;    
+        
+        // std::cout << term_idx << "-th term, value:"<< temp.sum() * grid_eval_part.at(term_idx).first << '\n';
+        integral_val += temp.sum() * grid_eval_part.at(term_idx).first;
+    }
     
-    return T(right - left) / T(2.) * (temp).sum();
+    return T(right - left) / T(2.) * integral_val;
 }
 
 
@@ -275,17 +295,15 @@ int Domain1D<G>::size() const
 }
 
 template <typename G>
-G Domain1D<G>::left()
+G Domain1D<G>::left() const
 {
-    G leftval = grid.at(0);
-    return leftval;
+    return grid.at(0);
 }
 
 template <typename G>
-G Domain1D<G>::right()
+G Domain1D<G>::right() const
 {
-    G rightval = grid.at(grid.size()-1);
-    return rightval;
+    return grid.at(grid.size()-1);
 }
 
 template <typename G>
@@ -308,35 +326,46 @@ template <typename G>
 std::tuple<array::Array<G>, array::Array<G>, array::Array<G>> 
     Domain1D<G>::valsFromFunc(const std::function<G(G)> func, bool include_discont, G eps) const
 {
-
-    if (include_discont && (eps > (this->grid(1) - this->grid(0))/G(2.)))
+    if (include_discont && (std::abs(eps) > std::abs((this->grid.at(1) - this->grid.at(0))/G(2.))))
         throw std::runtime_error("EPS exceeds grid step, calculations terminated due to high expected error.");
 
-    array::Array<G> coeff_vals_legendre = array::zeros({this->size() - 1, this->interp_polynomial.order});
+    std::vector<int> shape = {this->size() - 1, this->interp_polynomial.order};
+    array::Array<G> coeff_vals_legendre = array::zeros<G>(shape);
     array::Array<G> point_based_diffs;
 
-    array::Array<G> init_end_val(2);
-    init_end_val.at(0) = func(this->left());
-    init_end_val.at(1) = func(this->right());
+    shape = {this->size(), 1};
+    array::Array<G> grid_points_val = array::zeros<G>(shape);
     
+    for (int loc_idx = 0; loc_idx < this->size(); loc_idx++)
+    {
+        grid_points_val.at(std::make_tuple(loc_idx, 0)) = func(this->grid.at(loc_idx)); // check v_plus & v_minus
+        // std::cout << "grid_points_val " << loc_idx << " : " << this->grid.at(loc_idx) << ' ' << grid_points_val.at(std::make_tuple(loc_idx, 0)) << '\n';
+    }
+
     // TODO: consider implementing vectorized calls via PyObject_Vectorcall(...)
     for (int subdomain_idx = 0; subdomain_idx < this->size() - 1; subdomain_idx++)
     {
         G v_plus((this->grid.at(subdomain_idx+1) + this->grid.at(subdomain_idx))/G(2.));
         G v_minus((this->grid.at(subdomain_idx+1) - this->grid.at(subdomain_idx))/G(2.));
         
-        for (int root_idx = 0; root_idx < this->interp_polynomial.order, root_idx++)
-            coeff_vals_legendre[std::make_tuple<int, int>(subdomain_idx, root_idx)] = 
-                func(v_minus*this->interp_polynomial.roots + v_plus);
+        array::Array<G> roots = this->interp_polynomial.getRoots();
+        for (int root_idx = 0; root_idx < this->interp_polynomial.order; root_idx++)
+        {
+            coeff_vals_legendre.at(std::make_tuple(subdomain_idx, root_idx)) =
+                func(v_minus * roots.at(root_idx) + v_plus);
+        // std::cout << "coeff_vals_legendre " << subdomain_idx << ' ' << root_idx << " " << v_minus * roots.at(root_idx) + v_plus << " : ";
+        // std::cout << coeff_vals_legendre.at(std::make_tuple(subdomain_idx, root_idx)) << '\n';
+        }
     }
 
     if (include_discont)
     {
-        point_based_diffs = array::zeros<G>({this->size() - 2, 2});
+        shape = {this->size() - 2, 2};
+        point_based_diffs = array::zeros<G>(shape);
         for (int discont_loc_idx = 0; discont_loc_idx < this->size() - 2; discont_loc_idx++)
         {
-            point_based_diffs[std::make_tuple<int, int>(discont_loc_idx, 0)] = func(this->grid.at(discont_loc_idx + 1) - eps);
-            point_based_diffs[std::make_tuple<int, int>(discont_loc_idx, 1)] = func(this->grid.at(discont_loc_idx + 1) + eps);
+            point_based_diffs.at(std::make_tuple(discont_loc_idx, 0)) = func(this->grid.at(discont_loc_idx + 1) - eps);
+            point_based_diffs.at(std::make_tuple(discont_loc_idx, 1)) = func(this->grid.at(discont_loc_idx + 1) + eps);
         }
     }
     else
@@ -344,7 +373,7 @@ std::tuple<array::Array<G>, array::Array<G>, array::Array<G>>
         point_based_diffs = array::Array<G>(0);
     }
 
-    return std::make_tuple(coeff_vals_legendre, init_end_val, point_based_diffs);
+    return std::make_tuple(coeff_vals_legendre, grid_points_val, point_based_diffs);
 }
 
 // template <typename G>
@@ -399,8 +428,8 @@ T integrate_GQ(const std::function<T(G)>& func, const Domain1D<G>& domain)
 }
 
 template <typename T, typename G>
-T integrate_GQ(const std::function<T(G)>& func,
-               const std::function<T(std::tuple<int, int>)>& grid_eval_part,
+T integrate_GQ(const std::vector<basisfunc::TermExpEvalPart<T, G>>& func,
+               const std::vector<std::pair<T, std::function<G(std::tuple<int, int>)>>>& grid_eval_part,
                const Domain1D<G>& domain)
 {
     int subdomain_idx;    
@@ -409,14 +438,15 @@ T integrate_GQ(const std::function<T(G)>& func,
     
     for (int subdomain_idx = 0; subdomain_idx < gs - 1; subdomain_idx++)
     {
-        temp_val.at(subdomain_idx) = quad_integrate<T, G>(func, 
-                                                          grid_eval_part, 
+        temp_val.at(subdomain_idx) = quad_integrate<T, G>(func,
+                                                          grid_eval_part,
                                                           domain.interp_polynomial,
                                                           subdomain_idx,
                                                           domain.grid.at(subdomain_idx),
                                                           domain.grid.at(subdomain_idx + 1));
     }
     T integral_value = temp_val.sum();
+    // std::cout << "Integration value: " << integral_value << '\n';
     return integral_value;
 }
 
@@ -497,6 +527,94 @@ template complexdd quad_integrate<complexdd, complexdd>(const std::function<comp
                                                         const LegendrePoly<complexdd>& poly,
                                                         complexdd left, complexdd right);
 
+// arrayFromGridFunc
+
+template array::Array<float> arrayFromGridFunc(std::function<float(std::tuple<int, int>)> grid_func,
+                                               int subdomain_idx, int domain_size);
+
+template array::Array<complexf> arrayFromGridFunc(std::function<complexf(std::tuple<int, int>)> grid_func,
+                                                  int subdomain_idx, int domain_size);
+
+template array::Array<double> arrayFromGridFunc(std::function<double(std::tuple<int, int>)> grid_func,
+                                                int subdomain_idx, int domain_size);
+
+template array::Array<complexd> arrayFromGridFunc(std::function<complexd(std::tuple<int, int>)> grid_func,
+                                                  int subdomain_idx, int domain_size);
+
+template array::Array<long double> arrayFromGridFunc(std::function<long double(std::tuple<int, int>)> grid_func,
+                                                     int subdomain_idx, int domain_size);
+
+template array::Array<complexdd> arrayFromGridFunc(std::function<complexdd(std::tuple<int, int>)> grid_func,
+                                                   int subdomain_idx, int domain_size);
+
+// quad_integrate with grid eval funcs
+
+template float quad_integrate<float, float>(const std::vector<basisfunc::TermExpEvalPart<float, float>>& func,
+                                            const std::vector<std::pair<float, 
+                                                                        std::function<float(std::tuple<int, int>)>>>&
+                                                grid_eval_part,
+                                            const LegendrePoly<float>& poly,
+                                            int interval_idx, float left, float right);
+
+template complexf quad_integrate<complexf, float>(const std::vector<basisfunc::TermExpEvalPart<complexf, float>>& func,
+                                                  const std::vector<std::pair<complexf, 
+                                                                              std::function<float(std::tuple<int, int>)>>>&
+                                                      grid_eval_part,
+                                                  const LegendrePoly<float>& poly,
+                                                  int interval_idx, float left, float right);
+
+template complexf quad_integrate<complexf, complexf>(const std::vector<basisfunc::TermExpEvalPart<complexf, complexf>>& func,
+                                                     const std::vector<std::pair<complexf, 
+                                                                                 std::function<complexf(std::tuple<int, int>)>>>&
+                                                         grid_eval_part,
+                                                     const LegendrePoly<complexf>& poly,
+                                                     int interval_idx, complexf left, complexf right);
+
+template double quad_integrate<double, double>(const std::vector<basisfunc::TermExpEvalPart<double, double>>& func,
+                                               const std::vector<std::pair<double,
+                                                                           std::function<double(std::tuple<int, int>)>>>&
+                                                   grid_eval_part,
+                                               const LegendrePoly<double>& poly,
+                                               int interval_idx, double left, double right);
+
+template complexd quad_integrate<complexd, double>(const std::vector<basisfunc::TermExpEvalPart<complexd, double>>& func,
+                                                   const std::vector<std::pair<complexd, 
+                                                                               std::function<double(std::tuple<int, int>)>>>&
+                                                       grid_eval_part,
+                                                   const LegendrePoly<double>& poly,
+                                                   int interval_idx, double left, double right);
+
+template complexd quad_integrate<complexd, complexd>(const std::vector<basisfunc::TermExpEvalPart<complexd, complexd>>& func,
+                                                     const std::vector<std::pair<complexd, 
+                                                                                 std::function<complexd(std::tuple<int, int>)>>>&
+                                                         grid_eval_part,
+                                                     const LegendrePoly<complexd>& poly,
+                                                     int interval_idx, complexd left, complexd right);
+
+template long double 
+    quad_integrate<long double, long double>(const std::vector<basisfunc::TermExpEvalPart<long double, long double>>& func,
+                                             const std::vector<std::pair<long double,
+                                                                         std::function<long double(std::tuple<int, int>)>>>&
+                                                 grid_eval_part,
+                                             const LegendrePoly<long double>& poly,
+                                             int interval_idx, long double left, long double right);
+
+template complexdd 
+    quad_integrate<complexdd, long double>(const std::vector<basisfunc::TermExpEvalPart<complexdd, long double>>& func,
+                                           const std::vector<std::pair<complexdd, 
+                                                                       std::function<long double(std::tuple<int, int>)>>>&
+                                              grid_eval_part,
+                                           const LegendrePoly<long double>& poly,
+                                           int interval_idx, long double left, long double right);
+
+template complexdd 
+    quad_integrate<complexdd, complexdd>(const std::vector<basisfunc::TermExpEvalPart<complexdd, complexdd>>& func,
+                                         const std::vector<std::pair<complexdd, 
+                                                                     std::function<complexdd(std::tuple<int, int>)>>>&
+                                             grid_eval_part,
+                                         const LegendrePoly<complexdd>& poly,
+                                         int interval_idx, complexdd left, complexdd right);
+
 // Rework to make domain accept templated parameter:
 
 template class Domain1D<float>;
@@ -550,5 +668,50 @@ template long double integrate_GQ(const std::function<long double(long double)>&
 template complexdd integrate_GQ(const std::function<complexdd(long double)>& func, const Domain1D<long double>& domain);
 
 template complexdd integrate_GQ(const std::function<complexdd(complexdd)>& func, const Domain1D<complexdd>& domain);
+
+// Integrate with gaussian quadratures with functions, that are evaluated on a grid:
+
+template float integrate_GQ(const std::vector<basisfunc::TermExpEvalPart<float, float>>& func,
+                            const std::vector<std::pair<float, std::function<float(std::tuple<int, int>)>>>& grid_eval_part,
+                            const Domain1D<float>& domain);
+
+template complexf 
+    integrate_GQ(const std::vector<basisfunc::TermExpEvalPart<complexf, float>>& func,
+                 const std::vector<std::pair<complexf, std::function<float(std::tuple<int, int>)>>>& grid_eval_part,
+                 const Domain1D<float>& domain);
+
+template complexf
+     integrate_GQ(const std::vector<basisfunc::TermExpEvalPart<complexf, complexf>>& func,
+                  const std::vector<std::pair<complexf, std::function<complexf(std::tuple<int, int>)>>>& grid_eval_part,
+                  const Domain1D<complexf>& domain);
+
+template double integrate_GQ(const std::vector<basisfunc::TermExpEvalPart<double, double>>& func,
+                             const std::vector<std::pair<double, std::function<double(std::tuple<int, int>)>>>& grid_eval_part,
+                             const Domain1D<double>& domain);
+
+template complexd
+    integrate_GQ(const std::vector<basisfunc::TermExpEvalPart<complexd, double>>& func,
+                 const std::vector<std::pair<complexd, std::function<double(std::tuple<int, int>)>>>& grid_eval_part,
+                 const Domain1D<double>& domain);
+
+template complexd
+     integrate_GQ(const std::vector<basisfunc::TermExpEvalPart<complexd, complexd>>& func,
+                  const std::vector<std::pair<complexd, std::function<complexd(std::tuple<int, int>)>>>& grid_eval_part,
+                  const Domain1D<complexd>& domain);
+
+template long double
+    integrate_GQ(const std::vector<basisfunc::TermExpEvalPart<long double, long double>>& func,
+                 const std::vector<std::pair<long double, std::function<long double(std::tuple<int, int>)>>>& grid_eval_part,
+                 const Domain1D<long double>& domain);
+
+template complexdd 
+    integrate_GQ(const std::vector<basisfunc::TermExpEvalPart<complexdd, long double>>& func,
+                 const std::vector<std::pair<complexdd, std::function<long double(std::tuple<int, int>)>>>& grid_eval_part,
+                 const Domain1D<long double>& domain);
+
+template complexdd
+     integrate_GQ(const std::vector<basisfunc::TermExpEvalPart<complexdd, complexdd>>& func,
+                  const std::vector<std::pair<complexdd, std::function<complexdd(std::tuple<int, int>)>>>& grid_eval_part,
+                  const Domain1D<complexdd>& domain);
 
 } // namespace gallite::basisfun
