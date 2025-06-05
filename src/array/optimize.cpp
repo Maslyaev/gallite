@@ -106,7 +106,7 @@ array::Array<T> newton_opt(
         array::Array<T> param_increment;
         if (levenberg_marquardt_on)
         {
-            T lambda_val(1E-2 * (epochs_max - epoch_idx - 1) / epochs_max);
+            T lambda_val(1E-4 * (epochs_max - epoch_idx - 1) / epochs_max);
             array::Array<T> lbd = array::eye<T>(f_size, lambda_val);
 
             array::Array<T> jTj = jacobian.mmprod(jacobian, true) - lbd;

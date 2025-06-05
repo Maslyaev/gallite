@@ -4,6 +4,7 @@
 #include <tuple>
 #include <numeric>
 #include <iostream>
+#include <cmath>
 
 #include "array/array.hpp"
 #include "core/equation.hpp"
@@ -256,7 +257,7 @@ OperatorDiscrepancy<T, G>::OperatorDiscrepancy(const basisfunc::Harmonic<T, G>& 
 {
     this->constructParamIdxs(series);
     this->parameters_keys = input_equation.getParametersKeys();
-    // std::cout << "Beep! in OperatorDiscrepancy()\n";
+
     auto precalc = input_equation.getODParamMultipliers(basis_exp, harmonic_idx, series, 
                                                         this->parameters_keys, domain);
     
@@ -265,7 +266,6 @@ OperatorDiscrepancy<T, G>::OperatorDiscrepancy(const basisfunc::Harmonic<T, G>& 
         
     this->unred_part_info = std::make_tuple(1, 1, harmonic_idx, std::make_pair(G(0.), G(0.)));
     this->unreducible_parts = &input_equation.unreduced_part;
-    // std::cout << "OperatorDiscrepancy set!\n";
 }
 
 template <typename T, typename G>
@@ -383,7 +383,7 @@ array::Array<T> NonlinearSolvable<T, G, discrepancy_type, jacob_type>::recalcJac
         // TODO: implement GIL ensurings and releases, if structure of the equation contains pythonic funcs-on-functions
         #pragma omp parallel for shared(prev_vals, var_idx, jacobian, params, j_size) private(discr_idx) 
         for (discr_idx = 0; discr_idx < j_size; discr_idx++)
-        {   
+        {
             T jval = jacobian.at(discr_idx).at(var_idx)(params);
 
             prev_vals.at({discr_idx, var_idx}) = jval;

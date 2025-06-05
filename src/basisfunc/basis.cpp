@@ -1,6 +1,6 @@
 #include <cstdlib>
 #include <functional>
-#include <math.h>
+#include <cmath>
 #include <complex>
 #include <numeric>
 #include <type_traits>

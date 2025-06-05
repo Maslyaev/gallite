@@ -8,6 +8,7 @@
 #include <iostream>
 #include <map>
 #include <vector>
+#include <cmath>
 
 #include "basisfunc/fourier.hpp"
 #include "array/array.hpp"

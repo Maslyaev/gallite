@@ -519,9 +519,9 @@ void runIntegrateSimpleODETest() // Testing Integrate class & its functionality,
 template <typename T, typename G>
 void runZeroingCoeffODETest() // Testing Integrate class & its functionality, not the integration tests
 {
-    int freq_count = 1024;
-    gallite::array::Array<G> grid = gallite::array::linspace<G>(0, 4*gallite::basisfunc::getPI<G>(), freq_count);
-    gallite::prod::Domain1D<G> domain(grid, 5);
+    int freq_count = 128;
+    gallite::array::Array<G> grid = gallite::array::linspace<G>(0, 2*gallite::basisfunc::getPI<G>(), freq_count);
+    gallite::prod::Domain1D<G> domain(grid, 3);
 
     int n_freq = 32;
     G step = grid.at(1) - grid.at(0);
@@ -541,7 +541,7 @@ void runZeroingCoeffODETest() // Testing Integrate class & its functionality, no
     std::cout << "Frequencies: \n";
     for (int freq_idx = 0; freq_idx < domain.freqs.size(); freq_idx++)
         std::cout << freq_idx << ' ' << domain.freqs.at(freq_idx) << " | "; std::cout << '\n';
-    std::cout << "Going to get mock equation: \n";        
+    std::cout << "Going to get mock equation: \n";
     Equation<T, G> eq = getMockEqZeroingCoeff<T, G>();
     std::cout << "Got mock equation: \n";
 
@@ -634,8 +634,8 @@ void runIntegrateNonHomODETest() // Testing Integrate class & its functionality,
 int main()
 {
     std::cout << "Beep!\n";
-    runIntegrateSimpleODETest<complexd, double>();
-    // runZeroingCoeffODETest<complexd, double>();
+    // runIntegrateSimpleODETest<complexd, double>();
+    runZeroingCoeffODETest<complexdd, long double>();
 
     // runIntegrateNonHomoODETestSimple<complexd, double>();
     // runIntegrateNonHomODETest<complexd, double>();
