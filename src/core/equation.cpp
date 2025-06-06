@@ -526,9 +526,9 @@ EquationIndepPart<T, G>::EquationIndepPart(std::vector<Term<T, G>*> terms, const
     }
 
 
-    // std::cout << "Independent part evaluated on a grid: \n";
-    // for (int idx = 0; idx < domain.size(); idx++)//(auto const& val : partsum)
-    //     std::cout << "complex" << partsum.at(idx) << ", "; std::cout << '\n'; // << domain.grid.at(idx) << ' '
+    std::cout << "Independent part evaluated on a grid: \n";
+    for (int idx = 0; idx < domain.size(); idx++)//(auto const& val : partsum)
+        std::cout << domain.grid.at(idx) << " complex" << partsum.at(idx) << ", "; std::cout << '\n'; 
     // Array<T> tempvals;
     // tempvals = array::apply(values, this->getCallable());
 

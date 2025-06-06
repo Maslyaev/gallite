@@ -72,7 +72,7 @@ class AbstractCoeff
 
     virtual std::function<T(const T)>& getEvalFunc();
 
-    void setIndepFuncRecalcParams(T a = T(1.), T b = T(0.));
+    virtual void setIndepFuncRecalcParams(T a = T(1.), T b = T(0.));
 
     virtual T operator()(const T arg = 0) const; // virtual
 
@@ -98,7 +98,7 @@ class LambdaCoeff : public AbstractCoeff<T>
 
     std::function<T(const T)>& getEvalFunc() override;
 
-    void setIndepFuncRecalcParams(T a = T(1.), T b = T(0.));
+    void setIndepFuncRecalcParams(T a = T(1.), T b = T(0.)) override;
 
     T operator()(const T arg) const override;
 
@@ -127,7 +127,7 @@ class PyCallableCoeff : public AbstractCoeff<T>
 
     std::function<T(const T)>& getEvalFunc() override;    
 
-    void setIndepFuncRecalcParams(T a = T(1.), T b = T(0.));
+    void setIndepFuncRecalcParams(T a = T(1.), T b = T(0.)) override;
 
     T operator()(const T arg) const override;
 

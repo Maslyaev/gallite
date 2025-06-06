@@ -97,6 +97,7 @@ array::Array<T> newton_opt(
 
     std::cout << " Running solution with levenberg-marquardt mode activity flag = " << int(levenberg_marquardt_on) << ";\n"; 
 
+    solvable.update();
     discrep_val = - solvable.recalcValues(discrep_val, position);
 
     for (int epoch_idx = 0; epoch_idx < epochs_max; epoch_idx++)
@@ -106,7 +107,7 @@ array::Array<T> newton_opt(
         array::Array<T> param_increment;
         if (levenberg_marquardt_on)
         {
-            T lambda_val(1E-4 * (epochs_max - epoch_idx - 1) / epochs_max);
+            T lambda_val(1E-6 * (epochs_max - epoch_idx - 1) / epochs_max);
             array::Array<T> lbd = array::eye<T>(f_size, lambda_val);
 
             array::Array<T> jTj = jacobian.mmprod(jacobian, true) - lbd;
@@ -128,6 +129,7 @@ array::Array<T> newton_opt(
 
         position += param_increment;
 
+        solvable.update();
         discrep_val = - solvable.recalcValues(discrep_val, position);
         std::function<T(T)> abs = std::function<T(T)>([](T arg){return T(std::abs(arg));});
 

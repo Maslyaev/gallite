@@ -657,8 +657,13 @@ void termsToStandardInterval(std::vector<equation::Term<T, G>>& terms,
     G EPS(1E-9);
     // if ((initial_domain.left() - initial_domain.right()) > EPS)
     //     throw std::runtime_error("Incorrect domain: left boundary is larger then the right one.");
-    G cappa_coeff = G(2.) * equation::getPI<G>() / (initial_domain.right() + (initial_domain.grid.at(1) - 
-                                                    initial_domain.grid.at(0)) - initial_domain.left());
+    // G cappa_coeff = G(2.) * equation::getPI<G>() / (initial_domain.right() + (initial_domain.grid.at(1) - 
+    //                                                 initial_domain.grid.at(0)) - initial_domain.left());
+
+    G cappa_coeff = (initial_domain.right() + (initial_domain.grid.at(1) - 
+                     initial_domain.grid.at(0)) - initial_domain.left()) / (G(2.) * equation::getPI<G>()) ;
+
+
     for (unsigned int term_idx = 0; term_idx < terms.size(); term_idx++)
     {
         terms.at(term_idx).setIndepFuncRecalcParams(cappa_coeff, initial_domain.left());
@@ -669,9 +674,14 @@ void termsToStandardInterval(std::vector<equation::Term<T, G>>& terms,
             if (factor.allIdentity())
             {
                 for (int const d_ord : factor.deriv_orders)
-                    coeff_multiplier *= std::pow(cappa_coeff, d_ord);
+                    coeff_multiplier *= std::pow((G(1.) / cappa_coeff), d_ord);
             }
         }
+
+        std::cout << "a (as cappa_coeff) " << cappa_coeff << " b (as initial_domain.left()) " << initial_domain.left() << '\n';
+        std::cout << "coeff_multiplier " << coeff_multiplier << '\n';
+
+
         terms[term_idx].coeff_const_part *= coeff_multiplier;
     }
 }

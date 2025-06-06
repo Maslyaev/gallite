@@ -223,14 +223,21 @@ LambdaCoeff<T> *noEvalCoeff()
 }
 
 template <typename T>
-PyCallableCoeff<T>::PyCallableCoeff() : raw_func(nullptr) {}
+PyCallableCoeff<T>::PyCallableCoeff()
+: raw_func(nullptr)
+{
+    setIndepFuncRecalcParams();    
+}
 
 template <typename T>
 PyCallableCoeff<T>::PyCallableCoeff(PyObject* raw_func)
 : raw_func(nullptr), AbstractCoeff<T>()
 {
+    std::cout << "Constructing PyCallableCoeff!\n";
     const_cast<PyObject* &>(this->raw_func) = Py_NewRef(raw_func); 
     Py_IncRef(raw_func);
+
+    setIndepFuncRecalcParams();        
 }
 
 template <typename T>
@@ -257,14 +264,20 @@ void PyCallableCoeff<T>::setIndepFuncRecalcParams(T a, T b)
     if constexpr (std::is_same_v<T, float> || std::is_same_v<T, double> || std::is_same_v<T, long double>)
     {
         this->func = std::function<T(const T)>([a, b, raw_func = &(this->raw_func)](T arg)
-                                               {return T(PyFloat_AsDouble(PyObject_CallOneArg(*raw_func,
-                                                                                              PyFloat_FromDouble(a * arg + b))));});
+                                               {
+                                                T res = T(PyFloat_AsDouble(PyObject_CallOneArg(*raw_func,
+                                                                                              PyFloat_FromDouble(a * arg + b)))); 
+                                                // std::cout << "PyFunc at " << arg << " : " << res << " having a, b = " << a << ' ' << b << '\n';
+                                                return res;});
     }
     else
     {
         this->func = std::function<T(const T)>([a, b, raw_func = &(this->raw_func)](T arg)
-                                               {return pythontools::pyComplex_AsTrueCComplex<T>(PyObject_CallOneArg(*raw_func, 
-                                                        pythontools::floatOrComplexToPythoic<T>(a * arg + b)));});
+                                               {
+                                                T res = pythontools::pyComplex_AsTrueCComplex<T>(PyObject_CallOneArg(*raw_func, 
+                                                           pythontools::floatOrComplexToPythoic<T>(a * arg + b)));
+                                                // std::cout << "PyFunc at " << arg << " : " << res << " having a, b = " << a << ' ' << b << '\n';
+                                                return res;});
     }
 }
 
