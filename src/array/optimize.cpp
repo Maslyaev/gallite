@@ -107,12 +107,12 @@ array::Array<T> newton_opt(
         array::Array<T> param_increment;
         if (levenberg_marquardt_on)
         {
-            T lambda_val(1E-6 * (epochs_max - epoch_idx - 1) / epochs_max);
+            T lambda_val(1E-4 * (epochs_max - epoch_idx - 1) / epochs_max);
             array::Array<T> lbd = array::eye<T>(f_size, lambda_val);
 
             array::Array<T> jTj = jacobian.mmprod(jacobian, true) - lbd;
 
-            param_increment = linalg::solve(jTj, array::mvprod(jacobian, discrep_val, true));            
+            param_increment = linalg::solve(jTj, array::mvprod(jacobian, discrep_val, true));
         }
         else
         {
@@ -128,6 +128,9 @@ array::Array<T> newton_opt(
         }
 
         position += param_increment;
+        std::cout << "In optimize:\n";
+        for (auto const& val : position)
+            std::cout << val << ' '; std::cout << '\n'; 
 
         solvable.update();
         discrep_val = - solvable.recalcValues(discrep_val, position);

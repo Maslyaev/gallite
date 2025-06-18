@@ -32,9 +32,15 @@ template <typename T>
 const std::function<T(T)> mapUfuncsCallable(const char *name)
 {
     if (!strcmp(name, (const char*) "sin"))
-        return std::function<T(T)>([](T arg) -> T { return std::sin(arg);});
+    {
+        std::cout << "Got sine function \n";
+        return std::function<T(T)>([](T arg){ return T(std::sin(arg));});
+    }
     else if (!strcmp(name, (const char*) "cos"))
-        return std::function<T(T)>([](T arg) -> T { return std::cos(arg);});
+    {
+        std::cout << "Got cosine function \n";
+        return std::function<T(T)>([](T arg){ return T(std::cos(arg));});
+    }
 
     throw std::runtime_error("Missing function name");
     return std::function<T(T)>([](T arg) -> T{ return static_cast <T> (0.);});
@@ -44,9 +50,15 @@ template <typename T>
 const std::function<T(T)> mapUfuncsDerivs(const char * name)
 {
     if (!strcmp(name, (const char*) "sin"))
-        return std::function<T(T)>([](T arg) -> T { return std::cos(arg);});
+    {
+        std::cout << "Got sine function as deriv \n";
+        return std::function<T(T)>([](T arg){ return T(std::cos(arg));});
+    }
     else if (!strcmp(name, (const char*) "cos"))
-        return std::function<T(T)>([](T arg) -> T { return - std::sin(arg);});
+    {
+        std::cout << "Got cosine function as deriv \n";
+        return std::function<T(T)>([](T arg){ return - T(std::sin(arg));});        
+    }
 
     throw std::runtime_error("Missing function name");
     return std::function<T(T)>([](T arg) -> T{ return static_cast <T> (0.);});
@@ -368,21 +380,27 @@ NumpyUfuncOnFunc<T>::NumpyUfuncOnFunc()
 
 template <typename T>
 NumpyUfuncOnFunc<T>::NumpyUfuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, PyObject* func, 
-                                      PyObject* numpy, bool is_identity)
+                                      bool is_identity)
 : AbstractFuncOnFunc<T>(vars, deriv_orders, is_identity)
 {
-    PyObject* ufunc_type = PyDict_GetItemString(numpy, (const char *) "ufunc");
-    if (!PyObject_IsInstance(func, ufunc_type))
-    {
-        Py_DecRef(ufunc_type); Py_DecRef(func); Py_DecRef(numpy); 
-        throw std::invalid_argument("Incorrect argument: expected numpy.ufunc object.");
-    }
+    // std::cout << "in NumpyUfuncOnFunc constructor!\n";
+    // PyObject* ufunc_type = PyDict_GetItemString(numpy, (const char *) "ufunc");
+    // if (!PyObject_IsInstance(func, ufunc_type))
+    // {
+    //     Py_DecRef(ufunc_type); Py_DecRef(func); Py_DecRef(numpy); 
+    //     throw std::invalid_argument("Incorrect argument: expected numpy.ufunc object.");
+    // }
+
+    // std::cout << "ufunc_type obtained\n";
 
     PyObject *pfuncname = PyObject_GetAttrString(func, (const char*) "__name__");
     char* funcname = strdup(PyBytes_AsString(PyUnicode_AsEncodedString(pfuncname, "utf-8", "ERROR")));
     Py_DecRef(pfuncname);
     this->func = mapUfuncsCallable<T>(funcname);
+    // std::cout << "ufunc mapped\n";
     this->dfuncs.emplace(std::make_pair(std::make_pair(this->vars[0], this->deriv_orders[0]), mapUfuncsDerivs<T>(funcname)));
+    // std::cout << "ufunc emplaced\n";
+
 }
 
 template <typename T>
@@ -391,8 +409,12 @@ T NumpyUfuncOnFunc<T>::operator()(const std::vector<T> arg) const
     // if (arg.size() != this->vars.size())
     //     throw std::invalid_argument("Incorrect number of arguments, passed into call operator of BasicFuncOnFunc.");
 
+    // std::cout << "Calling numpy ufunc on equation factors!\n";
+
     if (arg.size() != 1)
         std::cout << "Warning: numpy ufunc shall have a single argument!\n";
+
+    // std::cout << "Func on " << arg.at(0) << " yielded " << func(arg.at(0)) << '\n'; 
     return func(arg.at(0));
 }
 
@@ -403,8 +425,14 @@ T NumpyUfuncOnFunc<T>::getDeriv(const std::vector<T> arg, const int var, const i
     //     throw std::invalid_argument("Incorrect number of arguments, passed into grad operator of BasicFuncOnFunc.");
 
     // return dfuncs.at(std::make_pair(var, deriv_key))(arg);
+
+    // std::cout << "Calling derivative of numpy ufunc on equation factors!\n";
+
     if (arg.size() != 1)
-        std::cout << "Warning: numpy ufunc shall have a single argument!\n";    
+        std::cout << "Warning: numpy ufunc shall have a single argument!\n";
+
+    // std::cout << "NumpyUfuncOnFunc<T>::getDeriv vals at " << arg.at(0) << " with " << dfuncs.at(std::make_pair(var, deriv_key))(arg.at(0)) << '\n';
+    // std::cout << "Test evals: at 0: " << dfuncs.at(std::make_pair(var, deriv_key))(T(0.)) << ", at approx. PI/2: " << dfuncs.at(std::make_pair(var, deriv_key))(T(1.5708)) << '\n';
 
     return dfuncs.at(std::make_pair(var, deriv_key))(arg.at(0));
 }
@@ -431,6 +459,8 @@ TorchFuncOnFunc<T>::TorchFuncOnFunc(std::vector<int> vars, std::vector<int> deri
 template <typename T>
 T TorchFuncOnFunc<T>::operator()(const std::vector<T> arg) const
 {
+    // std::cout << "Calling torch sequential-like on equation factors!\n";
+
     if (arg.size() != this->vars.size())
         throw std::invalid_argument("Incorrect number of arguments, passed into call operator of BasicFuncOnFunc.");
 
@@ -440,6 +470,8 @@ T TorchFuncOnFunc<T>::operator()(const std::vector<T> arg) const
 template <typename T>
 T TorchFuncOnFunc<T>::getDeriv(const std::vector<T> arg, const int var, const int deriv_key) const
 {
+    // std::cout << "Calling derivative of torch sequential-like on equation factors!\n";
+
     if (arg.size() != this->vars.size())
         throw std::invalid_argument("Incorrect number of arguments, passed into grad operator of BasicFuncOnFunc.");
 
@@ -453,9 +485,9 @@ BasicFuncOnFunc<T>::BasicFuncOnFunc()
 
 template <typename T>
 BasicFuncOnFunc<T>::BasicFuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, 
-                                       std::function<T(std::vector<T>)> func,
-                                       std::vector<std::function<T(std::vector<T>)>> dfuncs,
-                                       bool is_identity) 
+                                    std::function<T(std::vector<T>)> func,
+                                    std::vector<std::function<T(std::vector<T>)>> dfuncs,
+                                    bool is_identity) 
 : func(func), AbstractFuncOnFunc<T>(vars, deriv_orders, is_identity)
 {
     for (unsigned int arg_idx = 0; arg_idx < this->vars.size(); arg_idx++)
@@ -471,8 +503,8 @@ BasicFuncOnFunc<T>::BasicFuncOnFunc(std::vector<int> vars, std::vector<int> deri
 template <typename T>
 T BasicFuncOnFunc<T>::operator()(const std::vector<T> arg) const
 {
-    std::cout << "Calling BasicFuncOnFunc<T>::operator()!\n";
-    throw std::runtime_error("Huh?");
+    // std::cout << "Calling BasicFuncOnFunc<T>::operator()!\n";
+    throw std::runtime_error("Not fully implemented yet.");
     if (arg.size() != this->vars.size())
     {
         std::cout << arg.size() << ' ' << this->vars.size() << '\n';
@@ -485,6 +517,8 @@ T BasicFuncOnFunc<T>::operator()(const std::vector<T> arg) const
 template <typename T>
 T BasicFuncOnFunc<T>::getDeriv(const std::vector<T> arg, const  int var, const  int deriv_key) const
 {
+    // std::cout << "Calling BasicFuncOnFunc<T>::operator()!\n";
+    throw std::runtime_error("Not fully implemented yet.");    
     return dfuncs.at(std::make_pair(var, deriv_key))(arg);
 }
 

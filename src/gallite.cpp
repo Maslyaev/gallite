@@ -189,6 +189,8 @@ std::pair<int, equation::Term<T, G>> termFromPythonic(PyObject* term_pydict,
     PyObject *key, *value;
     char* key_str;
 
+    std::cout << "Processing an input term \n";
+
     while (PyDict_Next(term_pydict, &pos, &key, &value)) 
     {
         key_str = PyBytes_AsString(PyUnicode_AsEncodedString(key, "utf-8", "ERROR"));
@@ -290,20 +292,23 @@ std::pair<int, equation::Term<T, G>> termFromPythonic(PyObject* term_pydict,
 
         if (PyLong_Check(separate_pow))
         {
+            std::cout << "Setting factor power from pylong.\n";            
             powers.push_back(static_cast <int> (PyLong_AsLong(separate_pow)));
             funcs_on_funcs.push_back(identityMap<T>(vars.second[pidx],
                                                     term_deriv_axes.second[pidx]));
         }
         else if (PyObject_IsInstance(separate_pow, numpy_ufunc))
         {
-            // onfunc::NumpyUfuncOnFunc<T> ;
+            std::cout << "Setting factor power from numpy ufunc.\n";            
             powers.push_back(1);
             funcs_on_funcs.push_back(new onfunc::NumpyUfuncOnFunc<T>(vars.second[pidx], term_deriv_axes.second[pidx], 
-                                                                     separate_pow, numpy, false));
+                                                                     separate_pow, false));
         }
         else if (PyObject_IsInstance(separate_pow, torch_sequential) || 
                  PyObject_IsInstance(separate_pow, torch_modulelist))
         {
+            std::cout << "Setting factor power from torch nn.\n";            
+
             // Figure out detection of inputs and outputs
             int output_idx(0);
 
@@ -759,6 +764,8 @@ PyObject* gallite_solve(PyObject *pyequation, PyObject*pygrid, PyObject *pycondi
 
     gallite::prod::Domain1D<G> domain(grid.second, legendre_poly_ord);
 
+    std::cout << "Grid initialized\n";
+
     //  equations;
     std::pair<int, std::vector<equation::Equation<T, G>>>equations(prepareEquations<T, G>(pyequation, numpy, torch, domain));
     if (!equations.first)
@@ -769,6 +776,8 @@ PyObject* gallite_solve(PyObject *pyequation, PyObject*pygrid, PyObject *pycondi
         return NULL;
     }
 
+    std::cout << "Equations initialized\n";
+
     std::pair<int, std::vector<operators::BoundaryCond<G, T>>> conditions;
     conditions = prepareCond<G, T>(pyconditions, numpy, torch, domain);
     if (!conditions.first)
@@ -778,6 +787,8 @@ PyObject* gallite_solve(PyObject *pyequation, PyObject*pygrid, PyObject *pycondi
         std::cout << "Warning! Solver did not manage to parse conditions. Returning null solution object.\n";
         return NULL;
     }
+
+    std::cout << "Condidtions initialized\n";
 
     G cappa_coeff = G(2.) * equation::getPI<G>() / (domain.right() + (domain.grid.at(1) - domain.grid.at(0)) - domain.left());
     array::Array<G> corr_grid = (domain.grid - domain.grid.at(0)) * cappa_coeff;

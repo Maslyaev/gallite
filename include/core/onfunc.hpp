@@ -176,7 +176,7 @@ class NumpyUfuncOnFunc : public AbstractFuncOnFunc<T>
     NumpyUfuncOnFunc();
 
     NumpyUfuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, PyObject* func, 
-                     PyObject* numpy, bool is_identity = false);
+                     bool is_identity = false);
 
     T operator()(const std::vector<T> arg) const override;
 

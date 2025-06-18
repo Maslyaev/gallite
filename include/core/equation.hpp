@@ -193,7 +193,7 @@ template <typename T, typename G>
 class UnreducedPart // : UpdatableObj // : public optimize::UpdatableObj //<T, G>
 {
     bool empty = true;
-    const prod::Domain1D<G> *domain;
+    prod::Domain1D<G> domain;
 
     // std::vector<Term<T, G>*> terms;
     std::map<int, fourier::CorrectedFourierSeries<T, G>> *series;
@@ -208,8 +208,10 @@ class UnreducedPart // : UpdatableObj // : public optimize::UpdatableObj //<T, G
 
     UnreducedPart();
 
-    UnreducedPart(std::vector<Term<T, G>*> terms, std::map<int, fourier::CorrectedFourierSeries<T, G>> *series,
-                  const prod::Domain1D<G> *domain, int n_freq = 0);
+    UnreducedPart(std::vector<Term<T, G>> terms, std::map<int, fourier::CorrectedFourierSeries<T, G>> *series,
+                  const prod::Domain1D<G> &domain, int n_freq = 0);
+
+    void setEvalFunc(std::vector<Term<T, G>> terms);
 
     // void setSeries();
 
@@ -230,7 +232,7 @@ template <typename T, typename G>
 class Equation
 {
     std::vector<Term<T, G>*> indep_func_terms;
-    std::vector<Term<T, G>*> unreduced_part_terms;
+    std::vector<Term<T, G>> unreduced_part_terms;
 
     public:
     std::vector<Term<T, G>> terms;

@@ -257,6 +257,16 @@ std::map<int, array::Array<T>> Integrate<T, G>::get_solutions(const array::Array
     std::map<int, array::Array<T>> res;
     for (auto const var : this->variables)
     {
+        std::cout << "In final get_solutions reference is " << &this->series << '\n';
+        std::cout << "values of series parameters inside eval function():\n";
+        for (auto& [var, var_series] : this->series)
+        {
+            std::cout << "for variable " << var;
+            for (int elem_idx = 0; elem_idx < var_series.A_n.size(); elem_idx++)
+                std::cout << var_series.A_n.at(elem_idx).get() << ' '; std::cout << '\n';
+            // std::cout << fft_comp_full.at(idx) << ' '; std::cout << '\n';
+        }             
+
         array::Array<T> pred = this->series.at(var)(grid, 0);
         res.emplace(std::make_pair(var, pred));
     }
