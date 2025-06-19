@@ -506,7 +506,7 @@ function<T(G)> CorrectedFourierSeries<T, G>::createCallable(int d_ord) const
                                        f_p_vals.at(idx) = (this->A_n[idx]).get() * this->harmonic_terms[idx](arg, d_ord);
                                    T f_part = f_p_vals.sum();
 
-                                   array::Array<T> p_p_vals = array::zeros<T>(a_n.size());                                
+                                   array::Array<T> p_p_vals = array::zeros<T>(a_n.size());
                                    for (int idx = 0; idx < this->a_n.size(); idx++)
                                        p_p_vals.at(idx) = (this->a_n[idx]).get() * this->polynomial_terms[idx](arg, d_ord);
                                    T p_part = p_p_vals.sum();

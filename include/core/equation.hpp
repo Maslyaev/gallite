@@ -189,17 +189,40 @@ class EquationIndepPart
 //     void update();
 // };
 
+
+template <typename T, typename G>
+class UnreducedPartEval
+{
+    int d_ord; // const
+    int p_idx; // const
+    int key; // const
+
+    std::vector<Term<T, G>*> terms;
+    std::map<int, fourier::CorrectedFourierSeries<T, G>>* series;
+
+    public:
+
+    UnreducedPartEval();
+
+    UnreducedPartEval(std::vector<Term<T, G>*> terms, std::map<int, fourier::CorrectedFourierSeries<T, G>>* series, 
+                      int d_ord = 0, int p_idx = 0, int key = 0);
+
+    T operator()(G arg) const; // volatile std::map<int, fourier::CorrectedFourierSeries<T, G>>* cur_series, 
+
+    array::Array<T> apply(array::Array<G> arg) const; // volatile
+};
+
 template <typename T, typename G>
 class UnreducedPart // : UpdatableObj // : public optimize::UpdatableObj //<T, G>
 {
     bool empty = true;
     prod::Domain1D<G> domain;
 
-    // std::vector<Term<T, G>*> terms;
+    std::vector<Term<T, G>> terms;
     std::map<int, fourier::CorrectedFourierSeries<T, G>> *series;
 
-    std::function<T(G)> eval_func;
-    std::vector<std::function<T(G)>> grad_funcs;
+    UnreducedPartEval<T, G> eval_func;
+    std::vector<UnreducedPartEval<T, G>> grad_funcs;
 
     array::Array<T> fft_comp;
     std::vector<array::Array<T>> grad_fft_comp;
@@ -211,7 +234,7 @@ class UnreducedPart // : UpdatableObj // : public optimize::UpdatableObj //<T, G
     UnreducedPart(std::vector<Term<T, G>> terms, std::map<int, fourier::CorrectedFourierSeries<T, G>> *series,
                   const prod::Domain1D<G> &domain, int n_freq = 0);
 
-    void setEvalFunc(std::vector<Term<T, G>> terms);
+    void setEvalFunc();
 
     // void setSeries();
 

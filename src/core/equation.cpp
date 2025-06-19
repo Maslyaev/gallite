@@ -306,7 +306,7 @@ std::vector<T> Factor<T, G>::createFuncArgs(G arg, map<int, fourier::CorrectedFo
 
 template <typename T, typename G>
 T Factor<T, G>::operator()(G arg, map<int, fourier::CorrectedFourierSeries<T, G>> *series,
-                           int d_ord, int param_idx, int d_var) const
+                           const int d_ord, const int param_idx, const  int d_var) const
 {
     // std::cout << "In operator() d_ord is " << d_ord << " func_on_factor " << func_on_factor.is_identity << '\n';
     if (d_ord > 0)
@@ -423,7 +423,7 @@ pair<std::vector<int>, std::vector<int>> Term<T, G>::getFactorKeys() const
 
 template <typename T, typename G>
 T Term<T, G>::operator()(G arg, map<int, fourier::CorrectedFourierSeries<T, G>> *series, 
-                         int d_ord, int param_idx, int d_var) const
+                         const int d_ord, const int param_idx, const int d_var) const
 {
     // Implement partial derivatives in relation to params
     // std::cout << "Calling term()\n";
@@ -586,6 +586,55 @@ T EquationIndepPart<T, G>::getFourier(int comp_idx) const
     return fourier_repr.at(comp_idx);
 }
 
+template <typename T, typename G>
+UnreducedPartEval<T, G>::UnreducedPartEval()
+: d_ord(0), p_idx(0), key(0) {}
+
+template <typename T, typename G>
+UnreducedPartEval<T, G>::UnreducedPartEval(std::vector<Term<T, G>*> terms, 
+                                           map<int, fourier::CorrectedFourierSeries<T, G>>* series,
+                                           int d_ord, int p_idx, int key)
+: terms(terms), series(series), d_ord(d_ord), p_idx(p_idx), key(key) 
+{
+    std::cout << "Setting pointers in UnreducedPartEval<T, G> constr.: " << this->series <<  ' ' << series << '\n';
+
+}
+
+template <typename T, typename G>
+T UnreducedPartEval<T, G>::operator()(G arg) const // volatile
+{
+    T val(0.);
+    
+    for (Term<T, G>* const& term : this->terms) // (int idx = 0; idx < terms.size(); idx++) //
+    {
+        val += term->operator()(arg, this->series, this->d_ord, this->p_idx, this->key);
+    }
+
+    return val;    
+}
+
+template <typename T, typename G>
+array::Array<T> UnreducedPartEval<T, G>::apply(const array::Array<G> arg) const // volatile
+{
+    std::cout << "in UnreducedPartEval<T, G>::apply: " << series << '\n';
+    std::cout << "values of series parameters inside UnreducedPartEval<T, G>::apply:\n";
+    for (auto& [var, var_series] : *(this->series))
+    {
+        std::cout << "for variable " << var;
+        for (int elem_idx = 0; elem_idx < var_series.A_n.size(); elem_idx++)
+            std::cout << var_series.A_n.at(elem_idx).get() << ' '; std::cout << '\n';
+        // std::cout << fft_comp_full.at(idx) << ' '; std::cout << '\n';
+    }    
+
+    array::Array<T> res = array::ones<T>(arg.shape);
+
+    for (int idx = 0; idx < arg.size(); idx++)
+    {
+        res.at(idx) = this->operator()(arg.at(idx));
+    }
+    return res;
+}
+
 
 template <typename T, typename G>
 UnreducedPart<T, G>::UnreducedPart(){
@@ -597,8 +646,10 @@ UnreducedPart<T, G>::UnreducedPart(std::vector<Term<T, G>> terms,
                                    map<int, fourier::CorrectedFourierSeries<T, G>> *series,
                                    const prod::Domain1D<G> &domain,
                                    int n_freq)
-: series(series), domain(domain)
+: domain(domain), terms(terms) // series(series), 
 {
+    std::cout << "Setting pointers in UnreducedPart<T, G> constr.: " << this->series <<  ' ' << series << '\n';
+
     if (terms.size() == 0)
         empty = true;
     else
@@ -615,31 +666,17 @@ UnreducedPart<T, G>::UnreducedPart(std::vector<Term<T, G>> terms,
 }
 
 template <typename T, typename G>
-void UnreducedPart<T, G>::setEvalFunc(std::vector<Term<T, G>> terms)
+void UnreducedPart<T, G>::setEvalFunc()
 {
+    std::vector<Term<T, G>*> terms_pointers;
+    terms_pointers.reserve(this->terms.size());
+    for (int idx = 0; idx < this->terms.size(); idx++)
+        terms_pointers.push_back(&(this->terms.at(idx)));
+
     if (terms.size() != 0)
     {
         // TODO: SERIES IS NOT CHANGING!
-        this->eval_func = std::function<T(G)>([terms, series = this->series](G arg) mutable
-                                              {
-                                                    std::cout << "this->series ref in eval_func: " << series << '\n';
-
-                                                    std::cout << "values of series parameters inside eval function():\n";
-                                                    for (auto& [var, var_series] : *series)
-                                                    {
-                                                        std::cout << "for variable " << var;
-                                                        for (int elem_idx = 0; elem_idx < var_series.A_n.size(); elem_idx++)
-                                                            std::cout << var_series.A_n.at(elem_idx).get() << ' '; std::cout << '\n';
-                                                        // std::cout << fft_comp_full.at(idx) << ' '; std::cout << '\n';
-                                                    }                                                
-                                                   T val(0.);
-                                                   for (Term<T, G> const& term : terms)
-                                                   {
-                                                       val += term(arg, series);
-                                                   }
-
-                                                   return val;
-                                              });
+        this->eval_func = UnreducedPartEval<T, G>(terms_pointers, this->series);
 
         int total_params = std::accumulate(std::begin(*(this->series)), std::end(*(this->series)), 0,
                                            [] (int value, const pair<int, fourier::CorrectedFourierSeries<T, G>>& p) 
@@ -651,15 +688,7 @@ void UnreducedPart<T, G>::setEvalFunc(std::vector<Term<T, G>> terms)
         {
             for (int p_idx = 0; p_idx < var_series.getParamCount(); p_idx++)
             {
-                this->grad_funcs.push_back(std::function<T(G)>([terms, p_idx, key, series = this->series](G arg) mutable
-                                                               {
-                                                                    T val(0.);
-                                                                    for (Term<T, G> const& term : terms)
-                                                                    {
-                                                                        val += term(arg, series, 1, p_idx, key);
-                                                                    }
-                                                                    return val;
-                                                               }));
+                this->grad_funcs.push_back(UnreducedPartEval<T, G>(terms_pointers, this->series, 1, p_idx, key));
             }
         }
     }
@@ -681,13 +710,13 @@ void UnreducedPart<T, G>::update() // Recalculate FFT, based on the new paramete
         // std::cout << "In UnreducedPart.update()!\n";
         // std::cout << "domain->grid " << domain.grid.size() << '\n';
         // std::cout << "Sample call: " << this->eval_func(domain.grid.at(0)) << '\n';
-        Array<T> fft_comp_full = array::apply(domain.grid, this->eval_func);
+        Array<T> fft_comp_full = this->eval_func.apply(domain.grid); // array::apply(domain.grid, this->eval_func);
         
-        std::cout << "values of unreduced parts are " << fft_comp_full.size() << ':';
-        for (int idx = 0; idx < fft_comp_full.size(); idx++)
-            std::cout << fft_comp_full.at(idx) << ' '; std::cout << '\n';
+        // std::cout << "values of unreduced parts are " << fft_comp_full.size() << ':';
+        // for (int idx = 0; idx < fft_comp_full.size(); idx++)
+        //     std::cout << fft_comp_full.at(idx) << ' '; std::cout << '\n';
 
-        std::cout << "this->series ref in eval_func: " << this->series << '\n';
+        std::cout << "this->series ref in UnreducedPart<T, G>::update: " << this->series << '\n';
 
 
         std::cout << "values of series parameters inside update():\n";
@@ -723,7 +752,7 @@ void UnreducedPart<T, G>::update() // Recalculate FFT, based on the new paramete
         {
             // Refactor into generalized truncated FFT of a mapped function
             // std::cout << "Ding!\n";
-            fft_comp_full = array::apply(domain.grid, this->grad_funcs.at(p_idx));
+            fft_comp_full = this->grad_funcs.at(p_idx).apply(domain.grid); // array::apply(domain.grid, this->grad_funcs.at(p_idx));
 
             fft_comp_full = fourier::fft(fft_comp_full);
             // std::cout << "Ding x2!\n";
@@ -839,6 +868,7 @@ void Equation<T, G>::setSeries(map<int, fourier::CorrectedFourierSeries<T, G>> *
                                int n_freq, const prod::Domain1D<G>& domain, bool include_heaviside, G heaviside_eps)
 {
     this->solution_series = solution_series;
+    std::cout << "Setting pointers in Equation<T, G>::setSeries: " << this->solution_series <<  ' ' << solution_series << '\n';
     for (Term<T, G>& term : terms)
         term.coeff_eval_part->setValuesOnDomain(domain, include_heaviside, heaviside_eps); // SET INFO ABOUT EPS AND HEAVISIDE TERMS
 
@@ -846,7 +876,7 @@ void Equation<T, G>::setSeries(map<int, fourier::CorrectedFourierSeries<T, G>> *
     indep_func_terms.clear();
 
     unreduced_part = UnreducedPart<T, G>(unreduced_part_terms, this->solution_series, domain, n_freq);
-    unreduced_part.setEvalFunc(unreduced_part_terms);
+    unreduced_part.setEvalFunc();
     unreduced_part_terms.clear();
 
     // unreduced_part.setSeries(solution_series, n_freq);
@@ -1253,6 +1283,20 @@ template class EquationIndepPart<complexd, complexd>;
 template class EquationIndepPart<complexdd, long double>;
 
 template class EquationIndepPart<complexdd, complexdd>;
+
+// UnreducedPartEval
+
+template class UnreducedPartEval<complexf, float>;
+
+template class UnreducedPartEval<complexf, complexf>;
+
+template class UnreducedPartEval<complexd, double>;
+
+template class UnreducedPartEval<complexd, complexd>;
+
+template class UnreducedPartEval<complexdd, long double>;
+
+template class UnreducedPartEval<complexdd, complexdd>;
 
 // UnreducedPart
 

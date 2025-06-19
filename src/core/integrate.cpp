@@ -257,7 +257,7 @@ std::map<int, array::Array<T>> Integrate<T, G>::get_solutions(const array::Array
     std::map<int, array::Array<T>> res;
     for (auto const var : this->variables)
     {
-        std::cout << "In final get_solutions reference is " << &this->series << '\n';
+        std::cout << "In final get_solutions pointer is " << &this->series << '\n';
         std::cout << "values of series parameters inside eval function():\n";
         for (auto& [var, var_series] : this->series)
         {
