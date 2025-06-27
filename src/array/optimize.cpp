@@ -78,7 +78,7 @@ T newton_opt(const std::function<T(T)>& func,
 template <typename T, typename G, typename discrepancy_type, typename jacob_type>
 array::Array<T> newton_opt(
                            discrepancies::NonlinearSolvable<T, G, discrepancy_type, jacob_type> solvable,
-                           array::Array<T> position,
+                           array::Array<T>& position,
                            T eps, int epochs_max, bool levenberg_marquardt_on, bool armijo_on                  
                            )
 {
@@ -128,9 +128,9 @@ array::Array<T> newton_opt(
         }
 
         position += param_increment;
-        std::cout << "In optimize:\n";
-        for (auto const& val : position)
-            std::cout << val << ' '; std::cout << '\n'; 
+        // std::cout << "In optimize:\n";
+        // for (auto const& val : position)
+        //     std::cout << val << ' '; std::cout << '\n'; 
 
         solvable.update();
         discrep_val = - solvable.recalcValues(discrep_val, position);
@@ -314,14 +314,14 @@ template array::Array<complexf>
     newton_opt<complexf, float, std::function<complexf(array::Array<complexf>)>, std::function<complexf(array::Array<complexf>)>>(
         discrepancies::NonlinearSolvable<complexf, float, std::function<complexf(array::Array<complexf>)>,
                                          std::function<complexf(array::Array<complexf>)>> solvable,
-        array::Array<complexf> position,
+        array::Array<complexf>& position,
         complexf eps, int epochs_max, bool levenberg_marquardt_on, bool armijo_on);
 
 template array::Array<complexf> 
     newton_opt<complexf, float, discrepancies::EvalFunc<complexf, float>, discrepancies::EvalJacob<complexf, float>>(
         discrepancies::NonlinearSolvable<complexf, float, discrepancies::EvalFunc<complexf, float>,
                                          discrepancies::EvalJacob<complexf, float>> solvable,
-        array::Array<complexf> position,
+        array::Array<complexf>& position,
         complexf eps, int epochs_max, bool levenberg_marquardt_on, bool armijo_on);    
 
 
@@ -329,28 +329,28 @@ template array::Array<complexd>
     newton_opt<complexd, double, std::function<complexd(array::Array<complexd>)>, std::function<complexd(array::Array<complexd>)>>(
         discrepancies::NonlinearSolvable<complexd, double, std::function<complexd(array::Array<complexd>)>,
                                          std::function<complexd(array::Array<complexd>)>> solvable,
-        array::Array<complexd> position,
+        array::Array<complexd>& position,
         complexd eps, int epochs_max, bool levenberg_marquardt_on, bool armijo_on);
 
 template array::Array<complexd> 
     newton_opt<complexd, double, discrepancies::EvalFunc<complexd, double>, discrepancies::EvalJacob<complexd, double>>(
         discrepancies::NonlinearSolvable<complexd, double, discrepancies::EvalFunc<complexd, double>,
                                          discrepancies::EvalJacob<complexd, double>> solvable,
-        array::Array<complexd> position,
+        array::Array<complexd>& position,
         complexd eps, int epochs_max, bool levenberg_marquardt_on, bool armijo_on);    
 
 template array::Array<complexdd> 
     newton_opt<complexdd, ldouble, std::function<complexdd(array::Array<complexdd>)>, std::function<complexdd(array::Array<complexdd>)>>(
         discrepancies::NonlinearSolvable<complexdd, ldouble, std::function<complexdd(array::Array<complexdd>)>,
                                          std::function<complexdd(array::Array<complexdd>)>> solvable,
-        array::Array<complexdd> position,
+        array::Array<complexdd>& position,
         complexdd eps, int epochs_max, bool levenberg_marquardt_on, bool armijo_on);
 
 template array::Array<complexdd> 
     newton_opt<complexdd, ldouble, discrepancies::EvalFunc<complexdd, ldouble>, discrepancies::EvalJacob<complexdd, ldouble>>(
         discrepancies::NonlinearSolvable<complexdd, ldouble, discrepancies::EvalFunc<complexdd, ldouble>, 
                                          discrepancies::EvalJacob<complexdd, ldouble>> solvable,
-        array::Array<complexdd> position,
+        array::Array<complexdd>& position,
         complexdd eps, int epochs_max, bool levenberg_marquardt_on, bool armijo_on);    
 
 

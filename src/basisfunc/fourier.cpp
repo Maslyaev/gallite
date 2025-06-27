@@ -282,7 +282,7 @@ array::Array<T> performFFT_req(array::Array<T> f, int n_freq, int s){
         for (int k = 0; k < n_freq_half; k++)
         {
             T p = res.at(k);
-            T q = std::exp(getPI<T>() * getI1<T>() * static_cast<T>(-2. * k / n_freq)) //  static_cast<T>(n_freq)
+            T q = std::exp(getPI<T>() * getI1<T>() * static_cast<T>(-2. * k / n_freq))
                   * res.at(k+n_freq_half);
             // Rewrite use of pre-computed basis funcs
             res.at(k) = q + p;
@@ -620,6 +620,20 @@ std::tuple<function<T(G)>, T, int> CorrectedFourierSeries<T, G>::getHeavisideFac
         }
         else
             return std::make_tuple([](G arg){return static_cast <T> (0.);}, 0, 0);
+}
+
+template <typename T, typename G>
+void CorrectedFourierSeries<T, G>::logComponents() const
+{
+    std::cout << "Components of the Corrected Fourier Series:\nA_i: ";
+    for (auto const& elem : this->A_n)
+        std::cout << elem.get() << ' '; std::cout << "\na_i ";
+
+    for (auto const& elem : this->a_n)
+        std::cout << elem.get() << ' '; std::cout << "\nb_i ";
+
+    for (auto const& elem : this->b_n)
+        std::cout << elem.get() << ' '; std::cout << "\n";
 }
 
 template <typename T, typename G>

@@ -128,6 +128,7 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
 
     std::tuple<std::function<T(G)>, T, int> getHeavisideFactor(const int index, int diff_ord = 0) const;
 
+    void logComponents() const;
 };
 
 // template <typename T, typename G>

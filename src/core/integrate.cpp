@@ -26,19 +26,15 @@ namespace gallite::integrate{
 
 template <typename T, typename G>
 Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>> &equations, prod::Domain1D<G> domain, 
-                        //    std::vector<int> variables, std::vector<int> orders,
                            std::vector<operators::BoundaryCond<G, T>> bconds, 
                            int n_freq, bool include_heaviside)
-: domain(domain) // variables(variables), 
+: domain(domain) 
 {
-    // std::vector<int> orders; std::vector<int> variables;
     std::cout << "In Integrate obj constructor;\n";
     auto [variables, orders] = equation::aggregate_system_var_info<T, G>(equations);
     this->variables = variables;
 
-    // std::cout << "Initialized Integrate object with " << variables.size() << "vars & " << orders.size() << " ords;\n";    
     array::Array<G> freq = domain.getFreqs();
-    // std::cout << "N freqs" << freq.size() << '\n';
     int freq_size = freq.size();
     if (n_freq <= 0)
         n_freq = freq.size();
@@ -47,21 +43,16 @@ Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>> &equations, pro
         n_freq += 1;
 
     harmonic_basis.reserve(n_freq);
-    // std::cout << "Included heaviside terms in the sol. series: " << include_heaviside << " in setting freqs ";
-    for (int idx = 0; idx < int(n_freq/2); idx++) // TODO: maybe rework order logic
+    for (int idx = 0; idx < int(n_freq/2); idx++)
     {
-        // std::cout << " at " << idx << ' ' << (domain.right() - domain.left()) * freq.at(idx) << ' ';
         harmonic_basis.push_back(basisfunc::Harmonic<T, G>( (domain.right() - domain.left()) * freq.at(idx)));
     }
 
-    for (int idx = 0; idx < int(n_freq/2); idx++) // TODO: maybe rework order logic
+    for (int idx = 0; idx < int(n_freq/2); idx++)
     {
-        // std::cout << " at " << freq_size - 1 - idx << ' ' << (domain.right() - domain.left()) * freq.at(freq_size - 1 - idx) << ' ';
         harmonic_basis.push_back(basisfunc::Harmonic<T, G>((domain.right() - domain.left()) * freq.at(freq_size - 1 - idx)));
     }  
-    // std::cout << '\n';   
 
-    std::cout << "harmonic_basis of size: " << harmonic_basis.size() << " vs n_freq " << n_freq << '\n';
     // SETTING FOURIER SERIES OF THE REQUIRED LENGTHS AND COMPOSITION
     for (int var_idx = 0; var_idx < variables.size(); var_idx++)
     {
@@ -80,9 +71,9 @@ Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>> &equations, pro
 
     for (int var_idx = 0; var_idx < variables.size(); var_idx++)
     {   
-        int param_count = n_freq +    // Fourier components
+        int param_count = n_freq +                    // Fourier components
                           orders.at(var_idx) + 1 +    // Polynomial components of the series
-                          heaviside_params_count; // Heaviside terms, used to model discontinuities in right part/coeffs
+                          heaviside_params_count;     // Heaviside terms, used to model discontinuities in right part/coeffs
 
         equation::ParamInitializer<T, G> param_init(param_count, variables.at(var_idx), domain, bconds, n_freq);
         parameters.append(param_init.getParams());
@@ -112,8 +103,7 @@ template <typename T, typename G>
 std::map<int, fourier::CorrectedFourierSeries<T, G>> Integrate<T, G>::solve(int epochs, bool levenberg_marquardt_on)
 {
     // In the further reworks after tests: merge logic with constructor's one and split into multiple methods.
-    newton_raphson_solve(T(1E-11), epochs,  levenberg_marquardt_on); // Run multiple solutions with different initializer params, 
-                                    // if the max number of factors in terms not "1"
+    newton_raphson_solve(T(1E-11), epochs,  levenberg_marquardt_on);
     return series;
 }
 
@@ -134,9 +124,6 @@ void Integrate<T, G>::setDisrepancies(int total_params,
     int eq_conds_count = equations.size() * basis.size();
     int cons_conds_count = equations.size() * (1+int(include_heaviside) * (domain.grid.size()-2));
     int boundary_conds_count = bconds.size();
-
-    // std::cout << "eq_conds_count: " << eq_conds_count << " cons_conds_count: " << cons_conds_count;
-    // std::cout << " boundary_conds_count: " << eq_conds_count << '\n';
 
     discrepancies::OperatorDiscrepancy<T, G> od;
     operator_cond = std::vector<discrepancies::OperatorDiscrepancy<T, G>>(eq_conds_count, od);
@@ -257,16 +244,6 @@ std::map<int, array::Array<T>> Integrate<T, G>::get_solutions(const array::Array
     std::map<int, array::Array<T>> res;
     for (auto const var : this->variables)
     {
-        std::cout << "In final get_solutions pointer is " << &this->series << '\n';
-        std::cout << "values of series parameters inside eval function():\n";
-        for (auto& [var, var_series] : this->series)
-        {
-            std::cout << "for variable " << var;
-            for (int elem_idx = 0; elem_idx < var_series.A_n.size(); elem_idx++)
-                std::cout << var_series.A_n.at(elem_idx).get() << ' '; std::cout << '\n';
-            // std::cout << fft_comp_full.at(idx) << ' '; std::cout << '\n';
-        }             
-
         array::Array<T> pred = this->series.at(var)(grid, 0);
         res.emplace(std::make_pair(var, pred));
     }

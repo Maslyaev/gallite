@@ -34,10 +34,6 @@
 #define complexdd std::complex<long double>
 #endif
 
-#ifndef DEFFUNC
-#define DEFFUNC(T) T<T>
-#endif
-
 #ifndef index2d
 #define index2d std::tuple<int, int>
 #endif
@@ -45,7 +41,6 @@
 
 namespace gallite::equation{
 
-// using std::vector;
 using std::pair;
 using std::map;
 using array::Array;
@@ -185,6 +180,7 @@ PARAMARR(T)& ParamInitializer<T, G>::getParams()
     return parameters;
 }
 
+
 pair<std::set<int>, map<int, int>> 
     generic_aggregate_var_info(const std::vector<pair<std::set<int>, map<int, int>>> args)
 {
@@ -211,6 +207,7 @@ pair<std::set<int>, map<int, int>>
     return std::make_pair(aggregated_vars, aggr_associated_ords);
 }
 
+
 template <typename T, typename G> 
 Factor<T, G>::Factor() {} // : func_on_factor(new onfunc::AbstractFuncOnFunc<T>())
 
@@ -223,12 +220,6 @@ Factor<T, G>::Factor(std::vector<int> vars, std::vector<int> deriv_orders, int p
 
     nonhomogeneous = (pow) ? false : true; // std::all_of(pow.begin(), pow.end(), std::bind(std::equal_to<>(), std::placeholders::_1, 0));
 }
-
-// template <typename T, typename G> 
-// Factor<T, G>::~Factor()
-// {
-//     delete this->func_on_factor;
-// }
 
 template <typename T, typename G> 
 pair<std::set<int>, map<int, int>> Factor<T, G>::aggregate_var_info() const
@@ -257,10 +248,8 @@ pair<std::set<int>, map<int, int>> Factor<T, G>::aggregate_var_info() const
 template <typename T, typename G>
 void Factor<T, G>::checkSize() const
 {
-    // int size = ;
-    if (vars.size() != deriv_orders.size()) //  || size != pow.size()
+    if (vars.size() != deriv_orders.size())
         throw std::invalid_argument("Elements of terms, describing its factors, do not have the same lengths.");
-    // TODO: add func_on_func input parameter count check
 }
 
 template <typename T, typename G>
@@ -278,7 +267,6 @@ int Factor<T, G>::combPower() const
 template <typename T, typename G>
 bool Factor<T, G>::allIdentity() const
 {
-    // std::cout << "while constructing factor: allIdentity() " << func_on_factor->is_identity << '\n';
     return func_on_factor->is_identity;
 }
 
@@ -291,8 +279,6 @@ bool Factor<T, G>::checkVarPresence(int d_var) const
 template <typename T, typename G>
 std::vector<T> Factor<T, G>::createFuncArgs(G arg, map<int, fourier::CorrectedFourierSeries<T, G>> *series) const
 {
-    // std::cout << "In createFuncArgs!\n";
-
     std::vector<T> args;
     args.reserve(this->size());
 
@@ -308,31 +294,24 @@ template <typename T, typename G>
 T Factor<T, G>::operator()(G arg, map<int, fourier::CorrectedFourierSeries<T, G>> *series,
                            const int d_ord, const int param_idx, const  int d_var) const
 {
-    // std::cout << "In operator() d_ord is " << d_ord << " func_on_factor " << func_on_factor.is_identity << '\n';
     if (d_ord > 0)
     {
         if (std::find(vars.begin(), vars.end(), d_var) != vars.end())
         {
             T val(0.);
-            // T multipl(1.);
             for (int arg_idx = 0; arg_idx < this->size(); arg_idx++)
             {
                 if (vars.at(arg_idx) != d_var)
                     continue;
 
-                // for (auto const& elem : createFuncArgs(arg, series))
-                //     std::cout << elem << ' '; std::cout << '\n';
                 T fval = func_on_factor->getDeriv(createFuncArgs(arg, series),
                                                   vars[arg_idx], deriv_orders[arg_idx]);
-                // std::cout << "fval in Factor::operator() is " << fval << '\n';
 
                 std::tuple<std::function<T(G)>, T, int> temp = series->at(vars.at(arg_idx)).getFactor(param_idx, d_ord);
 
                 T pow_factor;
                 if (this->pow > 1)
                 {
-                    // for (auto const& elem : createFuncArgs(arg, series))
-                    //     std::cout << elem << ' '; std::cout << '\n';                    
                     pow_factor = T(this->pow - 1) * std::pow((*func_on_factor)(createFuncArgs(arg, series)), this->pow - 1);
                 }
                 else
@@ -340,7 +319,6 @@ T Factor<T, G>::operator()(G arg, map<int, fourier::CorrectedFourierSeries<T, G>
                     
                 val += pow_factor * fval * std::get<0>(temp)(arg) * std::exp(std::get<1>(temp) * arg) *
                        T(std::pow(arg, std::get<2>(temp)));
-                // std::cout << "In Factor<T, G>::operator(): val " << val << " fval " << fval << '\n';
             }
             return val;
         }
@@ -355,6 +333,7 @@ T Factor<T, G>::operator()(G arg, map<int, fourier::CorrectedFourierSeries<T, G>
         throw std::runtime_error("Negative derivatives orders are not supported, and method call can be made only by error");
 }
 
+
 template <typename T, typename G> 
 std::function<T(G)> getElementaryCallable(const Term<T, G>& term)
 {
@@ -362,6 +341,7 @@ std::function<T(G)> getElementaryCallable(const Term<T, G>& term)
                                 func_part  = term.coeff_eval_part->getEvalFunc()](G arg)
                                {return const_part * T(func_part(arg));});
 }
+
 
 template <typename T, typename G>
 Term<T, G>::Term(): coeff_eval_part(){}
@@ -389,7 +369,6 @@ pair<std::set<int>, map<int, int>> Term<T, G>::aggregate_var_info() const
 template <typename T, typename G>
 void Term<T, G>::setIndepFuncRecalcParams(G a, G b)
 {
-    // this->indep_func_recalc = std::make_pair(G(1)/a, b);
     this->coeff_eval_part->setIndepFuncRecalcParams(a, b);
 }
 
@@ -407,7 +386,7 @@ pair<std::vector<int>, std::vector<int>> Term<T, G>::getFactorKeys() const
     {
         for (int term_var_idx = 0; term_var_idx < factor.vars.size(); term_var_idx++)
         {
-            for (int internal_pow = 0; internal_pow < factor.pow; internal_pow++) // [term_var_idx]
+            for (int internal_pow = 0; internal_pow < factor.pow; internal_pow++)
             {
                 resulting_factors.at(outer_idx) = factor.vars[term_var_idx];
                 resulting_deriv_ords.at(outer_idx) = factor.deriv_orders[term_var_idx];
@@ -415,9 +394,6 @@ pair<std::vector<int>, std::vector<int>> Term<T, G>::getFactorKeys() const
             }
         }
     }
-    // for (int elem_idx = 0; elem_idx < resulting_factors.size(); elem_idx++)
-    //     std::cout << resulting_factors[elem_idx] << " - " << resulting_deriv_ords[elem_idx] << ' ';
-    // std::cout << '\n';
     return std::make_pair(resulting_factors, resulting_deriv_ords);
 }
 
@@ -425,8 +401,6 @@ template <typename T, typename G>
 T Term<T, G>::operator()(G arg, map<int, fourier::CorrectedFourierSeries<T, G>> *series, 
                          const int d_ord, const int param_idx, const int d_var) const
 {
-    // Implement partial derivatives in relation to params
-    // std::cout << "Calling term()\n";
     if (d_ord > 0)
     {
         if (std::any_of(factors.begin(), factors.end(), [d_var](const Factor<T, G>& arg){return arg.checkVarPresence(d_var);}))
@@ -441,7 +415,6 @@ T Term<T, G>::operator()(G arg, map<int, fourier::CorrectedFourierSeries<T, G>> 
                     continue;
                 }
                 
-                // TODO: rewrite this section ASAP!
                 T fval(1.);
                 for (int df_idx = 0; df_idx < this->size(); df_idx++)
                 {
@@ -449,8 +422,7 @@ T Term<T, G>::operator()(G arg, map<int, fourier::CorrectedFourierSeries<T, G>> 
                         continue;
 
                     if (df_idx == factor_idx)
-                        fval *= (factors.at(factor_idx))(arg, series, 1, param_idx, d_var); //TODO: stopped here
-                        // fval *= functions_on_factors.at(df_idx).getDeriv(arg, d_var, param_idx); // Add use of linked func-on-var & its derivative
+                        fval *= (factors.at(factor_idx))(arg, series, 1, param_idx, d_var);
                     else 
                         fval *= (factors.at(factor_idx))(arg, series);
                 }
@@ -458,8 +430,6 @@ T Term<T, G>::operator()(G arg, map<int, fourier::CorrectedFourierSeries<T, G>> 
             }
 
             val *= non_dep_part;
-            // std::cout << "about to call CEP in Term<T, G>::operator(), IN PURE FORM " << (*coeff_eval_part)(indep_func_recalc.first * arg + indep_func_recalc.second) << '\n';
-            // std::cout << "Term::operator() value is (d) " << val * coeff_const_part * T((*coeff_eval_part)(arg)) << '\n';
             
             return val * coeff_const_part * T((*coeff_eval_part)(arg));
         }
@@ -468,7 +438,6 @@ T Term<T, G>::operator()(G arg, map<int, fourier::CorrectedFourierSeries<T, G>> 
     }
     else if (d_ord == 0)
     {
-        // std::cout << "about to call CEP in Term<T, G>::operator(), IN DERIVATIVE " << (*coeff_eval_part)(indep_func_recalc.first * arg + indep_func_recalc.second) << '\n';
         T val = coeff_const_part * T((*coeff_eval_part)(arg));
 
         for (int idx = 0; idx < this->size(); idx++)
@@ -476,7 +445,6 @@ T Term<T, G>::operator()(G arg, map<int, fourier::CorrectedFourierSeries<T, G>> 
             val *= (factors.at(idx))(arg, series);
         }
 
-        // std::cout << "Term::operator() value is (v) " << val << '\n';
         return val;
     }
     throw std::runtime_error("Negative derivatives orders are not supported, and method call can be made only by error");
@@ -513,7 +481,6 @@ EquationIndepPart<T, G>::EquationIndepPart(std::vector<Term<T, G>*> terms, const
 
     for (Term<T, G>* const& term : terms)
     {
-        // std::cout << "Test output:" << '\n';
         std::function<T(G)> temp_func = getElementaryCallable<T, G>(*term); 
         elementary_callables.push_back(std::move(temp_func));
     }
@@ -524,32 +491,16 @@ EquationIndepPart<T, G>::EquationIndepPart(std::vector<Term<T, G>*> terms, const
     for (Term<T, G>* const& term : terms)
     {
         gridvals = term->coeff_eval_part->getGridVals();
-        // std::cout << "gridvals size: " << gridvals.size() << '\n';
 
         tempvals = array::matchTypes<T, G>(gridvals.squeeze());
-        // std::cout << "squeezed array size: " << tempvals.size() << '\n';
+
         partsum = term->coeff_const_part * tempvals + partsum; 
     }
-
-
-    std::cout << "Independent part evaluated on a grid: \n";
-    for (int idx = 0; idx < domain.size(); idx++)//(auto const& val : partsum)
-        std::cout << domain.grid.at(idx) << " complex" << partsum.at(idx) << ", "; std::cout << '\n'; 
-    // Array<T> tempvals;
-    // tempvals = array::apply(values, this->getCallable());
 
     Array<G> fftfreq_full = domain.freqs;
     partsum = fourier::fft(partsum);
 
-    // std::cout << "raw FFT of non-homogenity: ";
-    // for (auto const& val : partsum)
-    //     std::cout << "complex" << val << ", "; std::cout << '\n';
-
     partsum = fourier::fourierCoeffToIntegration(partsum, domain);
-
-    // std::cout << "IFFT of non-homogenity after correction: ";
-    // for (auto const& val : partsum)
-    //     std::cout << val << ' '; std::cout << '\n';
 
     fourier_repr.append(partsum.get_slice(std::make_tuple(0, int(n_freq/2), 1)));
     fftfreq.append(fftfreq_full.get_slice(std::make_tuple(0, int(n_freq/2), 1)));
@@ -560,7 +511,6 @@ EquationIndepPart<T, G>::EquationIndepPart(std::vector<Term<T, G>*> terms, const
 template <typename T, typename G>
 std::function<T(G)> EquationIndepPart<T, G>::getCallable() const
 {
-    // std::cout << "In indep_part.getCallable: elementary_callables.size() " << elementary_callables.size() << '\n';
     if (this->elementary_callables.size() > 0)
         return std::function<T(G)>([this](G arg)
                                    {
@@ -595,10 +545,7 @@ UnreducedPartEval<T, G>::UnreducedPartEval(std::vector<Term<T, G>*> terms,
                                            map<int, fourier::CorrectedFourierSeries<T, G>>* series,
                                            int d_ord, int p_idx, int key)
 : terms(terms), series(series), d_ord(d_ord), p_idx(p_idx), key(key) 
-{
-    std::cout << "Setting pointers in UnreducedPartEval<T, G> constr.: " << this->series <<  ' ' << series << '\n';
-
-}
+{}
 
 template <typename T, typename G>
 T UnreducedPartEval<T, G>::operator()(G arg) const // volatile
@@ -616,15 +563,15 @@ T UnreducedPartEval<T, G>::operator()(G arg) const // volatile
 template <typename T, typename G>
 array::Array<T> UnreducedPartEval<T, G>::apply(const array::Array<G> arg) const // volatile
 {
-    std::cout << "in UnreducedPartEval<T, G>::apply: " << series << '\n';
-    std::cout << "values of series parameters inside UnreducedPartEval<T, G>::apply:\n";
-    for (auto& [var, var_series] : *(this->series))
-    {
-        std::cout << "for variable " << var;
-        for (int elem_idx = 0; elem_idx < var_series.A_n.size(); elem_idx++)
-            std::cout << var_series.A_n.at(elem_idx).get() << ' '; std::cout << '\n';
-        // std::cout << fft_comp_full.at(idx) << ' '; std::cout << '\n';
-    }    
+    // std::cout << "in UnreducedPartEval<T, G>::apply: " << series << '\n';
+    // std::cout << "values of series parameters inside UnreducedPartEval<T, G>::apply:\n";
+    // for (auto& [var, var_series] : *(this->series))
+    // {
+    //     std::cout << "for variable " << var;
+    //     for (int elem_idx = 0; elem_idx < var_series.A_n.size(); elem_idx++)
+    //         std::cout << var_series.A_n.at(elem_idx).get() << ' '; std::cout << '\n';
+    //     // std::cout << fft_comp_full.at(idx) << ' '; std::cout << '\n';
+    // }
 
     array::Array<T> res = array::ones<T>(arg.shape);
 
@@ -648,8 +595,6 @@ UnreducedPart<T, G>::UnreducedPart(std::vector<Term<T, G>> terms,
                                    int n_freq)
 : domain(domain), terms(terms) // series(series), 
 {
-    std::cout << "Setting pointers in UnreducedPart<T, G> constr.: " << this->series <<  ' ' << series << '\n';
-
     if (terms.size() == 0)
         empty = true;
     else
@@ -692,7 +637,6 @@ void UnreducedPart<T, G>::setEvalFunc()
             }
         }
     }
-
 }
 
 template <typename T, typename G>
@@ -707,29 +651,8 @@ void UnreducedPart<T, G>::update() // Recalculate FFT, based on the new paramete
     // Calculate discrepancy of the operator & its fft
     if (!empty)
     {
-        // std::cout << "In UnreducedPart.update()!\n";
-        // std::cout << "domain->grid " << domain.grid.size() << '\n';
-        // std::cout << "Sample call: " << this->eval_func(domain.grid.at(0)) << '\n';
-        Array<T> fft_comp_full = this->eval_func.apply(domain.grid); // array::apply(domain.grid, this->eval_func);
+        Array<T> fft_comp_full = this->eval_func.apply(domain.grid);
         
-        // std::cout << "values of unreduced parts are " << fft_comp_full.size() << ':';
-        // for (int idx = 0; idx < fft_comp_full.size(); idx++)
-        //     std::cout << fft_comp_full.at(idx) << ' '; std::cout << '\n';
-
-        std::cout << "this->series ref in UnreducedPart<T, G>::update: " << this->series << '\n';
-
-
-        std::cout << "values of series parameters inside update():\n";
-        for (auto& [var, var_series] : *(this->series))
-        {
-            std::cout << "for variable " << var;
-            for (int elem_idx = 0; elem_idx < var_series.A_n.size(); elem_idx++)
-                std::cout << var_series.A_n.at(elem_idx).get() << ' '; std::cout << '\n';
-            // std::cout << fft_comp_full.at(idx) << ' '; std::cout << '\n';
-        }
-
-
-
         fft_comp_full = fourier::fft(fft_comp_full);
 
         fft_comp = Array<T>(0);
@@ -737,25 +660,17 @@ void UnreducedPart<T, G>::update() // Recalculate FFT, based on the new paramete
         fft_comp.append(fft_comp_full.get_slice(std::make_tuple(fft_comp_full.size() - int(this->nFreq()/2),
                                                                 fft_comp_full.size(), -1)));
 
-        std::cout << "values of unreduced parts FFTs are " << fft_comp_full.size() << ':';
-        for (int idx = 0; idx < fft_comp_full.size(); idx++)
-            std::cout << fft_comp_full.at(idx) << ' '; std::cout << '\n';
-
         // Calculate discrepancy of the operator's partial derivatives & its fft
         grad_fft_comp = std::vector<Array<T>>();
-        // std::cout << "In UnreducedPart.update()! grad_funcs.size() " << grad_funcs.size() << " \n";
 
         grad_fft_comp.reserve(grad_funcs.size());
-
 
         for (int p_idx = 0; p_idx < grad_funcs.size(); p_idx++)
         {
             // Refactor into generalized truncated FFT of a mapped function
-            // std::cout << "Ding!\n";
             fft_comp_full = this->grad_funcs.at(p_idx).apply(domain.grid); // array::apply(domain.grid, this->grad_funcs.at(p_idx));
 
             fft_comp_full = fourier::fft(fft_comp_full);
-            // std::cout << "Ding x2!\n";
 
             Array<T> temp(0);
             temp.append(fft_comp_full.get_slice(std::make_tuple(0, int(this->nFreq()/2), 1)));
@@ -763,12 +678,11 @@ void UnreducedPart<T, G>::update() // Recalculate FFT, based on the new paramete
                                                                 fft_comp_full.size(), -1)));
             grad_fft_comp.push_back(temp);
         }
-        // std::cout << "In UnreducedPart updated!\n";        
     }
 }
 
 template <typename T, typename G>
-T UnreducedPart<T, G>::compute(G arg) const // Introduced for consistency-based discrepancies
+T UnreducedPart<T, G>::compute(G arg) const
 {
     if (empty)
         return T(0.);
@@ -777,7 +691,7 @@ T UnreducedPart<T, G>::compute(G arg) const // Introduced for consistency-based 
 }
 
 template <typename T, typename G>
-T UnreducedPart<T, G>::computeDeriv(G arg, int param_idx) const // Introduced for consistency-based discrepancies
+T UnreducedPart<T, G>::computeDeriv(G arg, int param_idx) const
 {
     if (empty)
         return T(0.);
@@ -868,14 +782,13 @@ void Equation<T, G>::setSeries(map<int, fourier::CorrectedFourierSeries<T, G>> *
                                int n_freq, const prod::Domain1D<G>& domain, bool include_heaviside, G heaviside_eps)
 {
     this->solution_series = solution_series;
-    std::cout << "Setting pointers in Equation<T, G>::setSeries: " << this->solution_series <<  ' ' << solution_series << '\n';
     for (Term<T, G>& term : terms)
         term.coeff_eval_part->setValuesOnDomain(domain, include_heaviside, heaviside_eps); // SET INFO ABOUT EPS AND HEAVISIDE TERMS
 
     indep_part = EquationIndepPart<T, G>(indep_func_terms, domain, n_freq);
     indep_func_terms.clear();
 
-    unreduced_part = UnreducedPart<T, G>(unreduced_part_terms, this->solution_series, domain, n_freq);
+    unreduced_part = UnreducedPart<T, G>(unreduced_part_terms, solution_series, domain, n_freq); // this->
     unreduced_part.setEvalFunc();
     unreduced_part_terms.clear();
 

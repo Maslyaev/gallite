@@ -41,6 +41,8 @@ class Array{
 
     Array(std::vector<int> shape);
 
+    Array<T> operator=(const Array<T>& other);
+
     int size() const;
 
     int get_flat_idx(std::tuple<int> idx) const; 

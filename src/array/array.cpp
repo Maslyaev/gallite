@@ -75,6 +75,19 @@ Array<T>::Array(std::vector<int> sh)
 
 
 template <typename T>
+Array<T> Array<T>::operator=(const Array<T>& other)
+{
+    this->dsize = other.dsize;
+    this->_size = other._size;
+
+    this->ndim = other.ndim;
+    this->shape = other.shape;
+    this->vals = other.vals;
+    return *this;
+}
+
+
+template <typename T>
 int Array<T>::size() const
 {
     return _size;
@@ -251,7 +264,7 @@ template <typename T>
 T Array<T>::sum() const
 {
     T sum(0.), corr(0.);
-    for (int idx = 0; idx < vals.size(); idx++)
+    for (long unsigned int idx = 0; idx < vals.size(); idx++)
     {
         T y = vals.at(idx) - corr;
         T t = sum + y;
@@ -834,13 +847,13 @@ bool is_close(const Array<T>& a, const Array<T>& b, T eps) // , T eps
     if (b.ndim != a.ndim)
         return false;
     
-    for (int dim_idx = 0; dim_idx < a.shape.size(); dim_idx++)
+    for (unsigned int dim_idx = 0; dim_idx < a.shape.size(); dim_idx++)
     {
         if (a.shape.at(dim_idx) != b.shape.at(dim_idx)) 
             return false;
     }
 
-    for (int internal_idx = 0; internal_idx < a.vals.size(); internal_idx++)
+    for (unsigned int internal_idx = 0; internal_idx < a.vals.size(); internal_idx++)
     {
         if (std::abs(a.vals.at(internal_idx) - b.vals.at(internal_idx)) > abs_eps)
             return false;

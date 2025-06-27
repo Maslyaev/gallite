@@ -33,12 +33,10 @@ const std::function<T(T)> mapUfuncsCallable(const char *name)
 {
     if (!strcmp(name, (const char*) "sin"))
     {
-        std::cout << "Got sine function \n";
         return std::function<T(T)>([](T arg){ return T(std::sin(arg));});
     }
     else if (!strcmp(name, (const char*) "cos"))
     {
-        std::cout << "Got cosine function \n";
         return std::function<T(T)>([](T arg){ return T(std::cos(arg));});
     }
 
@@ -51,12 +49,10 @@ const std::function<T(T)> mapUfuncsDerivs(const char * name)
 {
     if (!strcmp(name, (const char*) "sin"))
     {
-        std::cout << "Got sine function as deriv \n";
         return std::function<T(T)>([](T arg){ return T(std::cos(arg));});
     }
     else if (!strcmp(name, (const char*) "cos"))
     {
-        std::cout << "Got cosine function as deriv \n";
         return std::function<T(T)>([](T arg){ return - T(std::sin(arg));});        
     }
 
@@ -119,23 +115,15 @@ void AbstractCoeff<T>::setValuesOnDomain(const prod::Domain1D<T>& domain, bool i
 template <typename T>
 std::function<T(std::tuple<int, int>)> AbstractCoeff<T>::callOnDomain(int mode)
 {
-    // std::cout << "Don't call me, I'm abstract! \n";
-    // return std::function<T(std::tuple<int, int>)>([](std::tuple<int, int> arg){return T(0.);});
     switch (mode)
     {
     case 0:
-        // std::cout << "this->coeff_quad_points sample " << this->coeff_quad_points(std::make_tuple(0, 0)) << '\n';
         return this->coeff_quad_points;
-        // break;
     case 1:
-        // std::cout << "this->coeff_init_end sample " << this->coeff_init_end(std::make_tuple(0, 0)) << '\n';
         return this->coeff_init_end;
-        // break;
     case 2:
         return this->coeff_discont_based;        
-        // break;    
     default:
-        // std::cout << "AbstractCoeff<T>::callOnDomain mode should be 1 (Gaussian quadrature points), 2 (initial/end points )"
         return std::function<T(std::tuple<int, int>)>([](std::tuple<int, int> arg){return T(0.);});
     }    
 }
@@ -146,7 +134,6 @@ LambdaCoeff<T>::LambdaCoeff()
 : raw_func(std::function<T(const T)>([](T arg){return T(1.);})), AbstractCoeff<T>() 
 {
     setIndepFuncRecalcParams();
-    // this->func = raw_func;
 }
 
 template <typename T>
@@ -154,7 +141,6 @@ LambdaCoeff<T>::LambdaCoeff(std::function<T(const T)> func)
 : raw_func(func), AbstractCoeff<T>()
 {
     setIndepFuncRecalcParams();
-    // this->func = func;
 }
 
 template <typename T>
@@ -179,55 +165,6 @@ void LambdaCoeff<T>::setIndepFuncRecalcParams(T a, T b)
                                            {return (*raw_func)(a * arg + b);});
 }
 
-// template <typename T>
-// T LambdaCoeff<T>::operator()(const T arg) const
-// {
-//     return this->func(arg);
-// }
-
-// template <typename T>
-// void LambdaCoeff<T>::setValuesOnDomain(const prod::Domain1D<T>& domain, bool include_discont, T eps)
-// {
-//     std::tie(this->quad_points_val, this->grid_points_val, this->discont_based_val) = 
-//         domain.valsFromFunc(this->func, include_discont, eps);
-
-//     this->coeff_quad_points = std::function<T(std::tuple<int, int>)>([arg_arr = &(this->quad_points_val)](std::tuple<int, int> arg)
-//                                                                      {
-//                                                                          return (*arg_arr).at(arg);
-//                                                                      });
-
-//     this->coeff_init_end = std::function<T(std::tuple<int, int>)>([arg_arr = &(this->grid_points_val)](std::tuple<int, int> arg)
-//                                                                   {
-//                                                                       return (*arg_arr).at(arg);
-//                                                                   });
-
-//     this->coeff_discont_based = std::function<T(std::tuple<int, int>)>([arg_arr = &(this->grid_points_val)](std::tuple<int, int> arg)
-//                                                                        {
-//                                                                            return (*arg_arr).at(arg);
-//                                                                        });
-// }
-
-// template <typename T>
-// std::function<T(std::tuple<int, int>)> LambdaCoeff<T>::callOnDomain(int mode)
-// {
-//     switch (mode)
-//     {
-//     case 1:
-//         return this->coeff_quad_points;
-//         // break;
-//     case 2:
-//         return this->coeff_init_end;
-//         // break;
-//     case 3:
-//         return this->coeff_point_based_diffs;        
-//         // break;    
-//     default:
-//         // std::cout << "AbstractCoeff<T>::callOnDomain mode should be 1 (Gaussian quadrature points), 2 (initial/end points )"
-//         return std::function<T(std::tuple<int, int>)>([](std::tuple<int, int> arg){return T(0.);});
-//     }
-// }
-
-
 template <typename T>
 LambdaCoeff<T> *noEvalCoeff()
 {
@@ -245,7 +182,6 @@ template <typename T>
 PyCallableCoeff<T>::PyCallableCoeff(PyObject* raw_func)
 : raw_func(nullptr), AbstractCoeff<T>()
 {
-    std::cout << "Constructing PyCallableCoeff!\n";
     const_cast<PyObject* &>(this->raw_func) = Py_NewRef(raw_func); 
     Py_IncRef(raw_func);
 
@@ -279,7 +215,6 @@ void PyCallableCoeff<T>::setIndepFuncRecalcParams(T a, T b)
                                                {
                                                 T res = T(PyFloat_AsDouble(PyObject_CallOneArg(*raw_func,
                                                                                               PyFloat_FromDouble(a * arg + b)))); 
-                                                // std::cout << "PyFunc at " << arg << " : " << res << " having a, b = " << a << ' ' << b << '\n';
                                                 return res;});
     }
     else
@@ -288,28 +223,9 @@ void PyCallableCoeff<T>::setIndepFuncRecalcParams(T a, T b)
                                                {
                                                 T res = pythontools::pyComplex_AsTrueCComplex<T>(PyObject_CallOneArg(*raw_func, 
                                                            pythontools::floatOrComplexToPythoic<T>(a * arg + b)));
-                                                // std::cout << "PyFunc at " << arg << " : " << res << " having a, b = " << a << ' ' << b << '\n';
                                                 return res;});
     }
 }
-
-// template <typename T>
-// T PyCallableCoeff<T>::operator()(const T arg) const
-// {
-//     // T res;
-
-//     // if constexpr (std::is_same_v<T, float> || std::is_same_v<T, double> || std::is_same_v<T, long double>)
-//     // {
-//     //     res = T(PyFloat_AsDouble(PyObject_CallOneArg(func, PyFloat_FromDouble(arg))));
-//     // }
-//     // else
-//     // {
-//     //     res =  pythontools::pyComplex_AsTrueCComplex<T>(PyObject_CallOneArg(func, pythontools::floatOrComplexToPythoic<T>(arg)));
-//     // }
-
-//     // return res;
-//     return this->func(arg);
-// }
 
 
 // TODO: implement methods, similar to BasicFuncOnFunc, but for TorchFuncOnFunc
@@ -323,12 +239,6 @@ AbstractFuncOnFunc<T>::AbstractFuncOnFunc(std::vector<int> vars, std::vector<int
 {
     this->checkIntegrity(vars.size());
 }
-
-// template <typename T>
-// void AbstractFuncOnFunc<T>::setIndepValLinearFunc(T a, T b) // TODO: implement function with inputs, cons. of mixed dep. & indep. args
-// {
-//     this->indep_val_linear_func = std::make_pair(a, b);
-// }
 
 template <typename T>
 void AbstractFuncOnFunc<T>::checkIntegrity(const int dfuncs_size)
@@ -354,12 +264,6 @@ void AbstractFuncOnFunc<T>::checkIntegrity(const int dfuncs_size)
     }
 }
 
-// template <typename T>
-// AbstractFuncOnFunc<T>::~AbstractFuncOnFunc()
-// {
-//     std::cout << "Calling virtual destructor of AbstractFuncOnFunc\n";
-// }
-
 template <typename T>
 T AbstractFuncOnFunc<T>::operator()(const std::vector<T> arg) const
 {
@@ -383,56 +287,28 @@ NumpyUfuncOnFunc<T>::NumpyUfuncOnFunc(std::vector<int> vars, std::vector<int> de
                                       bool is_identity)
 : AbstractFuncOnFunc<T>(vars, deriv_orders, is_identity)
 {
-    // std::cout << "in NumpyUfuncOnFunc constructor!\n";
-    // PyObject* ufunc_type = PyDict_GetItemString(numpy, (const char *) "ufunc");
-    // if (!PyObject_IsInstance(func, ufunc_type))
-    // {
-    //     Py_DecRef(ufunc_type); Py_DecRef(func); Py_DecRef(numpy); 
-    //     throw std::invalid_argument("Incorrect argument: expected numpy.ufunc object.");
-    // }
-
-    // std::cout << "ufunc_type obtained\n";
-
     PyObject *pfuncname = PyObject_GetAttrString(func, (const char*) "__name__");
     char* funcname = strdup(PyBytes_AsString(PyUnicode_AsEncodedString(pfuncname, "utf-8", "ERROR")));
     Py_DecRef(pfuncname);
-    this->func = mapUfuncsCallable<T>(funcname);
-    // std::cout << "ufunc mapped\n";
-    this->dfuncs.emplace(std::make_pair(std::make_pair(this->vars[0], this->deriv_orders[0]), mapUfuncsDerivs<T>(funcname)));
-    // std::cout << "ufunc emplaced\n";
 
+    this->func = mapUfuncsCallable<T>(funcname);
+    this->dfuncs.emplace(std::make_pair(std::make_pair(this->vars[0], this->deriv_orders[0]), mapUfuncsDerivs<T>(funcname)));
 }
 
 template <typename T>
 T NumpyUfuncOnFunc<T>::operator()(const std::vector<T> arg) const
 {
-    // if (arg.size() != this->vars.size())
-    //     throw std::invalid_argument("Incorrect number of arguments, passed into call operator of BasicFuncOnFunc.");
-
-    // std::cout << "Calling numpy ufunc on equation factors!\n";
-
     if (arg.size() != 1)
         std::cout << "Warning: numpy ufunc shall have a single argument!\n";
 
-    // std::cout << "Func on " << arg.at(0) << " yielded " << func(arg.at(0)) << '\n'; 
     return func(arg.at(0));
 }
 
 template <typename T>
 T NumpyUfuncOnFunc<T>::getDeriv(const std::vector<T> arg, const int var, const int deriv_key) const
 {
-    // if (arg.size() != this->vars.size())
-    //     throw std::invalid_argument("Incorrect number of arguments, passed into grad operator of BasicFuncOnFunc.");
-
-    // return dfuncs.at(std::make_pair(var, deriv_key))(arg);
-
-    // std::cout << "Calling derivative of numpy ufunc on equation factors!\n";
-
     if (arg.size() != 1)
         std::cout << "Warning: numpy ufunc shall have a single argument!\n";
-
-    // std::cout << "NumpyUfuncOnFunc<T>::getDeriv vals at " << arg.at(0) << " with " << dfuncs.at(std::make_pair(var, deriv_key))(arg.at(0)) << '\n';
-    // std::cout << "Test evals: at 0: " << dfuncs.at(std::make_pair(var, deriv_key))(T(0.)) << ", at approx. PI/2: " << dfuncs.at(std::make_pair(var, deriv_key))(T(1.5708)) << '\n';
 
     return dfuncs.at(std::make_pair(var, deriv_key))(arg.at(0));
 }
@@ -459,8 +335,6 @@ TorchFuncOnFunc<T>::TorchFuncOnFunc(std::vector<int> vars, std::vector<int> deri
 template <typename T>
 T TorchFuncOnFunc<T>::operator()(const std::vector<T> arg) const
 {
-    // std::cout << "Calling torch sequential-like on equation factors!\n";
-
     if (arg.size() != this->vars.size())
         throw std::invalid_argument("Incorrect number of arguments, passed into call operator of BasicFuncOnFunc.");
 
@@ -470,12 +344,9 @@ T TorchFuncOnFunc<T>::operator()(const std::vector<T> arg) const
 template <typename T>
 T TorchFuncOnFunc<T>::getDeriv(const std::vector<T> arg, const int var, const int deriv_key) const
 {
-    // std::cout << "Calling derivative of torch sequential-like on equation factors!\n";
-
     if (arg.size() != this->vars.size())
         throw std::invalid_argument("Incorrect number of arguments, passed into grad operator of BasicFuncOnFunc.");
 
-    // return dfuncs.at(std::make_pair(var, deriv_key))(arg);
     return func.grad(arg, dfuncs.at(std::make_pair(var, deriv_key)), this->nn_output_idx);
 }
 

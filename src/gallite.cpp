@@ -189,8 +189,6 @@ std::pair<int, equation::Term<T, G>> termFromPythonic(PyObject* term_pydict,
     PyObject *key, *value;
     char* key_str;
 
-    std::cout << "Processing an input term \n";
-
     while (PyDict_Next(term_pydict, &pos, &key, &value)) 
     {
         key_str = PyBytes_AsString(PyUnicode_AsEncodedString(key, "utf-8", "ERROR"));
@@ -283,7 +281,7 @@ std::pair<int, equation::Term<T, G>> termFromPythonic(PyObject* term_pydict,
         if (!separate_pow)
         {
             std::cout << "ERROR in getting power objects (funcs or constants from a term), returning empty factor object.";            
-            Py_DecRef(term_pows); //Py_DecRef(separate_pow);
+            Py_DecRef(term_pows);
             Py_DecRef(term_pydict); Py_DecRef(pyvars);
             Py_DecRef(torch_sequential); Py_DecRef(torch_modulelist); Py_DecRef(numpy_ufunc);
 
@@ -292,14 +290,12 @@ std::pair<int, equation::Term<T, G>> termFromPythonic(PyObject* term_pydict,
 
         if (PyLong_Check(separate_pow))
         {
-            std::cout << "Setting factor power from pylong.\n";            
             powers.push_back(static_cast <int> (PyLong_AsLong(separate_pow)));
             funcs_on_funcs.push_back(identityMap<T>(vars.second[pidx],
                                                     term_deriv_axes.second[pidx]));
         }
         else if (PyObject_IsInstance(separate_pow, numpy_ufunc))
         {
-            std::cout << "Setting factor power from numpy ufunc.\n";            
             powers.push_back(1);
             funcs_on_funcs.push_back(new onfunc::NumpyUfuncOnFunc<T>(vars.second[pidx], term_deriv_axes.second[pidx], 
                                                                      separate_pow, false));
@@ -307,14 +303,10 @@ std::pair<int, equation::Term<T, G>> termFromPythonic(PyObject* term_pydict,
         else if (PyObject_IsInstance(separate_pow, torch_sequential) || 
                  PyObject_IsInstance(separate_pow, torch_modulelist))
         {
-            std::cout << "Setting factor power from torch nn.\n";            
-
-            // Figure out detection of inputs and outputs
             int output_idx(0);
 
             std::pair<int, int> inp_outp = getANNCounts(separate_pow);
             pyonfuncs::TorchNNFunc<T> nn_container(separate_pow, torch, inp_outp.first, inp_outp.second);
-            // onfunc::TorchFuncOnFunc<T>  // TODO: fix output_idx
 
             powers.push_back(1);
             funcs_on_funcs.push_back(new onfunc::TorchFuncOnFunc<T>(vars.second[pidx], term_deriv_axes.second[pidx],
@@ -590,7 +582,7 @@ std::pair<int, std::vector<operators::BoundaryCond<G, T>>> prepareCond(PyObject*
 
     G cappa_coeff_minus_1 = (domain.right() + (domain.grid.at(1) - domain.grid.at(0)) - domain.left()) / (G(2.)*equation::getPI<G>());
 
-    std::cout << "cappa_coeff_minus_1 is " << cappa_coeff_minus_1 << '\n';
+    // std::cout << "cappa_coeff_minus_1 is " << cappa_coeff_minus_1 << '\n';
 
     Py_ssize_t psize = PyList_Size(cond_pylist);
     int cond_count(psize);
@@ -660,13 +652,9 @@ void termsToStandardInterval(std::vector<equation::Term<T, G>>& terms,
                              prod::Domain1D<G>& initial_domain)
 {
     G EPS(1E-9);
-    // if ((initial_domain.left() - initial_domain.right()) > EPS)
-    //     throw std::runtime_error("Incorrect domain: left boundary is larger then the right one.");
-    // G cappa_coeff = G(2.) * equation::getPI<G>() / (initial_domain.right() + (initial_domain.grid.at(1) - 
-    //                                                 initial_domain.grid.at(0)) - initial_domain.left());
 
     G cappa_coeff = (initial_domain.right() + (initial_domain.grid.at(1) - 
-                     initial_domain.grid.at(0)) - initial_domain.left()) / (G(2.) * equation::getPI<G>()) ;
+                     initial_domain.grid.at(0)) - initial_domain.left()) / (G(2.) * equation::getPI<G>());
 
 
     for (unsigned int term_idx = 0; term_idx < terms.size(); term_idx++)
@@ -682,10 +670,6 @@ void termsToStandardInterval(std::vector<equation::Term<T, G>>& terms,
                     coeff_multiplier *= std::pow((G(1.) / cappa_coeff), d_ord);
             }
         }
-
-        std::cout << "a (as cappa_coeff) " << cappa_coeff << " b (as initial_domain.left()) " << initial_domain.left() << '\n';
-        std::cout << "coeff_multiplier " << coeff_multiplier << '\n';
-
 
         terms[term_idx].coeff_const_part *= coeff_multiplier;
     }
