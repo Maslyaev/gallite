@@ -375,7 +375,7 @@ template <typename T>
 T BasicFuncOnFunc<T>::operator()(const std::vector<T> arg) const
 {
     // std::cout << "Calling BasicFuncOnFunc<T>::operator()!\n";
-    throw std::runtime_error("Not fully implemented yet.");
+    // throw std::runtime_error("Not fully implemented yet.");
     if (arg.size() != this->vars.size())
     {
         std::cout << arg.size() << ' ' << this->vars.size() << '\n';
@@ -389,7 +389,7 @@ template <typename T>
 T BasicFuncOnFunc<T>::getDeriv(const std::vector<T> arg, const  int var, const  int deriv_key) const
 {
     // std::cout << "Calling BasicFuncOnFunc<T>::operator()!\n";
-    throw std::runtime_error("Not fully implemented yet.");    
+    // throw std::runtime_error("Not fully implemented yet.");    
     return dfuncs.at(std::make_pair(var, deriv_key))(arg);
 }
 
@@ -406,10 +406,10 @@ BasicFuncOnFunc<T> *identityMap(std::vector<int> vars, std::vector<int> deriv_or
 
     std::function<T(std::vector<T>)> identity = std::function<T(std::vector<T>)>([](std::vector<T> arg)
                                                                                  {return static_cast <T> (arg[0]);});
-    std::function<T(std::vector<T>)> zero_func = std::function<T(std::vector<T>)>([](std::vector<T> arg){return T(0.);});
+    std::function<T(std::vector<T>)> idfunc = std::function<T(std::vector<T>)>([](std::vector<T> arg){return T(1.);});
 
     return new BasicFuncOnFunc<T>(vars, deriv_orders, identity, 
-                                  std::vector<std::function<T(std::vector<T>)>>(vars.size(), zero_func), true);
+                                  std::vector<std::function<T(std::vector<T>)>>(vars.size(), idfunc), true);
 }
 
 // Explicit instantations

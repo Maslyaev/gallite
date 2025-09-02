@@ -283,16 +283,13 @@ std::vector<T> Factor<T, G>::createFuncArgs(G arg, map<int, fourier::CorrectedFo
     args.reserve(this->size());
 
     for (int arg_idx = 0; arg_idx < this->size(); arg_idx++)
-    {
         args.push_back(series->at(vars.at(arg_idx))(arg, deriv_orders.at(arg_idx)));
-    }
-
     return args;
 } 
 
 template <typename T, typename G>
 T Factor<T, G>::operator()(G arg, map<int, fourier::CorrectedFourierSeries<T, G>> *series,
-                           const int d_ord, const int param_idx, const  int d_var) const
+                           const int d_ord, const int param_idx, const int d_var) const
 {
     if (d_ord > 0)
     {
@@ -314,16 +311,26 @@ T Factor<T, G>::operator()(G arg, map<int, fourier::CorrectedFourierSeries<T, G>
                 {
                     pow_factor = T(this->pow - 1) * std::pow((*func_on_factor)(createFuncArgs(arg, series)), this->pow - 1);
                 }
-                else
-                    pow_factor = T(1.);
-                    
+                else if (this->pow == 1)
+                {
+                    pow_factor = T(1.);                    
+                }
+                else 
+                {
+                    val += T(0.);
+                    continue;
+                }
+
                 val += pow_factor * fval * std::get<0>(temp)(arg) * std::exp(std::get<1>(temp) * arg) *
                        T(std::pow(arg, std::get<2>(temp)));
             }
             return val;
         }
         else
+        {
+            // std::cout << "Factor<T, G>::operator() d_ord > 0 shortcut eval due to no desired variable.\n";
             return T(0.);
+        }
     }
     else if (d_ord == 0)
     {
@@ -332,6 +339,49 @@ T Factor<T, G>::operator()(G arg, map<int, fourier::CorrectedFourierSeries<T, G>
     else
         throw std::runtime_error("Negative derivatives orders are not supported, and method call can be made only by error");
 }
+
+// template <typename T, typename G>
+// T Factor<T, G>::operator()(G arg, map<int, fourier::CorrectedFourierSeries<T, G>> *series,
+//                            const int d_ord, const int param_idx, const  int d_var) const
+// {
+//     if (d_ord > 0)
+//     {
+//         if (std::find(vars.begin(), vars.end(), d_var) != vars.end())
+//         {
+//             T val(0.);
+//             for (int arg_idx = 0; arg_idx < this->size(); arg_idx++)
+//             {
+//                 if (vars.at(arg_idx) != d_var)
+//                     continue;
+
+//                 T fval = func_on_factor->getDeriv(createFuncArgs(arg, series),
+//                                                   vars[arg_idx], deriv_orders[arg_idx]);
+
+//                 std::tuple<std::function<T(G)>, T, int> temp = series->at(vars.at(arg_idx)).getFactor(param_idx, d_ord);
+
+//                 T pow_factor;
+//                 if (this->pow > 1)
+//                 {
+//                     pow_factor = T(this->pow - 1) * std::pow((*func_on_factor)(createFuncArgs(arg, series)), this->pow - 1);
+//                 }
+//                 else
+//                     pow_factor = T(1.);
+                    
+//                 val += pow_factor * fval * std::get<0>(temp)(arg) * std::exp(std::get<1>(temp) * arg) *
+//                        T(std::pow(arg, std::get<2>(temp)));
+//             }
+//             return val;
+//         }
+//         else
+//             return T(0.);
+//     }
+//     else if (d_ord == 0)
+//     {
+//         return std::pow((*func_on_factor)(createFuncArgs(arg, series)), this->pow);
+//     }
+//     else
+//         throw std::runtime_error("Negative derivatives orders are not supported, and method call can be made only by error");
+// }
 
 
 template <typename T, typename G> 
@@ -417,17 +467,29 @@ T Term<T, G>::operator()(G arg, map<int, fourier::CorrectedFourierSeries<T, G>> 
                 
                 T fval(1.);
                 for (int df_idx = 0; df_idx < this->size(); df_idx++)
-                {
+                {  
+                    // std::cout << "factor containing correct vals: " << df_idx << '\n';
                     if (!factors.at(df_idx).checkVarPresence(d_var))
                         continue;
 
+                    // std::cout << "continue clause has not been terminated \n";
+
                     if (df_idx == factor_idx)
+                    {
+                        // std::cout << "fval before " << fval << '\n';
                         fval *= (factors.at(factor_idx))(arg, series, 1, param_idx, d_var);
+                        // std::cout << "fval after " << fval << '\n';
+                    }
                     else 
                         fval *= (factors.at(factor_idx))(arg, series);
                 }
+                // std::cout << "In Term<T, G>::operator(): fval = " << fval << '\n';
                 val += fval;
             }
+
+
+            // std::cout << "In term derivative evaluation: at" << arg << " val = " << val << ", ndp = " << non_dep_part; 
+            // std::cout << ", ccp = " << coeff_const_part << ", cep = " << T((*coeff_eval_part)(arg)) << '\n'; 
 
             val *= non_dep_part;
             
@@ -593,7 +655,7 @@ UnreducedPart<T, G>::UnreducedPart(std::vector<Term<T, G>> terms,
                                    map<int, fourier::CorrectedFourierSeries<T, G>> *series,
                                    const prod::Domain1D<G> &domain,
                                    int n_freq)
-: domain(domain), terms(terms) // series(series), 
+: domain(domain), terms(terms)
 {
     if (terms.size() == 0)
         empty = true;
@@ -957,9 +1019,6 @@ pair<T, std::vector<T>>
                                                                 eval_func_coeff_part,
                                                                 domain);
 
-
-        // if (python_exec)
-        //     PyGILState_Release(state);
     }
 
     if (_save)

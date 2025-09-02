@@ -51,7 +51,7 @@ template <typename T>
 T getPI();
 
 #ifndef PARAMARR
-#define PARAMARR(T) array::Array<T>
+#define PARAMARR(T) gallite::array::Array<T>
 #endif
 
 #ifndef PARAMREF
@@ -198,9 +198,10 @@ class UnreducedPartEval
     int key; // const
 
     std::vector<Term<T, G>*> terms;
-    std::map<int, fourier::CorrectedFourierSeries<T, G>>* series;
 
     public:
+
+    std::map<int, fourier::CorrectedFourierSeries<T, G>>* series;
 
     UnreducedPartEval();
 
@@ -219,7 +220,6 @@ class UnreducedPart // : UpdatableObj // : public optimize::UpdatableObj //<T, G
     prod::Domain1D<G> domain;
 
     std::vector<Term<T, G>> terms;
-    std::map<int, fourier::CorrectedFourierSeries<T, G>> *series;
 
     UnreducedPartEval<T, G> eval_func;
     std::vector<UnreducedPartEval<T, G>> grad_funcs;
@@ -228,6 +228,8 @@ class UnreducedPart // : UpdatableObj // : public optimize::UpdatableObj //<T, G
     std::vector<array::Array<T>> grad_fft_comp;
 
     public:
+
+    std::map<int, fourier::CorrectedFourierSeries<T, G>> *series;
 
     UnreducedPart();
 

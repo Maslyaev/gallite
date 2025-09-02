@@ -447,8 +447,8 @@ void CorrectedFourierSeries<T, G>::setPolynomialComps(int order, prod::Domain1D<
         polynomial_terms.reserve(this->order + 1);
         for (int idx = 0; idx < this->order + 1; idx++)
         {
-            function<T(G)> polynomial_callable = [idx](G arg){return T(1.) /
-                                                                   static_cast <T> (factorial_straight(idx + 1));};
+            T val = T(1.)/static_cast <T> (factorial_straight(idx + 1));
+            function<T(G)> polynomial_callable = [val](G arg){return val;};
             polynomial_terms.push_back(basisfunc::Monomial<T, G>(idx + 1, polynomial_callable));
         }
         polynomial_terms.shrink_to_fit();
@@ -523,8 +523,23 @@ function<T(G)> CorrectedFourierSeries<T, G>::createCallable(int d_ord) const
 template <typename T, typename G>
 T CorrectedFourierSeries<T, G>::operator()(G arg, int d_ord) const
 {
-    function<T(G)> callable_form = createCallable(d_ord);
-    return callable_form(arg);
+    T f_part(0.);
+    for (int idx = 0; idx < this->A_n.size(); idx++)
+    {    
+        f_part += (this->A_n[idx]).get() * this->harmonic_terms[idx](arg, d_ord);
+    }
+
+    T p_part(0.);
+    for (int idx = 0; idx < this->a_n.size(); idx++)
+    {
+        p_part += (this->a_n[idx]).get() * this->polynomial_terms[idx](arg, d_ord);
+    }
+
+    T d_part(0.);
+    for (int idx = 0; idx < this->b_n.size(); idx++)
+        d_part += (b_n[idx]).get() * this->heaviside_terms[idx](arg, d_ord);
+
+    return f_part + p_part + d_part;    
 }
 
 template <typename T, typename G>
@@ -733,11 +748,11 @@ template std::vector<basisfunc::TermExpEvalPart<complexd, complexd>>
     constructExpPart<complexd, complexd>(std::vector<std::tuple<std::vector<function<complexd(complexd)>>, 
                                                                              complexd, int>> term_eval_components);
 
-template std::vector<basisfunc::TermExpEvalPart<complexd, double>> // function<complexd(double)> 
+template std::vector<basisfunc::TermExpEvalPart<complexd, double>>
     constructExpPart<complexd, double>(std::vector<std::tuple<std::vector<function<complexd(double)>>, 
                                                                            complexd, int>> term_eval_components);
 
-template std::vector<basisfunc::TermExpEvalPart<complexdd, complexdd>> // function<complexdd(complexdd)> 
+template std::vector<basisfunc::TermExpEvalPart<complexdd, complexdd>>
     constructExpPart<complexdd, complexdd>(std::vector<std::tuple<std::vector<function<complexdd(complexdd)>>, 
                                                                                complexdd, int>> term_eval_components);
 

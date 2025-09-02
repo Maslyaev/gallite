@@ -5,6 +5,7 @@ set(TESTS
     "ode_systems"
     "ode_single_eqs"
     "operator"
+    "equation"
     )
 
 if(BUILD_COVERAGE)

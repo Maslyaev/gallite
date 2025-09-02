@@ -88,18 +88,28 @@ Monomial<T, G>::Monomial(int power, std::function<T(G)> intrinsic_coeff, std::fu
                                         {
                                             if (power == -1)
                                                 power = pow_from_base;
+                                            T cast_val = static_cast<T>(func(arg));
 
-                                            return intrinsic_coeff(arg) * std::pow(static_cast<T>(func(arg)), power);
+                                            return intrinsic_coeff(arg) * std::pow(cast_val, power);
                                         });
 }
 
 template <typename T, typename G>
-T Monomial<T, G>::operator()(G arg, int d_ord) const
+T Monomial<T, G>::operator()(G arg, int d_ord, int power) const
 {
     if (d_ord == 0)
-        return callable(arg, -1);
+    {
+        if (power == -1)
+            power = this->power;
+        T cast_val = static_cast<T>(this->on_arg(arg));
+        T finval = intrinsic_coeff(arg) * std::pow(cast_val, power); 
+
+        return finval;  
+    }
     else
+    {
         return diff(arg, d_ord);
+    }
 }
 
 template <typename T, typename G>
@@ -109,10 +119,10 @@ T Monomial<T, G>::diff(G arg, int d_ord) const
     if (power - d_ord >= 0)
     {
         int from_powers(1.);
-        for (int ord_f = power; ord_f > power - d_ord; ord_f++)
+        for (int ord_f = power; ord_f > power - d_ord; ord_f--)
             from_powers *= ord_f;
         
-        return T(from_powers) * callable(arg, power - d_ord);
+        return T(from_powers) * this->operator()(arg, 0, power - d_ord);
     }
     else
     {

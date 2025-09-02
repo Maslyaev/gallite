@@ -38,7 +38,7 @@ struct Monomial{ // : public AbstractFunction
     Monomial(int power, std::function<T(G)> intrinsic_coeff = std::function([](G arg){return static_cast <T> (1.);}),
              std::function<G(G)> on_arg = std::function([](G arg){return arg;}));
 
-    T operator()(G arg, int d_ord = 0) const;
+    T operator()(G arg, int d_ord = 0, int power = -1) const;
 
     T diff(G arg, int d_ord = 0) const;
 };

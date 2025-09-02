@@ -76,7 +76,7 @@ Equation<T, G> getMockNonHomo() // std::map<int, gallite::fourier::CorrectedFour
     for (int term_idx = 0; term_idx < term_vars.size(); term_idx++)
     {
         std::vector<Factor<T, G>> cur_term_factors;
-                cur_term_factors.reserve(term_vars[term_idx].size());
+        cur_term_factors.reserve(term_vars[term_idx].size());
 
         for (int factor_idx = 0; factor_idx < term_vars.at(term_idx).size(); factor_idx++)
         {
