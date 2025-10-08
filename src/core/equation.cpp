@@ -448,7 +448,7 @@ pair<std::vector<int>, std::vector<int>> Term<T, G>::getFactorKeys() const
 }
 
 template <typename T, typename G>
-T Term<T, G>::operator()(G arg, map<int, fourier::CorrectedFourierSeries<T, G>> *series, 
+T Term<T, G>::operator()(G arg, map<int, fourier::CorrectedFourierSeries<T, G>> *series,
                          const int d_ord, const int param_idx, const int d_var) const
 {
     if (d_ord > 0)
@@ -1007,7 +1007,6 @@ pair<T, std::vector<T>>
         // if (python_exec)
         //     state = PyGILState_Ensure();
 
-        // std::cout << "In getODParamMultipliers: i = " << i << ' ' << std::get<1>(calc_term->second.at(0)) << ' ' << std::get<2>(calc_term->second.at(0)) << '\n';
         eval_func_exp_part = fourier::constructExpPart<T, G>(calc_term->second);
 
         eval_func_coeff_part = calc_coeff->second; // Am I right?
@@ -1053,6 +1052,7 @@ pair<T, std::vector<T>>
 
         pair<std::vector<int>, std::vector<int>> term_info = term.getFactorKeys();
         
+
         std::vector<std::vector<pair<int, int>>> mentioned_factors;
         mentioned_factors.reserve(term_info.first.size());
         for (int key : term_info.first)
@@ -1067,6 +1067,9 @@ pair<T, std::vector<T>>
 
         mentioned_factors = cartesian_product<std::vector<pair<int, int>>>(mentioned_factors);
         
+        // std::cout << "boop 1 in getCParamMultipliers\n";
+
+
         for (auto const& term_repr_for_parsing : mentioned_factors)
         {
             std::vector<std::function<T(G)>> intrinsic_coeffs;
@@ -1088,7 +1091,7 @@ pair<T, std::vector<T>>
             if (multipl_calc_terms.count(term_repr_for_parsing))
             {
                 multipl_calc_terms.at(term_repr_for_parsing).push_back(std::make_tuple(intrinsic_coeffs, exponential, power));
-                multipl_calc_grid_coeffs.at(term_repr_for_parsing).push_back(std::make_pair(term.coeff_const_part,
+                multipl_calc_grid_coeffs.at(term_repr_for_parsing).push_back(std::make_pair(term.coeff_const_part, 
                                                                                             term.coeff_eval_part->callOnDomain(1)));
             }
             else
@@ -1106,13 +1109,14 @@ pair<T, std::vector<T>>
                 multipl_calc_terms.emplace(std::make_pair(term_repr_for_parsing,
                                                           multipl_contatining_terms));
                 multipl_calc_grid_coeffs.emplace(std::make_pair(term_repr_for_parsing,
-                                                                coeff_containing_terms));                
+                                                                coeff_containing_terms));
             }
         }
     }
 
     int i; int mct_size = multipl_calc_terms.size(); int multiplier_idx;
-    std::vector<basisfunc::TermExpEvalPart<T, G>> eval_func_exp_part;    // std::function<T(G)> eval_fun;
+
+    std::vector<basisfunc::TermExpEvalPart<T, G>> eval_func_exp_part;
     std::vector<std::pair<T, std::function<G(std::tuple<int, int>)>>> eval_func_coeff_part;    
     auto calc_term = multipl_calc_terms.begin();
     auto calc_coeff = multipl_calc_grid_coeffs.begin();    
@@ -1127,7 +1131,9 @@ pair<T, std::vector<T>>
         // auto state = PyGILState_Ensure();
 
         calc_term = multipl_calc_terms.begin();
-        std::advance(calc_term, i);         
+        calc_coeff = multipl_calc_grid_coeffs.begin();
+        std::advance(calc_term, i);
+        std::advance(calc_coeff, i);
 
         multiplier_idx = std::find(keys.begin(), keys.end(), calc_term->first) - keys.begin();
 
@@ -1138,6 +1144,7 @@ pair<T, std::vector<T>>
         T right_sum(0.), left_sum(0.);
         for (unsigned int term_idx = 0; term_idx < eval_func_exp_part.size(); term_idx++)
         {
+
             right_sum += eval_func_coeff_part.at(term_idx).first * eval_func_exp_part.at(term_idx)(right) *
                          eval_func_coeff_part.at(term_idx).second(std::make_pair(1, 0));
 

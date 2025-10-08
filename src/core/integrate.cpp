@@ -164,7 +164,6 @@ void Integrate<T, G>::setDisrepancies(int total_params,
                                                         std::make_pair(domain.left(),
                                                                        domain.right()));
         consistency_cond.at((1+int(include_heaviside) * (domain.grid.size()-2)) * eq_idx).createLambdas();
-
         discrepancies_func.at(discr_idx) = consistency_cond.at((1+int(include_heaviside) *
                                                                 (domain.grid.size()-2)) * eq_idx).getEvalLambda();
         discrepancies_jac.at(discr_idx) = consistency_cond.at((1+int(include_heaviside) * 

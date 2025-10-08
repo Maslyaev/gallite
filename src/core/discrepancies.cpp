@@ -279,7 +279,6 @@ ConsistencyDiscrepancy<T, G>::ConsistencyDiscrepancy(const std::map<int, fourier
 
     this->parameters_keys = input_equation.getParametersKeys(); // std::vector<std::vector<std::pair<int, int>>> 
     auto precalc = input_equation.getCParamMultipliers(series, this->parameters_keys, loc.first, loc.second);
-
     this->precalculated_additive     = precalc.first;
     this->precalculated_multipliers  = precalc.second;
 

@@ -112,16 +112,12 @@ struct Term
     bool nonhomogeneity;
     T coeff_const_part;
 
-    // std::pair<G, G> indep_func_recalc = std::pair<G, G>(G(1.), G(0.));
-    onfunc::AbstractCoeff<G>* coeff_eval_part; // std::unique_ptr< >const or add const_cast
-    // bool nondefault_cep = false;
+    onfunc::AbstractCoeff<G>* coeff_eval_part;
 
     Term();
 
     Term(std::vector<Factor<T, G>> &factors, T coeff_const_part, 
          onfunc::AbstractCoeff<G> *&coeff_eval_part);
-
-    // ~Term();
 
     std::pair<std::set<int>, std::map<int, int>> aggregate_var_info() const;
 

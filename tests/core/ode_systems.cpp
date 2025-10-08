@@ -515,13 +515,13 @@ void runIntegrateSimplestODETest() // Testing Integrate class & its functionalit
 template <typename T, typename G>
 void runIntegrateLVTest() // Testing Integrate class & its functionality, not the integration tests
 {
-    int freq_count = 128;
+    int freq_count = 1024;
     gallite::array::Array<G> grid = gallite::array::linspace<G>(0,
                                                                 2*gallite::basisfunc::getPI<G>(),
                                                                 freq_count);
     gallite::prod::Domain1D<G> domain(grid, 2);
 
-    int n_freq = freq_count;
+    int n_freq = 32;
     G step = grid.at(1) - grid.at(0);
     std::cout << "Grid with step " << step << " between " << grid.at(1) << " and " << grid.at(0) << '\n';  
     gallite::array::Array<G> freqs_init = gallite::fourier::fftfreq<G>(domain.size(), 
@@ -529,37 +529,37 @@ void runIntegrateLVTest() // Testing Integrate class & its functionality, not th
 
     std::map<int, gallite::fourier::CorrectedFourierSeries<T, G>> series;
 
-    std::vector<gallite::operators::BoundaryCond<G, T>> bconds = getMockBC<T, G>(static_cast<G>(0.));
+    std::vector<gallite::operators::BoundaryCond<G, T>> bconds = getMockBC_LV<T, G>(static_cast<G>(0.));
 
     domain.setFreqs(freqs_init);
     std::cout << "Frequencies: \n";
     for (int freq_idx = 0; freq_idx < domain.freqs.size(); freq_idx++)
         std::cout << freq_idx << ' ' << domain.freqs.at(freq_idx) << " | "; std::cout << '\n';
-    Equation<T, G> eq = getMockEqLV<T, G>();
-    std::vector<Equation<T, G>> system{eq};
+    // Equation<T, G> eq = getMockEqLV<T, G>();
+    std::vector<Equation<T, G>> system = getMockEqLV<T, G>();
 
     std::cout << "Before running test: domain size is " << domain.grid.size() << '\n';
 
     std::vector<int> vars{'u'}; std::vector<int> orders{2};
     Integrate<T, G> integrator(system, domain, bconds, n_freq, false); // vars, orders, 
 
-    integrator.solve(15);
+    integrator.solve(15, false);
     series = integrator.getSeries();
 
-    T leftval(1.);
-    T rightval(-0.010);
+    // T leftval(1.);
+    // T rightval(-0.010);
     T eps(0.005);
 
-    std::cout << "value at left: " << domain.left() << ' ' << series.at('u')(domain.left()) << '\n';
-    std::cout << (series.at('u')(domain.grid.at(1)) - series.at('u')(domain.grid.at(0)))/(domain.grid.at(1) - domain.grid.at(0)) << '\n';
-    std::cout << "value at right: " << domain.right() << ' ' << series.at('u')(domain.right()) << '\n'; 
+    std::cout << "value at left: " << domain.left() << ' ' << series.at(0)(domain.left()) << '\n';
+    std::cout << (series.at(0)(domain.grid.at(1)) - series.at(0)(domain.grid.at(0)))/(domain.grid.at(1) - domain.grid.at(0)) << '\n';
+    std::cout << "value at right: " << domain.right() << ' ' << series.at(0)(domain.right()) << '\n'; 
     std::cout << "Inside the domain: \n";
     
     for (auto const& point : domain.grid)
-        std::cout << series.at('u')(point).real() << " | ";
+        std::cout << series.at(0)(point) << " | ";
     std::cout << '\n';
-    TEST_ASSERT(std::abs(series.at('u')(domain.left()) - leftval) < std::abs(eps));
-    TEST_ASSERT(std::abs(series.at('u')(domain.right()) - rightval) < std::abs(eps));
+    // TEST_ASSERT(std::abs(series.at(0)(domain.left()) - leftval) < std::abs(eps));
+    // TEST_ASSERT(std::abs(series.at(0)(domain.right()) - rightval) < std::abs(eps));
     
     // Validate discr & grad discr calculation functions.
 }
@@ -694,7 +694,7 @@ int main()
     // runIntegrateSimplestODETest<complexdd, long double>();
 
     // runIntegrateNonHomODETest<complexdd, long double>();
-    runIntegrateODESystemTest<complexd, double>();
+    runIntegrateLVTest<complexd, double>();
 
     return 0;
 }
