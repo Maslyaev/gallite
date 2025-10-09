@@ -146,7 +146,11 @@ void Integrate<T, G>::setDisrepancies(int total_params,
     unsigned int discr_idx(0);
     for (int eq_idx = 0; eq_idx < equations.size(); eq_idx++)
     {
-        for (int harmonic_idx = 0; harmonic_idx < basis.size(); harmonic_idx++)
+        unsigned int discr_base = discr_idx;
+
+        int harmonic_idx;
+        // #pragma omp parallel for shared(discr_base, eq_idx, basis, series, equations, domain, operator_cond, discrepancies_func, discrepancies_jac) private(harmonic_idx)
+        for (harmonic_idx = 0; harmonic_idx < basis.size(); harmonic_idx++)
         {
             operator_cond.at(basis.size() * eq_idx + harmonic_idx) =
                 discrepancies::OperatorDiscrepancy<T, G>(basis.at(harmonic_idx),
@@ -154,10 +158,13 @@ void Integrate<T, G>::setDisrepancies(int total_params,
                                                          equations.at(eq_idx), domain);
 
             operator_cond.at(basis.size() * eq_idx + harmonic_idx).createLambdas();
-            discrepancies_func.at(discr_idx) = operator_cond.at(basis.size() * eq_idx + harmonic_idx).getEvalLambda();
-            discrepancies_jac.at(discr_idx) = operator_cond.at(basis.size() * eq_idx + harmonic_idx).getGradLambda();
-            discr_idx++;
+            discrepancies_func.at(discr_base + harmonic_idx) =
+                operator_cond.at(basis.size() * eq_idx + harmonic_idx).getEvalLambda();
+            discrepancies_jac.at(discr_base + harmonic_idx) =
+                operator_cond.at(basis.size() * eq_idx + harmonic_idx).getGradLambda();
         }
+
+        discr_idx += basis.size();
 
         consistency_cond.at((1 + int(include_heaviside) * (domain.grid.size()-2)) * eq_idx) = 
             discrepancies::ConsistencyDiscrepancy<T, G>(series, equations.at(eq_idx), 

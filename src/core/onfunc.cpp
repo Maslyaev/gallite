@@ -33,10 +33,12 @@ const std::function<T(T)> mapUfuncsCallable(const char *name)
 {
     if (!strcmp(name, (const char*) "sin"))
     {
+        std::cout << "Getting callable of a sing token\n";
         return std::function<T(T)>([](T arg){ return T(std::sin(arg));});
     }
     else if (!strcmp(name, (const char*) "cos"))
     {
+        std::cout << "Getting callable of a cos token\n";
         return std::function<T(T)>([](T arg){ return T(std::cos(arg));});
     }
 
@@ -49,10 +51,12 @@ const std::function<T(T)> mapUfuncsDerivs(const char * name)
 {
     if (!strcmp(name, (const char*) "sin"))
     {
+        std::cout << "Getting deriv of a sin token\n";
         return std::function<T(T)>([](T arg){ return T(std::cos(arg));});
     }
     else if (!strcmp(name, (const char*) "cos"))
     {
+        std::cout << "Getting deriv of a cos token\n";
         return std::function<T(T)>([](T arg){ return - T(std::sin(arg));});        
     }
 

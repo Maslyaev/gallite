@@ -32,11 +32,11 @@ namespace gallite::discrepancies{
 
 #ifndef unred_info_tuple
 #define unred_info_tuple(G) std::tuple<bool, bool, int, std::pair<G, G>>
+#endif
 // Information about unreduced part: 1 - bool, if unreducible part is even present (e.g. false for BC-based discrepancy) 
 //                                   2 - bool, true if apply FFT
 //                                   3 - int, number of FFT comp, if 1st is false, it does not matter
 //                                   4 - G, location of unreduced part evaluation
-#endif
 
 #ifndef PARAMARR
 #define PARAMARR(T) array::Array<T>
