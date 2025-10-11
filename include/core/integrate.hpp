@@ -74,14 +74,15 @@ class Integrate
             //   std::vector<int> variables, std::vector<int> orders,
               std::vector<operators::BoundaryCond<G, T>> bconds, int n_freq = 0, bool include_heaviside = true);
 
-    std::map<int, fourier::CorrectedFourierSeries<T, G>> solve(int epochs, bool levenberg_marquardt_on = true);
+    std::map<int, fourier::CorrectedFourierSeries<T, G>> solve(int epochs, bool levenberg_marquardt_on = true, 
+                                                               bool armijo_on = false);
 
     void setDisrepancies(int total_params, std::vector<operators::BoundaryCond<G, T>> bconds,
                          std::vector<equation::Equation<T, G>> &equations,
                          std::vector<basisfunc::Harmonic<T, G>> basis,
                          bool include_heaviside = true, G heaviside_eps = 1E-8);
 
-    void newton_raphson_solve(T eps, int epochs_max = 1E5, bool levenberg_marquardt_on = true);
+    void newton_raphson_solve(T eps, int epochs_max = 1E5, bool levenberg_marquardt_on = true, bool armijo_on = false);
 
     PARAMARR(T)& getParams();
 

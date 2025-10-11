@@ -79,7 +79,7 @@ template <typename T, typename G, typename discrepancy_type, typename jacob_type
 array::Array<T> newton_opt(
                            discrepancies::NonlinearSolvable<T, G, discrepancy_type, jacob_type> solvable,
                            array::Array<T>& position,
-                           T eps, int epochs_max, bool levenberg_marquardt_on, bool armijo_on                  
+                           T eps, int epochs_max, bool levenberg_marquardt_on, bool armijo_on
                            )
 {
     // if (deriv.size() != deriv.at(0).size())
@@ -90,6 +90,8 @@ array::Array<T> newton_opt(
     // if (deriv.size() != func.size())
     //     throw std::runtime_error("Mismatching number of discrepancy eval functions & its partial derivatives.");
 
+    int stab_epochs = 0; const int stab_max = 350;
+    T abs_val; T prev_abs_val = 1e8; // T stab_val;  Assert prev value to ludicrously large value
 
     int f_size = int(solvable.fsize); // TODO: rework array logic for ints
     array::Array<T> discrep_val(f_size);
@@ -99,6 +101,9 @@ array::Array<T> newton_opt(
 
     solvable.update();
     discrep_val = - solvable.recalcValues(discrep_val, position);
+    // std::cout << "Initial discrepancy: ";
+    // for (auto const elem : discrep_val)
+    //     std::cout << elem << ' '; std::cout << '\n';
 
     for (int epoch_idx = 0; epoch_idx < epochs_max; epoch_idx++)
     {
@@ -109,7 +114,6 @@ array::Array<T> newton_opt(
         {
             T lambda_val(1E-3 * (epochs_max - epoch_idx - 1) / epochs_max);
             array::Array<T> lbd = array::eye<T>(f_size, lambda_val);
-
             array::Array<T> jTj = jacobian.mmprod(jacobian, true) - lbd;
 
             param_increment = linalg::solve(jTj, array::mvprod(jacobian, discrep_val, true));
@@ -123,25 +127,32 @@ array::Array<T> newton_opt(
         {
             T alpha = armijoBacktrackingLS<T, G, discrepancy_type, jacob_type>(solvable, discrep_val, jacobian,
                                                                                position, param_increment, T(1.), 
-                                                                               T(0.5), T(1E-7), 20);
+                                                                               T(0.5), T(1E-3), 20);
             param_increment = alpha * param_increment;
         }
 
         position += param_increment;
-        // std::cout << "In optimize:\n";
-        // for (auto const& val : position)
-        //     std::cout << val << ' '; std::cout << '\n'; 
 
         solvable.update();
         discrep_val = - solvable.recalcValues(discrep_val, position);
         std::function<T(T)> abs = std::function<T(T)>([](T arg){return T(std::abs(arg));});
+        abs_val = discrep_val.apply(abs).sum();
 
-        std::cout << " Epoch " << epoch_idx << ' ' << discrep_val.apply(abs).sum() << '\n';
+        std::cout << " Epoch " << epoch_idx << ' ' << abs_val << '\n';
         if (std::all_of(discrep_val.begin(), discrep_val.end(),
                         [eps](T p){return std::abs(p) < std::abs(eps);}))
         {
             break;
         }
+
+        if (std::abs(abs_val - prev_abs_val) < std::abs(abs_val/T(100)))
+            stab_epochs += 1;
+        else
+            stab_epochs = 0;
+
+        if (stab_epochs >= stab_max)
+            break;
+        prev_abs_val = abs_val;
     }
     return position;
 }
@@ -159,7 +170,9 @@ T armijoBacktrackingLS(const discrepancies::NonlinearSolvable<T, G, discrepancy_
 
     array::Array<T> linear_shift = array::mvprod(jacobian, increment, true);
 
-    for (unsigned int iter_idx = 0; iter_idx < 1; iter_idx++)
+    const int ITER_MAX = 100;
+
+    for (unsigned int iter_idx = 0; iter_idx < ITER_MAX; iter_idx++)
     {
         array::Array<T> temp_shift = (c * alpha) * linear_shift;
 
@@ -167,8 +180,13 @@ T armijoBacktrackingLS(const discrepancies::NonlinearSolvable<T, G, discrepancy_
         for (int discr_idx = 0; discr_idx < func_vals.size(); discr_idx++)
         {
             if (std::abs(func_vals_incremented.at(discr_idx)) >= std::abs(func_vals.at(discr_idx) + temp_shift.at(discr_idx)))
+            {
                 conv = false;
+                std::cout << discr_idx << ' ';
+            }
         }
+        std::cout << "- discr idxs "<< iter_idx << "\n";
+
         if (conv)
             break;
         

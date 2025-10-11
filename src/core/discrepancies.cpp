@@ -75,14 +75,23 @@ T EvalFunc<T, G>::operator()(PARAMARR(T) parameters) const
         value += (*precalculated_multipliers).at(precalc_idx) * params_vals;
     }
 
+    // std::cout << "Value is " << value << " from precal add " << *precalculated_additive << ' '; 
+
     if (std::get<0>(unred_part_info)) // Check if unreducible part is even present. I.e. not BC-based one 
     {
         if (std::get<1>(unred_part_info)) // Check, if the discrepancy uses FFT (only for operator ones)
+        {
             value += unreducible_parts->getFourier(std::get<2>(unred_part_info));
+            // std::cout << unreducible_parts->getFourier(std::get<2>(unred_part_info));
+        }
         else
+        {
             value += unreducible_parts->compute(std::get<3>(unred_part_info).second) -
                      unreducible_parts->compute(std::get<3>(unred_part_info).first);
+            // std::cout << unreducible_parts->compute(std::get<3>(unred_part_info).second) << " right - left " << unreducible_parts->compute(std::get<3>(unred_part_info).first);
+        }
     }
+    // std::cout << '\n';
 
     return value;
 }

@@ -100,17 +100,18 @@ Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>> &equations, pro
 }
 
 template <typename T, typename G>
-std::map<int, fourier::CorrectedFourierSeries<T, G>> Integrate<T, G>::solve(int epochs, bool levenberg_marquardt_on)
+std::map<int, fourier::CorrectedFourierSeries<T, G>> Integrate<T, G>::solve(int epochs, bool levenberg_marquardt_on,
+                                                                            bool armijo_on)
 {
     // In the further reworks after tests: merge logic with constructor's one and split into multiple methods.
-    newton_raphson_solve(T(1E-11), epochs,  levenberg_marquardt_on);
+    newton_raphson_solve(T(1E-11), epochs,  levenberg_marquardt_on, armijo_on);
     return series;
 }
 
 template <typename T, typename G>
-void Integrate<T, G>::setDisrepancies(int total_params, 
-                                      std::vector<operators::BoundaryCond<G, T>> bconds, 
-                                      std::vector<equation::Equation<T, G>> &equations, 
+void Integrate<T, G>::setDisrepancies(int total_params,
+                                      std::vector<operators::BoundaryCond<G, T>> bconds,
+                                      std::vector<equation::Equation<T, G>> &equations,
                                       std::vector<basisfunc::Harmonic<T, G>> basis,
                                       bool include_heaviside, G heaviside_eps)
 {
@@ -237,11 +238,11 @@ std::map<int, fourier::CorrectedFourierSeries<T, G>>& Integrate<T, G>::getSeries
 }
 
 template <typename T, typename G>
-void Integrate<T, G>::newton_raphson_solve(T eps, int epochs_max, bool levenberg_marquardt_on) //  = 1E5 int include_fourier, int include_poly, int include_discont
+void Integrate<T, G>::newton_raphson_solve(T eps, int epochs_max, bool levenberg_marquardt_on, bool armijo_on) //  = 1E5 int include_fourier, int include_poly, int include_discont
 {
     std::cout << "Initiating discrepancy & consistency equation solution with Newton-Raphson method on ";
     std::cout << epochs_max << " epochs and LM flag " << levenberg_marquardt_on << " .\n";
-    parameters = optimize::newton_opt(solvable, parameters, eps, epochs_max, levenberg_marquardt_on);
+    parameters = optimize::newton_opt(solvable, parameters, eps, epochs_max, levenberg_marquardt_on, armijo_on);
 }
 
 template <typename T, typename G>

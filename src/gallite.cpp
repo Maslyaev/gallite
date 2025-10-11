@@ -728,7 +728,8 @@ PyObject* gallite_solve(PyObject *pyequation, PyObject*pygrid, PyObject *pycondi
     // Solver parameter specification. TODO: consider separating into a new function
     int legendre_poly_ord = parse_parameter(parameter_dict, (const char*) "legendre_poly_ord", long(3));
     int n_freq = parse_parameter(parameter_dict, (const char*) "n_frequencies", long(0));
-    bool levenberg_marquardt = (parse_parameter(parameter_dict, (const char*) "levenberg_marquardt", long(0))) ? true : false;
+    bool levenberg_marquardt = (parse_parameter(parameter_dict, (const char*) "levenberg_marquardt_on", long(0))) ? true : false;
+    bool armijo_on = (parse_parameter(parameter_dict, (const char*) "armijo_on", long(0))) ? true : false;
     int include_heaviside = parse_parameter(parameter_dict, (const char*) "heaviside_components", long(0));
     int epochs_max = parse_parameter(parameter_dict, (const char*) "epochs_max", long(1E2));
 
@@ -792,7 +793,7 @@ PyObject* gallite_solve(PyObject *pyequation, PyObject*pygrid, PyObject *pycondi
                                           include_heaviside);
 
     std::cout << "levenberg_marquardt flag is " << int(levenberg_marquardt) << '\n'; 
-    integrator.solve(epochs_max, levenberg_marquardt); // Maybe, use N-R solve method to set custom termination precision
+    integrator.solve(epochs_max, levenberg_marquardt, armijo_on); // Maybe, use N-R solve method to set custom termination precision
     
     std::map<int, array::Array<T>> solution_arrays = integrator.get_solutions(domain.grid);
 

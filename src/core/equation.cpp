@@ -715,6 +715,11 @@ void UnreducedPart<T, G>::update() // Recalculate FFT, based on the new paramete
     {
         Array<T> fft_comp_full = this->eval_func.apply(domain.grid);
         
+        // std::cout << "Unreducible part evaluation: ";
+
+        // for (unsigned int idx = 0; idx < fft_comp_full.size(); idx++)
+        //     std::cout << " | " << domain.grid.at(idx) << ' ' << fft_comp_full.at(idx) << ' '; std::cout << '\n';
+            
         fft_comp_full = fourier::fft(fft_comp_full);
 
         fft_comp = Array<T>(0);
@@ -912,7 +917,7 @@ pair<T, std::vector<T>>
     
     for (Term<T, G> const& term : terms)
     {
-        if (term.nonhomogeneity)
+        if (term.nonhomogeneity || !term.allIdentityOnFunc())
             continue;
 
         pair<std::vector<int>, std::vector<int>> term_info = term.getFactorKeys();
@@ -1047,7 +1052,7 @@ pair<T, std::vector<T>>
 
     for (Term<T, G> const& term : terms)
     {
-        if (term.nonhomogeneity)
+        if (term.nonhomogeneity || !term.allIdentityOnFunc())
             continue;
 
         pair<std::vector<int>, std::vector<int>> term_info = term.getFactorKeys();
@@ -1067,9 +1072,6 @@ pair<T, std::vector<T>>
 
         mentioned_factors = cartesian_product<std::vector<pair<int, int>>>(mentioned_factors);
         
-        // std::cout << "boop 1 in getCParamMultipliers\n";
-
-
         for (auto const& term_repr_for_parsing : mentioned_factors)
         {
             std::vector<std::function<T(G)>> intrinsic_coeffs;
