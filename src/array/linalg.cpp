@@ -36,7 +36,7 @@ const char* linalg_exception::what() const throw()
 
 
 template <typename T, typename G>
-G norm(array::Array<T> A, int ord){
+G norm(const array::Array<T>& A, int ord){
     G val = static_cast <G> (0.0);
 
     switch (ord)
@@ -70,12 +70,14 @@ G norm(array::Array<T> A, int ord){
 // Rethink logic of accessing 2d-array elements
 
 template <typename T>
-std::tuple<array::Array<T>, array::Array<T>, array::Array<int>> lup(array::Array<T> A){
+std::tuple<array::Array<T>, array::Array<T>, array::Array<int>> lup(array::Array<T>& A, bool det_check){
     // Consider parallelizable versions of the LUP decomposition
     // int n = A.shape[0];
     int n = A.shape[0];
-    std::vector<int> new_shape = {0};
+    int permute_pow = 1;
     array::Array<int> P{n};
+
+    std::cout << "A = "; A.numpy_output();
 
     for (int idx = 0; idx < n; idx++)
     {
@@ -107,6 +109,9 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<int>> lup(array::Array
             throw linalg_exception{"Singular matrix detected"};
         }
 
+        if (permute_k != idx_k)
+            permute_pow *= -1; 
+
         P.swap(permute_k, idx_k, 0);
         A.swap(permute_k, idx_k, 0);
 
@@ -120,13 +125,13 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<int>> lup(array::Array
         }
     }
 
-    array::Array<T> L = zeros_like(A);
+    array::Array<T> L = eye_like(A);
 
     array::Array<T> U = zeros_like(A);        
 
     for (int idx_i = 0; idx_i < n; idx_i++)
     {
-        #pragma pragma omp parallel
+        // #pragma omp parallel for // pragma
         for (int idx_j = 0; idx_j < n; idx_j++)
         {
             if (idx_i > idx_j)
@@ -139,13 +144,62 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<int>> lup(array::Array
             }
         }
     }
+
+    std::cout << "P = "; formPMatrix(P).numpy_output();
+    std::cout << "L = "; L.numpy_output();
+    std::cout << "U = "; U.numpy_output();
+
+    if (det_check)
+    {
+        T det = permute_pow;
+        std::cout << "In det calc: ";
+        for (int idx_i = 0; idx_i < n; idx_i++)
+        {
+            std::cout << U.at({idx_i, idx_i}) << ' ';
+            det *= U.at({idx_i, idx_i});
+        }
+        std::cout << '\n';
+
+        // if (std::abs(det) < std::abs(T(1e-4)))
+            std::cout << "In LUP decompoition, input matrix has det(A) = " << det << '\n';
+    }
     return std::make_tuple(L, U, P);
 }
 
+template <typename T>
+std::tuple<array::Array<T>, array::Array<T>, array::Array<T>> diagScaling(array::Array<T>& A, array::Array<T>& b)
+{
+    /// Returning values and in-place modification just in case,,,
+    std::function<T(T)> sqrt = [](T input){return std::sqrt(input);};
+    std::function<T(T)> abs  = [](T input){return std::abs(input);};
+
+    array::Array<T> D = array::diag<T>(A);
+    D = D.apply(abs).apply(sqrt);
+    D = T(1.0) / D + T(1e-15);
+    D = array::diag(D);
+
+    A = (D.mmprod(A)).mmprod(D);
+    b = array::mvprod(D, b);
+    return std::make_tuple(A, b, D);
+}
+
+array::Array<int> formPMatrix(array::Array<int> p)
+{
+    std::vector<int> shape = {p.size(), p.size()};
+    array::Array<int> result = array::zeros<int>(shape);
+
+    for (int idx = 0; idx < shape.at(0); idx++)
+        result.at({idx, p.at(idx)}) = 1;
+    
+    return result;
+}
 
 template <typename T>
 array::Array<T> solve(array::Array<T> A, array::Array<T> b){
     // Solve system Ax = b, using lup-algorithm
+
+    array::Array<T> D; // Diagonal scaler
+    std::tie(A, b, D) = diagScaling<T>(A, b);
     auto [L, U, P] = lup<T>(A);
 
     if (L.shape[0] != b.size())
@@ -166,9 +220,12 @@ array::Array<T> solve(array::Array<T> A, array::Array<T> b){
         }
         else
         {
-            T subst_sum = 0;
-            #pragma pragma omp for reduction(+ : subst_sum)
-            for (int idx_j = 0; idx_j < idx_i; idx_j++)
+            T subst_sum(0);
+            int idx_j;
+
+            // #pragma omp parallel for reduction(+ : subst_sum)// pragma private(idx_j) public(y, L, idx_i)
+            // #pragma pragma omp for reduction(+ : subst_sum)                       
+            for (idx_j = 0; idx_j < idx_i; idx_j++)
             {
                 subst_sum += y.at(idx_j) * L.at({idx_i, idx_j});
             }
@@ -185,53 +242,85 @@ array::Array<T> solve(array::Array<T> A, array::Array<T> b){
         }        
         else
         {
-            T subst_sum = 0;
-            #pragma pragma omp for reduction(+ : subst_sum)            
-            for (int idx_j = idx_i+1; idx_j < n; idx_j++)
+            T subst_sum(0.);
+
+            #pragma omp parallel
             {
-                subst_sum += U.at({idx_i, idx_j}) * x.at(idx_j);
-            } 
+                T subst_part(0.); 
+                #pragma omp for
+                for (int idx_j = idx_i+1; idx_j < n; idx_j++)
+                {
+                    subst_part += U.at({idx_i, idx_j}) * x.at(idx_j);
+                } 
+
+                #pragma omp critical
+                {
+                    subst_sum += subst_part;
+                }
+            }
             x.at(idx_i) = (y.at(idx_i) - subst_sum) / U.at({idx_i, idx_i});
+
         }
     }
-    return x;
+    return array::mvprod(D, x);
 }
 
 // Explicit instantiation for functions
 
 // norm templates  
 
-template float norm<float, float>(array::Array<float> A, int ord);
+template float norm<float, float>(const array::Array<float>& A, int ord);
 
-template double norm<double, double>(array::Array<double> A, int ord);
+template double norm<double, double>(const array::Array<double>& A, int ord);
 
-template long double norm<long double, long double>(array::Array<long double> A, int ord);
+template long double norm<long double, long double>(const array::Array<long double>& A, int ord);
 
-template float norm<complexf>(array::Array<complexf> A, int ord);
+template float norm<complexf>(const array::Array<complexf>& A, int ord);
 
-template double norm<complexd>(array::Array<complexd> A, int ord);
+template double norm<complexd>(const array::Array<complexd>& A, int ord);
 
-template long double norm<complexdd>(array::Array<complexdd> A, int ord);
+template long double norm<complexdd>(const array::Array<complexdd>& A, int ord);
 
 // LUP decomposition templates
 
 template std::tuple<array::Array<float>, array::Array<float>, array::Array<int>>
-    lup<float>(array::Array<float> A);
+    lup<float>(array::Array<float>& A, bool det_check);
 
 template std::tuple<array::Array<double>, array::Array<double>, array::Array<int>>
-    lup<double>(array::Array<double> A);
+    lup<double>(array::Array<double>& A, bool det_check);
 
 template std::tuple<array::Array<long double>, array::Array<long double>, array::Array<int>>
-    lup<long double>(array::Array<long double> A);
+    lup<long double>(array::Array<long double>& A, bool det_check);
 
 template std::tuple<array::Array<complexf>, array::Array<complexf>, array::Array<int>>
-    lup<complexf>(array::Array<complexf> A);
+    lup<complexf>(array::Array<complexf>& A, bool det_check);
 
 template std::tuple<array::Array<complexd>, array::Array<complexd>, array::Array<int>>
-    lup<complexd>(array::Array<complexd> A);
+    lup<complexd>(array::Array<complexd>& A, bool det_check);
 
 template std::tuple<array::Array<complexdd>, array::Array<complexdd>, array::Array<int>>
-    lup<complexdd>(array::Array<complexdd> A);
+    lup<complexdd>(array::Array<complexdd>& A, bool det_check);
+
+//
+
+template std::tuple<array::Array<float>, array::Array<float>, array::Array<float>>
+    diagScaling(array::Array<float>& A, array::Array<float>& b);
+
+template std::tuple<array::Array<double>, array::Array<double>, array::Array<double>>
+    diagScaling(array::Array<double>& A, array::Array<double>& b);
+
+template std::tuple<array::Array<long double>, array::Array<long double>, array::Array<long double>>
+    diagScaling(array::Array<long double>& A, array::Array<long double>& b);
+
+template std::tuple<array::Array<complexf>, array::Array<complexf>, array::Array<complexf>>
+    diagScaling(array::Array<complexf>& A, array::Array<complexf>& b);
+
+template std::tuple<array::Array<complexd>, array::Array<complexd>, array::Array<complexd>> 
+    diagScaling(array::Array<complexd>& A, array::Array<complexd>& b);
+
+template std::tuple<array::Array<complexdd>, array::Array<complexdd>, array::Array<complexdd>>
+    diagScaling(array::Array<complexdd>& A, array::Array<complexdd>& b);
+
 
 // system of linear equations solve template
 

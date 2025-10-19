@@ -373,30 +373,38 @@ array::Array<T> NonlinearSolvable<T, G, discrepancy_type, jacob_type>::recalcJac
                                   and params must be passed as a 1D array::Array.");
 
     unsigned int jacsize = std::accumulate(jacobian.begin(), jacobian.end(),
-                                            0, [](int prev, std::vector<jacob_type> next)
-                                               {return prev + next.size();});
+                                           0, [](int prev, std::vector<jacob_type> next)
+                                              {return prev + next.size();});
 
     if (prev_vals.size() != jacsize)
     {
         std::cout << prev_vals.size() << " vs " << jacsize << '\n';
         throw std::out_of_range("Size of previously calculated jacobian and the passed eval functions mismatch.");
-
     }
 
     int discr_idx;
     int j_size = jacobian.size();
 
+    // std::cout << "Discrepancy calc: \n";
+    // std::cout << "np.array([";
+
     for (int var_idx = 0; var_idx < j_size; var_idx++)
     {
+        // std::cout << "[";
         // TODO: implement GIL ensurings and releases, if structure of the equation contains pythonic funcs-on-functions
         #pragma omp parallel for shared(prev_vals, var_idx, jacobian, params, j_size) private(discr_idx) 
         for (discr_idx = 0; discr_idx < j_size; discr_idx++)
         {
             T jval = jacobian.at(discr_idx).at(var_idx)(params);
-
+            // std::cout << "complex" << jval;
             prev_vals.at({discr_idx, var_idx}) = jval;
+            // if (discr_idx != j_size - 1)
+            //     std::cout << ", ";
         }
+        // if (var_idx != j_size - 1)
+        //     std::cout << "],\n";
     }
+    // std::cout << "]])\n";
 
     return prev_vals;
 }

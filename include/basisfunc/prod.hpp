@@ -92,7 +92,7 @@ struct Domain1D{
 
     array::Array<G>& getFreqs();
 
-    int size() const;
+    long unsigned int size() const;
 
     G left() const;
 

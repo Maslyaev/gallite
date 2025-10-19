@@ -42,16 +42,20 @@ Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>> &equations, pro
     if (n_freq % 2)
         n_freq += 1;
 
+    std::cout << "Setting harmonic basis with freqs: ";
     harmonic_basis.reserve(n_freq);
     for (int idx = 0; idx < int(n_freq/2); idx++)
     {
+        std::cout << (domain.right() - domain.left()) * freq.at(idx) << ' ';
         harmonic_basis.push_back(basisfunc::Harmonic<T, G>( (domain.right() - domain.left()) * freq.at(idx)));
     }
 
     for (int idx = 0; idx < int(n_freq/2); idx++)
     {
+        std::cout << freq.at(freq_size - 1 - idx) << ' ';
         harmonic_basis.push_back(basisfunc::Harmonic<T, G>((domain.right() - domain.left()) * freq.at(freq_size - 1 - idx)));
-    }  
+    }
+    std::cout << '\n';
 
     // SETTING FOURIER SERIES OF THE REQUIRED LENGTHS AND COMPOSITION
     for (int var_idx = 0; var_idx < variables.size(); var_idx++)

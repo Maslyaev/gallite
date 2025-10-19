@@ -24,10 +24,15 @@ private:
 };
 
 template <typename T, typename G>
-G norm(array::Array<T> A, int ord);
+G norm(const array::Array<T>& A, int ord);
+
+array::Array<int> formPMatrix(array::Array<int> p);
 
 template <typename T>
-std::tuple<array::Array<T>, array::Array<T>, array::Array<int>> lup(array::Array<T> A);
+std::tuple<array::Array<T>, array::Array<T>, array::Array<int>> lup(array::Array<T>& A, bool det_check = true);
+
+template <typename T>
+std::tuple<array::Array<T>, array::Array<T>, array::Array<T>> diagScaling(array::Array<T>& A, array::Array<T>& b);
 
 template <typename T>
 array::Array<T> solve(array::Array<T> A, array::Array<T> b);

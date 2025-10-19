@@ -43,7 +43,7 @@ T getPI()
 template <typename T>
 T InitPosGenerator<T>::operator()(int root_ord, int order)
 {
-    return static_cast <T> (0.);
+    return static_cast <T> (0.) * T(root_ord) * T(order);
 }
 
 
@@ -60,7 +60,7 @@ T newton_opt(const std::function<T(T)>& func,
              T position,
              T eps, int epochs_max)
 {
-    T next_pos;
+    // T next_pos;
 
     for (int epoch_idx = 0; epoch_idx < epochs_max; epoch_idx++)
     {
@@ -101,6 +101,11 @@ array::Array<T> newton_opt(
 
     solvable.update();
     discrep_val = - solvable.recalcValues(discrep_val, position);
+
+    std::cout << "u decomposition: ";
+    for (auto const elem : position)
+        std::cout << elem << ' ';
+    std::cout << '\n';
     // std::cout << "Initial discrepancy: ";
     // for (auto const elem : discrep_val)
     //     std::cout << elem << ' '; std::cout << '\n';
@@ -159,20 +164,22 @@ array::Array<T> newton_opt(
 
 
 template <typename T, typename G, typename discrepancy_type, typename jacob_type>
-T armijoBacktrackingLS(const discrepancies::NonlinearSolvable<T, G, discrepancy_type, jacob_type>& solvable,
+T armijoBacktrackingLS(discrepancies::NonlinearSolvable<T, G, discrepancy_type, jacob_type>& solvable,
                        array::Array<T> func_vals, array::Array<T> jacobian,
                        array::Array<T> init_params, array::Array<T> increment,
                        T alpha, T rho, T c, unsigned int iter_max)
 {
     array::Array<T> params_new = (alpha * increment) + init_params;
     array::Array<T> func_vals_incremented = func_vals;
+    solvable.update();
+
     func_vals_incremented = solvable.recalcValues(func_vals_incremented, params_new);
 
     array::Array<T> linear_shift = array::mvprod(jacobian, increment, true);
 
-    const int ITER_MAX = 100;
+    // const int ITER_MAX = 5;
 
-    for (unsigned int iter_idx = 0; iter_idx < ITER_MAX; iter_idx++)
+    for (unsigned int iter_idx = 0; iter_idx < iter_max; iter_idx++)
     {
         array::Array<T> temp_shift = (c * alpha) * linear_shift;
 
@@ -191,8 +198,9 @@ T armijoBacktrackingLS(const discrepancies::NonlinearSolvable<T, G, discrepancy_
             break;
         
         alpha = rho * alpha;
-
         params_new = (alpha * increment) + init_params;
+
+        solvable.update();
         func_vals_incremented = solvable.recalcValues(func_vals_incremented, params_new);
     }
     std::cout << "In armijo search: selected alpha = " << alpha << '\n'; 
@@ -424,7 +432,7 @@ template array::Array<complexdd>
 
 template complexf
     armijoBacktrackingLS<complexf, float, std::function<complexf(array::Array<complexf>)>, std::function<complexf(array::Array<complexf>)>>(
-        const discrepancies::NonlinearSolvable<complexf, float, std::function<complexf(array::Array<complexf>)>,
+        discrepancies::NonlinearSolvable<complexf, float, std::function<complexf(array::Array<complexf>)>,
                                                std::function<complexf(array::Array<complexf>)>>& solvable,
         array::Array<complexf> func_vals, array::Array<complexf> jacobian,
         array::Array<complexf> init_params, array::Array<complexf> increment,
@@ -432,7 +440,7 @@ template complexf
 
 template complexf
     armijoBacktrackingLS<complexf, float, discrepancies::EvalFunc<complexf, float>, discrepancies::EvalJacob<complexf, float>>(
-        const discrepancies::NonlinearSolvable<complexf, float, discrepancies::EvalFunc<complexf, float>,
+        discrepancies::NonlinearSolvable<complexf, float, discrepancies::EvalFunc<complexf, float>,
                                                discrepancies::EvalJacob<complexf, float>>& solvable,
         array::Array<complexf> func_vals, array::Array<complexf> jacobian,
         array::Array<complexf> init_params, array::Array<complexf> increment,
@@ -440,7 +448,7 @@ template complexf
 
 template complexd
     armijoBacktrackingLS<complexd, double, std::function<complexd(array::Array<complexd>)>, std::function<complexd(array::Array<complexd>)>>(
-        const discrepancies::NonlinearSolvable<complexd, double, std::function<complexd(array::Array<complexd>)>,
+        discrepancies::NonlinearSolvable<complexd, double, std::function<complexd(array::Array<complexd>)>,
                                                std::function<complexd(array::Array<complexd>)>>& solvable,
         array::Array<complexd> func_vals, array::Array<complexd> jacobian,
         array::Array<complexd> init_params, array::Array<complexd> increment,
@@ -448,7 +456,7 @@ template complexd
 
 template complexd
     armijoBacktrackingLS<complexd, double, discrepancies::EvalFunc<complexd, double>, discrepancies::EvalJacob<complexd, double>>(
-        const discrepancies::NonlinearSolvable<complexd, double, discrepancies::EvalFunc<complexd, double>,
+        discrepancies::NonlinearSolvable<complexd, double, discrepancies::EvalFunc<complexd, double>,
                                                discrepancies::EvalJacob<complexd, double>>& solvable,
         array::Array<complexd> func_vals, array::Array<complexd> jacobian,
         array::Array<complexd> init_params, array::Array<complexd> increment,
@@ -456,7 +464,7 @@ template complexd
 
 template complexdd
     armijoBacktrackingLS<complexdd, ldouble, std::function<complexdd(array::Array<complexdd>)>, std::function<complexdd(array::Array<complexdd>)>>(
-        const discrepancies::NonlinearSolvable<complexdd, ldouble, std::function<complexdd(array::Array<complexdd>)>,
+        discrepancies::NonlinearSolvable<complexdd, ldouble, std::function<complexdd(array::Array<complexdd>)>,
                                                std::function<complexdd(array::Array<complexdd>)>>& solvable,
         array::Array<complexdd> func_vals, array::Array<complexdd> jacobian,
         array::Array<complexdd> init_params, array::Array<complexdd> increment,
@@ -464,7 +472,7 @@ template complexdd
 
 template complexdd
     armijoBacktrackingLS<complexdd, ldouble, discrepancies::EvalFunc<complexdd, ldouble>, discrepancies::EvalJacob<complexdd, ldouble>>(
-        const discrepancies::NonlinearSolvable<complexdd, ldouble, discrepancies::EvalFunc<complexdd, ldouble>, 
+        discrepancies::NonlinearSolvable<complexdd, ldouble, discrepancies::EvalFunc<complexdd, ldouble>, 
                                                discrepancies::EvalJacob<complexdd, ldouble>>& solvable,
         array::Array<complexdd> func_vals, array::Array<complexdd> jacobian,
         array::Array<complexdd> init_params, array::Array<complexdd> increment,

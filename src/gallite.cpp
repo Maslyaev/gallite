@@ -782,6 +782,11 @@ PyObject* gallite_solve(PyObject *pyequation, PyObject*pygrid, PyObject *pycondi
     gallite::array::Array<G> freqs_init = fourier::fftfreq<G>(domain.size(), 
                                                              (domain.right() - domain.left()) / domain.size());
 
+    
+    std::cout << "freqs_init: ";
+    for (auto const freq : freqs_init)
+        std::cout << freq << ' '; std::cout << '\n';
+
     domain.setFreqs(freqs_init);
 
     // TODO: specify variables and orders from objects

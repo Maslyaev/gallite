@@ -15,6 +15,10 @@
 #include "basisfunc/basis.hpp"
 #include "basisfunc/prod.hpp"
 
+#ifndef UNUSED
+#define UNUSED(x) (void)(x)
+#endif
+
 #ifndef complexf
 #define complexf std::complex<float>
 #endif
@@ -79,7 +83,7 @@ void performFFT_bitwise(const array::Array<T>& a, array::Array<T>& b, int log2n)
 {
     // typedef typename iterator_traits<iter_t>::value_type T;
     const T J(0, 1);
-    int n = 1 << log2n;
+    unsigned int n(1 << log2n);
     for (unsigned int i = 0; i < n; ++i)
     {
         b.at(bitReverse(i, log2n)) = a.at(i);
@@ -102,7 +106,7 @@ void performFFT_bitwise(const array::Array<T>& a, array::Array<T>& b, int log2n)
         // }
         for (int j = 0; j < m2; ++j)
         {
-            T t, u; int k;
+            T t, u; unsigned int k;
             #pragma omp parallel for shared(w, b, n, m, m2) private(k, t, u)
             for (k = j; k < n; k += m)
             {
@@ -123,7 +127,7 @@ void performIFFT_bitwise(const array::Array<T>& a, array::Array<T>& b, int log2n
 {
     // typedef typename iterator_traits<iter_t>::value_type T;
     const T J(0, 1);
-    int n = 1 << log2n;
+    unsigned int n(1 << log2n);
     for (unsigned int i = 0; i < n; ++i)
     {
         b.at(bitReverse(i, log2n)) = a.at(i);
@@ -139,7 +143,7 @@ void performIFFT_bitwise(const array::Array<T>& a, array::Array<T>& b, int log2n
         for (int j = 0; j < m2; ++j)
         {
             #pragma omp parallel for
-            for (int k = j; k < n; k += m)
+            for (unsigned int k = j; k < n; k += m)
             {
                 T t = w * b.at(k + m2);
                 T u = b.at(k);
@@ -448,14 +452,15 @@ void CorrectedFourierSeries<T, G>::setPolynomialComps(int order, prod::Domain1D<
         for (int idx = 0; idx < this->order + 1; idx++)
         {
             T val = T(1.)/static_cast <T> (factorial_straight(idx + 1));
-            function<T(G)> polynomial_callable = [val](G arg){return val;};
+            function<T(G)> polynomial_callable = [val](G arg){UNUSED(arg); return val;};
             polynomial_terms.push_back(basisfunc::Monomial<T, G>(idx + 1, polynomial_callable));
         }
         polynomial_terms.shrink_to_fit();
     }
     else
     {
-        if (polynomial_comp.size() != this->order + 1)
+        long unsigned int ordref(this->order + 1);
+        if (polynomial_comp.size() != ordref)
             throw std::invalid_argument("Mismatching series length and a number of passed polynomials");
         polynomial_terms = polynomial_comp;            
     }
@@ -642,13 +647,16 @@ void CorrectedFourierSeries<T, G>::logComponents() const
 {
     std::cout << "Components of the Corrected Fourier Series:\nA_i: ";
     for (auto const& elem : this->A_n)
-        std::cout << elem.get() << ' '; std::cout << "\na_i ";
+        std::cout << elem.get() << ' ';
+    std::cout << "\na_i ";
 
     for (auto const& elem : this->a_n)
-        std::cout << elem.get() << ' '; std::cout << "\nb_i ";
+        std::cout << elem.get() << ' ';
+    std::cout << "\nb_i ";
 
     for (auto const& elem : this->b_n)
-        std::cout << elem.get() << ' '; std::cout << "\n";
+        std::cout << elem.get() << ' ';
+    std::cout << "\n";
 }
 
 template <typename T, typename G>

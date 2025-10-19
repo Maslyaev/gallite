@@ -289,7 +289,7 @@ array::Array<G>& Domain1D<G>::getFreqs()
 }
     
 template <typename G>
-int Domain1D<G>::size() const
+long unsigned int Domain1D<G>::size() const
 {
     return grid.size();
 }

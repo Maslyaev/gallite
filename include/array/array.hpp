@@ -10,19 +10,22 @@
 namespace gallite::array
 {
 
-#define index2d std::tuple<int, int>
-#define slice_1D std::tuple<int, int, int>
-#define slice_2D std::tuple<std::tuple<int, int, int>, std::tuple<int, int, int>>
+#define uint unsigned int
+#define lint long int
+#define luint long unsigned int
 
+#define index2d std::tuple<lint, lint>
+#define slice_1D std::tuple<lint, lint, lint>
+#define slice_2D std::tuple<std::tuple<lint, lint, lint>, std::tuple<lint, lint, lint>>
 
 template <typename T> 
 class Array{
     std::size_t dsize;
-    int _size;
+    luint _size;
 
     public:
     int ndim;
-    std::vector<int> shape;
+    std::vector<luint> shape;
     std::vector<T> vals;
 
     using iterator = T*;
@@ -37,17 +40,17 @@ class Array{
 
     Array(const Array<T>& other);
 
-    Array(int shape);
+    Array(luint shape);
 
-    Array(std::vector<int> shape);
+    Array(std::vector<luint> shape);
 
     Array<T> operator=(const Array<T>& other);
 
-    int size() const;
+    luint size() const;
 
-    int get_flat_idx(std::tuple<int> idx) const; 
+    luint get_flat_idx(std::tuple<lint> idx) const; 
 
-    int get_flat_idx(index2d idx) const;
+    luint get_flat_idx(index2d idx) const;
 
     void full(T fill_value);
 
@@ -61,7 +64,7 @@ class Array{
 
     Array<std::complex<T>> to_complex();
 
-    void swap(int first, int second, int axis = 0);
+    void swap(luint first, luint second, int axis = 0);
 
     Array<T> squeeze() const;
 
@@ -97,9 +100,9 @@ class Array{
 
     Array<T>& operator-=(T arg);
 
-    T& at(int index);
+    T& at(lint index);
 
-    T at(int index) const;    
+    T at(lint index) const;    
 
     T& at(index2d index);
 
@@ -113,9 +116,11 @@ class Array{
 
     void push_back(T elem);
 
-    T vvprod(Array<T>& arg);
+    void numpy_output();
 
-    Array<T> mmprod(Array<T> arg, bool transposed = false);
+    T vvprod(const Array<T>& arg) const;
+
+    Array<T> mmprod(const Array<T>& arg, bool transposed = false) const;
 };
 
 template <typename T, typename U>
@@ -131,34 +136,40 @@ template <typename T, typename U>
 Array<T> apply(const Array<U>& arg, const std::function<T(U)>& func);
 
 template <typename T> 
-Array<T> default_constructor(std::vector<int> shape, T value);
+Array<T> default_constructor(std::vector<luint> shape, T value);
 
 template <typename T, typename V> 
 Array<T> full_like(const Array<V>& like, T value);
 
 template <typename T> 
-Array<T> zeros(int shape);
+Array<T> zeros(luint shape);
 
 template <typename T> 
-Array<T> zeros(std::vector<int> shape);
+Array<T> zeros(std::vector<luint> shape);
 
 template <typename T> 
 Array<T> zeros_like(const Array<T>& like);
 
 template <typename T> 
-Array<T> ones(int shape);
+Array<T> ones(luint shape);
 
 template <typename T> 
-Array<T> ones(std::vector<int> shape);
+Array<T> ones(std::vector<luint> shape);
 
 template <typename T> 
-Array<T> eye(int shape, T value = static_cast<T> (1.));
+Array<T> eye(luint shape, T value = static_cast<T> (1.));
+
+template <typename T> 
+Array<T> eye_like(const Array<T>& like, T value = static_cast<T> (1.));
+
+template <typename T>
+Array<T> diag(const Array<T>& input);
 
 template <typename T> 
 Array<T> ones_like(const Array<T>& like);
 
 template <typename T> 
-Array<T> linspace(T begin, T end, int number, bool endpoint = false);
+Array<T> linspace(T begin, T end, luint number, bool endpoint = false);
 
 template <typename T> 
 Array<T> operator+ (T a, Array<T>& b);
@@ -182,6 +193,6 @@ template <typename T>
 bool is_close(const Array<T>& a, const Array<T>& b, T eps = static_cast<T>(1E-7)); // , T eps = static_cast <T> (1E-7)
 
 template <typename T> 
-Array<T> mvprod(Array<T>& matrix, Array<T>& vector, bool transpose_m = false);
+Array<T> mvprod(const Array<T>& matrix, const Array<T>& vector, bool transpose_m = false);
 
 } // namespace gallite::array
