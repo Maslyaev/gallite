@@ -60,7 +60,7 @@ template <typename T>
 Array<T>::Array(luint sh) 
 : _size(sh)
 {
-    ndim = 1;
+    ndim = 1; // static_cast<uint>(1);
     shape = {sh,}; // todo: workaround
     if (sh != 0)
         vals = std::vector<T>(_size); // .reserve(_size);
@@ -71,7 +71,7 @@ template <typename T>
 Array<T>::Array(std::vector<luint> sh)
 : shape(sh)
 {
-    ndim = int(sh.size());
+    ndim = static_cast<uint>(sh.size());
     _size = std::reduce(sh.begin(), sh.end(), 1, std::multiplies<luint>());
     if (_size != 0)
         vals = std::vector<T>(_size);
@@ -101,49 +101,59 @@ luint Array<T>::size() const
 template <typename T>
 luint Array<T>::get_flat_idx(std::tuple<lint> idx) const
 {
-    lint idx = std::get<0>(idx);
-    luint flat_idx;
+    luint idx_0; // luint flat_idx; 
 
-    if (idx < 0)
-    {
-        if (idx < (-this->size() + 1))
-        {
-            std::cout << "Trying to call neg-element " << -idx << " of array of size " << this->size() << '\n';        
-            throw std::runtime_error("Accessing element out of allocated range.");
-        }
-        flat_idx = this->size() - static_cast<luint>(-idx);
-    }
+    if (std::get<0>(idx) > 0)
+        idx_0 = static_cast<luint>(std::get<0>(idx));
     else
-    {
-        flat_idx = static_cast<luint>(idx);
-        if (flat_idx >= this->size())
-        {
-            std::cout << flat_idx << " of " << this->size() << '\n';        
-            throw std::runtime_error("Accessing element out of allocated range.");
-        }        
-    }
+        throw std::runtime_error("Negative index passed into Array<T>::get_flat_idx().");
 
-    return flat_idx;
+    // if (idx_0 < 0)
+    // {
+    if (idx_0 < (-this->size() + 1))
+    {
+        std::cout << "Trying to call neg-element " << -idx_0 << " of array of size " << this->size() << '\n';        
+        throw std::runtime_error("Accessing element out of allocated range.");
+    }
+    return this->size() - static_cast<luint>(-idx_0); // flat_idx =
+    // }
+    // else
+    // {
+    //     flat_idx = static_cast<luint>(idx_0);
+    //     if (flat_idx >= this->size())
+    //     {
+    //         std::cout << flat_idx << " of " << this->size() << '\n';        
+    //         throw std::runtime_error("Accessing element out of allocated range.");
+    //     }        
+    // }
+
+    // return flat_idx;
 }
 
 
 template <typename T>
 luint Array<T>::get_flat_idx(index2d idx) const // TODO: rework logic!
 {
+    luint idx_0 = (std::get<0>(idx) > 0) ? static_cast<luint>(std::get<0>(idx)) : this->shape.at(0) 
+                  - static_cast<luint>(std::get<0>(idx));
 
-    if (std::get<0>(idx) >= this->shape[0])
+    luint idx_1 = (std::get<1>(idx) > 0) ? static_cast<luint>(std::get<1>(idx)) : this->shape.at(1) 
+                  - static_cast<luint>(std::get<1>(idx));
+
+
+    if (idx_0 >= this->shape[0])
     {
-        std::cout << std::get<0>(idx) << " of " << this->shape[0] << '\n';
+        std::cout << idx_0 << " of " << this->shape[0] << '\n';
         throw std::runtime_error("Accessing element out of allocated range.");
     }
     
-    if (std::get<1>(idx) >= this->shape[1])
+    if (idx_1 >= this->shape[1])
     {
-        std::cout << std::get<1>(idx) << " of " << this->shape[1] << '\n';
+        std::cout << idx_1 << " of " << this->shape[1] << '\n';
         throw std::runtime_error("Accessing element out of allocated range.");  
     }
       
-    luint flat_idx = std::get<1>(idx) + std::get<0>(idx) * this->shape[1];
+    luint flat_idx = idx_1 + idx_0 * this->shape[1];
     // std::cout << "flat idx " << flat_idx << '\n';
     return flat_idx;
 }
@@ -224,7 +234,7 @@ Array<std::complex<T>> Array<T>::to_complex()
 
 
 template <typename T>
-void Array<T>::swap(luint first, luint second, int axis)
+void Array<T>::swap(luint first, luint second, uint axis)
 {
     if (shape.size() == 1)
     {
@@ -232,11 +242,11 @@ void Array<T>::swap(luint first, luint second, int axis)
     }
     else if (shape.size() == 2)
     {
-        int shift_axis = 1 - axis;
-        for (int pair_idx = 0; pair_idx < shape[shift_axis]; pair_idx++)
+        uint shift_axis = 1 - axis;
+        for (luint pair_idx = 0; pair_idx < shape[shift_axis]; pair_idx++)
         {
-            int pair_step = shape[1] * axis + 1 * shift_axis;
-            int interpair_step = shape[1] * shift_axis + 1 *  axis;
+            luint pair_step = shape[1] * axis + 1 * shift_axis;
+            luint interpair_step = shape[1] * shift_axis + 1 *  axis;
             std::iter_swap(vals.begin() + pair_idx * pair_step + first * interpair_step, 
                             vals.begin() + pair_idx * pair_step + second * interpair_step);
         }
@@ -305,7 +315,7 @@ Array<T> Array<T>::apply(const std::function<T(T)>& func)
     Array<T> result{shape};
     result.from_vector(vals);
 
-    for (int idx = 0; idx < shape[0]; idx++)
+    for (luint idx = 0; idx < shape[0]; idx++)
     {
         result.vals[idx] = func(vals[idx]);
     }
@@ -320,7 +330,7 @@ Array<T> Array<T>::operator-()
     Array<T> result{shape};
     result.from_vector(vals);
 
-    for (int idx = 0; idx < shape[0]; idx++)
+    for (luint idx = 0; idx < shape[0]; idx++)
     {
         result.vals[idx] *= -1;
     }
@@ -345,7 +355,7 @@ Array<T> Array<T>::operator*(Array<T>& arg)
     Array<T> result{shape};
     result.from_vector(vals);
 
-    for (int idx = 0; idx < _size; idx++)
+    for (luint idx = 0; idx < _size; idx++)
     {
         result.vals[idx] *= arg.vals[idx];
     }
@@ -360,7 +370,7 @@ Array<T> Array<T>::operator*(T arg)
     Array<T> result{shape};
     result.from_vector(vals);
 
-    for (int idx = 0; idx < shape[0]; idx++)
+    for (luint idx = 0; idx < shape[0]; idx++)
     {
         result.vals[idx] *= arg;
     }
@@ -383,7 +393,7 @@ Array<T> Array<T>::operator/(Array<T>& arg){
     Array<T> result{shape};
     result.from_vector(vals);
 
-    for (int idx = 0; idx < _size; idx++)
+    for (luint idx = 0; idx < _size; idx++)
     {
         result.vals[idx] /= arg.vals[idx]; // result.vals[idx]
     }
@@ -397,7 +407,7 @@ Array<T> Array<T>::operator/(T arg)
     Array<T> result{shape};
     result.from_vector(vals);
 
-    for (int idx = 0; idx < shape[0]; idx++)
+    for (luint idx = 0; idx < shape[0]; idx++)
     {
         result.vals[idx] /= arg;
     }
@@ -410,7 +420,7 @@ Array<T> Array<T>::power(int exp)
     Array<T> result{shape};
     result.from_vector(vals);
 
-    for (int idx = 0; idx < shape[0]; idx++)
+    for (luint idx = 0; idx < shape[0]; idx++)
     {
         result.vals[idx] = std::pow(result.vals[idx], exp);
     }
@@ -434,7 +444,7 @@ Array<T> Array<T>::operator+(Array<T>& arg){
     Array<T> result{shape};
     result.from_vector(vals);
 
-    for (int idx = 0; idx < _size; idx++)
+    for (luint idx = 0; idx < _size; idx++)
     {
         result.vals[idx] += arg.vals[idx];
     }
@@ -459,7 +469,7 @@ Array<T> Array<T>::operator-(Array<T>& arg){
     Array<T> result = zeros<T>(this->shape);
     // result.from_vector(vals);
 
-    for (int idx = 0; idx < _size; idx++)
+    for (luint idx = 0; idx < _size; idx++)
     {
         result.vals[idx] = vals[idx] - arg.vals[idx];
     }
@@ -481,7 +491,7 @@ Array<T>& Array<T>::operator+=(Array<T>& arg){
         throw std::invalid_argument{"Mismatching shapes of arrays are unsupported in summation operator."};
     }
 
-    for (int idx = 0; idx < _size; idx++)
+    for (luint idx = 0; idx < _size; idx++)
     {
         this->vals[idx] += arg.vals[idx];
     }
@@ -495,7 +505,7 @@ Array<T> Array<T>::operator+(T arg){
     Array<T> result{shape};
     result.from_vector(vals);
 
-    for (int idx = 0; idx < shape[0]; idx++)
+    for (luint idx = 0; idx < shape[0]; idx++)
     {
         result.vals[idx] += arg;
     }
@@ -505,7 +515,7 @@ Array<T> Array<T>::operator+(T arg){
 
 template <typename T>
 Array<T>& Array<T>::operator+=(T arg){
-    for (int idx = 0; idx < shape[0]; idx++)
+    for (luint idx = 0; idx < shape[0]; idx++)
     {
         this->vals[idx] += arg;
     }
@@ -517,7 +527,7 @@ Array<T> Array<T>::operator-(T arg){
     Array<T> result{shape};
     result.from_vector(vals);
 
-    for (int idx = 0; idx < shape[0]; idx++)
+    for (luint idx = 0; idx < shape[0]; idx++)
     {
         result.vals[idx] -= arg;
     }
@@ -527,7 +537,7 @@ Array<T> Array<T>::operator-(T arg){
 
 template <typename T>
 Array<T>& Array<T>::operator-=(T arg){
-    for (int idx = 0; idx < shape[0]; idx++)
+    for (luint idx = 0; idx < shape[0]; idx++)
     {
         this->vals[idx]-= arg;
     }
@@ -562,7 +572,7 @@ T Array<T>::at(lint index) const
     {
         uindex = static_cast<luint>(index);
     }
-    return vals.at(index);
+    return vals.at(uindex);
 }
 
 
@@ -587,14 +597,14 @@ Array<T> Array<T>::get_slice(slice_1D indexes)
     if (std::get<2>(indexes) == 0)
         throw std::runtime_error("Slice with zero step is not permitted.");
 
-    int end = std::get<1>(indexes);
+    lint end = std::get<1>(indexes);
     if (sgn(end) == -1 || sgn(end) == 0)
         end = this->size() + end;
-    int step = std::abs(std::get<2>(indexes));
-    int begin = std::get<0>(indexes);
+    lint step = std::abs(std::get<2>(indexes));
+    lint begin = std::get<0>(indexes);
 
-    int slice_size = static_cast <int> (std::floor(static_cast <float> (end - begin) / 
-                                                  static_cast <float> (step)));
+    luint slice_size = static_cast <lint> (std::floor(static_cast <float> (end - begin) / 
+                                                      static_cast <float> (step)));
     Array<T> res(slice_size);
 
     std::vector<T> res_vals;
@@ -602,14 +612,14 @@ Array<T> Array<T>::get_slice(slice_1D indexes)
 
     if (std::get<2>(indexes) > 0)
     {
-        for (int idx = 0; idx < slice_size; idx++)
+        for (luint idx = 0; idx < slice_size; idx++)
         {
             res_vals.push_back(vals.at(begin + idx * step));
         }
     }
     else
     {
-        for (int idx = 1; idx <= slice_size; idx++)
+        for (luint idx = 1; idx <= slice_size; idx++)
         {
             res_vals.push_back(vals.at(end - idx * step));
         }        
@@ -675,7 +685,7 @@ void Array<T>::numpy_output(){
     switch (this->shape.size())
     {
     case 1:
-        for (int idx = 0; idx < this->shape.at(0); idx++)
+        for (luint idx = 0; idx < this->shape.at(0); idx++)
         {
                 std::cout << "complex" << this->at(idx);
                 if (idx != this->shape.at(0) - 1)
@@ -685,12 +695,12 @@ void Array<T>::numpy_output(){
         return;
 
     case 2:
-        for (int idx_i = 0; idx_i < this->shape.at(0); idx_i++)
+        for (luint idx_i = 0; idx_i < this->shape.at(0); idx_i++)
         {
             std::cout << "[";
             // TODO: implement GIL ensurings and releases, if structure of the equation contains pythonic funcs-on-functions
             // #pragma omp parallel for shared(prev_vals, var_idx, jacobian, params, j_size) private(discr_idx) 
-            for (int idx_j = 0; idx_j < this->shape.at(1); idx_j++)
+            for (luint idx_j = 0; idx_j < this->shape.at(1); idx_j++)
             {
                 std::cout << "complex" << this->at({idx_i, idx_j});
                 if (idx_j != this->shape.at(1) - 1)
@@ -722,7 +732,7 @@ T Array<T>::vvprod(const Array<T>& arg) const{
     }
 
     T result { 0 };
-    for (int idx = 0; idx < shape[0]; idx++)
+    for (luint idx = 0; idx < shape[0]; idx++)
     {
         result += vals[idx] * arg.vals[idx];
     }
@@ -747,14 +757,14 @@ Array<T> Array<T>::mmprod(const Array<T>& arg, bool transposed) const {
         }
         
         // Validate optimal way to take array elements
-        std::vector<int> res_shape = {shape[0], arg.shape[1]};
+        std::vector<luint> res_shape = {shape[0], arg.shape[1]};
         Array<T> result = zeros<T>(res_shape);
 
-        for(int i = 0; i < shape[1]; i++){
+        for(luint i = 0; i < shape[1]; i++){
             #pragma omp parallel for
-            for(int j = 0; j < arg.shape[1]; j++){
+            for(luint j = 0; j < arg.shape[1]; j++){
                 T sum {static_cast <T> (0)};
-                for(int k = 0; k < shape[0]; k++){
+                for(luint k = 0; k < shape[0]; k++){
                     sum += this->at(std::make_tuple(k, i)) * arg.at(std::make_tuple(k, j));
                 }
                 result.at(std::make_tuple(i, j)) = sum;
@@ -776,14 +786,14 @@ Array<T> Array<T>::mmprod(const Array<T>& arg, bool transposed) const {
         }
         
         // Validate optimal way to take array elements
-        std::vector<int> res_shape = {shape[1], arg.shape[1]};
+        std::vector<luint> res_shape = {shape[1], arg.shape[1]};
         Array<T> result = zeros<T>(res_shape);
 
-        for(int i = 0; i < shape[0]; i++){
+        for(luint i = 0; i < shape[0]; i++){
             #pragma omp parallel for
-            for(int j = 0; j < arg.shape[1]; j++){
+            for(luint j = 0; j < arg.shape[1]; j++){
                 T sum {static_cast <T> (0)};
-                for(int k = 0; k < shape[1]; k++){
+                for(luint k = 0; k < shape[1]; k++){
                     sum += this->at(std::make_tuple(i, k)) * arg.at(std::make_tuple(k, j));
                 }
                 result.at(std::make_tuple(i, j)) = sum;
@@ -810,21 +820,19 @@ Array<T> staticCastInto(const Array<U>& arg)
 template<typename T, typename U>
 Array<T> matchTypes(const Array<U>& value)
 {
-  auto variable = [&value]{
-                              if constexpr (std::is_same_v<T, U>)
-                              {
-                                  Array<T> res = value;
-                                  return res;
-                              }
-                              else 
-                                  return staticCastInto<T, U>(value);
-                          }();
+  auto variable = [&value]{if constexpr (std::is_same_v<T, U>)
+                           {
+                               Array<T> res = value;
+                               return res;
+                           }
+                           else 
+                               return staticCastInto<T, U>(value);}();
 
   return variable;
 }
 
 template <typename T>
-std::vector<std::reference_wrapper<T>> getReferenceWrappers(Array<T>& origin, int start_idx, int end_idx)
+std::vector<std::reference_wrapper<T>> getReferenceWrappers(Array<T>& origin, luint start_idx, luint end_idx)
 {
     if (origin.begin() + end_idx > origin.end())
         throw std::out_of_range("Trying to get ref of elements beyond the origin end pointer.");
@@ -844,7 +852,7 @@ Array<T> apply(const Array<U>& arg, const std::function<T(U)>& func)
 }
 
 template <typename T> 
-Array<T> default_constructor(std::vector<int> shape, T value){
+Array<T> default_constructor(std::vector<luint> shape, T value){
     Array<T> arr(shape);
     arr.full(value);
     return arr;
@@ -856,20 +864,20 @@ Array<T> full_like(const Array<V>& like, T value){
 }
 
 template <typename T> 
-Array<T> zeros(int shape){
-    return default_constructor(std::vector<int>(1, shape), static_cast <T> (0.));
+Array<T> zeros(luint shape){
+    return default_constructor(std::vector<luint>(1, shape), static_cast <T> (0.));
 }
 
 template <typename T> 
-Array<T> zeros(std::vector<int> shape){
+Array<T> zeros(std::vector<luint> shape){
     return default_constructor(shape, static_cast <T> (0.));
 }
 
 template <typename T> 
-Array<T> eye(int shape, T value)
+Array<T> eye(luint shape, T value)
 {
     Array<T> res = default_constructor({shape, shape}, static_cast <T> (0.));
-    for (int idx = 0; idx < shape; idx++)
+    for (luint idx = 0; idx < shape; idx++)
         res.at(std::make_tuple(idx, idx)) = value;
 
     return res;
@@ -883,7 +891,7 @@ Array<T> eye_like(const Array<T>& like, T value)
         throw std::runtime_error("Can not produce eye_like from non-square array!");
 
     Array<T> res = default_constructor(like.shape, static_cast <T> (0.));
-    for (int idx = 0; idx < like.shape.at(0); idx++)
+    for (luint idx = 0; idx < like.shape.at(0); idx++)
         res.at(std::make_tuple(idx, idx)) = value;
 
     return res;
@@ -902,9 +910,9 @@ Array<T> diag(const Array<T>& input)
     {
         case 1:
         {
-            std::vector<int> shape_2D = {input.shape.at(0), input.shape.at(0)}; 
+            std::vector<luint> shape_2D = {input.shape.at(0), input.shape.at(0)}; 
             output = zeros<T>(shape_2D);
-            for (int idx = 0; idx < shape_2D.at(0); idx++)
+            for (luint idx = 0; idx < shape_2D.at(0); idx++)
                 output.at(std::make_tuple(idx, idx)) = input.at(idx);
             return output;
         }
@@ -914,9 +922,9 @@ Array<T> diag(const Array<T>& input)
             if (input.shape.at(0) != input.shape.at(1))
                 throw std::runtime_error("diag function implemented only for square matrices.");
             
-            int shape_1D = input.shape.at(0);
+            luint shape_1D = input.shape.at(0);
             output = zeros<T>(shape_1D);
-            for (int idx = 0; idx < shape_1D; idx++)
+            for (luint idx = 0; idx < shape_1D; idx++)
                 output.at(idx) = input.at(std::make_tuple(idx, idx));
             return output;
 
@@ -932,13 +940,13 @@ Array<T> diag(const Array<T>& input)
 }
 
 template <typename T> 
-Array<T> ones(std::vector<int> shape){
+Array<T> ones(std::vector<luint> shape){
     return default_constructor(shape, static_cast <T> (1.));
 }
 
 template <typename T> 
-Array<T> ones(int shape){
-    return default_constructor(std::vector<int>(1, shape), static_cast <T> (1.));
+Array<T> ones(luint shape){
+    return default_constructor(std::vector<luint>(1, shape), static_cast <T> (1.));
 }
 
 template <typename T> 
@@ -947,7 +955,7 @@ Array<T> ones_like(const Array<T>& like){
 }
 
 template <typename T> 
-Array<T> linspace(T begin, T end, int number, bool endpoint)
+Array<T> linspace(T begin, T end, luint number, bool endpoint)
 {
     Array<T> res(number);
     T incr;
@@ -956,7 +964,7 @@ Array<T> linspace(T begin, T end, int number, bool endpoint)
     else
         incr = (end - begin) / static_cast<T> (number);
     T curval = begin;
-    for (int elem_idx = 0; elem_idx < number; elem_idx++)
+    for (luint elem_idx = 0; elem_idx < number; elem_idx++)
     {
         res.at(elem_idx) = curval;
         curval += incr;
@@ -984,13 +992,13 @@ bool is_close(const Array<T>& a, const Array<T>& b, T eps) // , T eps
     if (b.ndim != a.ndim)
         return false;
     
-    for (unsigned int dim_idx = 0; dim_idx < a.shape.size(); dim_idx++)
+    for (uint dim_idx = 0; dim_idx < a.shape.size(); dim_idx++)
     {
         if (a.shape.at(dim_idx) != b.shape.at(dim_idx)) 
             return false;
     }
 
-    for (unsigned int internal_idx = 0; internal_idx < a.vals.size(); internal_idx++)
+    for (uint internal_idx = 0; internal_idx < a.vals.size(); internal_idx++)
     {
         if (std::abs(a.vals.at(internal_idx) - b.vals.at(internal_idx)) > abs_eps)
             return false;
@@ -1024,10 +1032,10 @@ Array<T> mvprod(const Array<T>& matrix, const Array<T>& vector, bool transpose_m
             throw std::invalid_argument{"Mismatching shape of matrix and vector in multiplication."};
 
         #pragma omp parallel for
-        for(int i = 0; i < matrix.shape[1]; i++)
+        for(luint i = 0; i < matrix.shape[1]; i++)
         {
             T sum {static_cast <T> (0)};
-            for(int k = 0; k < matrix.shape[0]; k++)
+            for(luint k = 0; k < matrix.shape[0]; k++)
             {
                 sum += matrix.at(std::make_tuple(k, i)) * vector.at(k);
             }    
@@ -1041,10 +1049,10 @@ Array<T> mvprod(const Array<T>& matrix, const Array<T>& vector, bool transpose_m
             throw std::invalid_argument{"Mismatching shape of matrix and vector in multiplication."};
 
         #pragma omp parallel for
-        for(int i = 0; i < matrix.shape[0]; i++)
+        for(luint i = 0; i < matrix.shape[0]; i++)
         {
             T sum {static_cast <T> (0)};
-            for(int k = 0; k < matrix.shape[1]; k++)
+            for(luint k = 0; k < matrix.shape[1]; k++)
             {
                 sum += matrix.at(std::make_tuple(i, k)) * vector.at(k);
             }
@@ -1057,7 +1065,7 @@ Array<T> mvprod(const Array<T>& matrix, const Array<T>& vector, bool transpose_m
 
 // Explicit instantiation for classes
 
-template int sgn<int>(int arg);
+template int sgn<lint>(lint arg);
 
 template int sgn<float>(float arg);
 
@@ -1086,22 +1094,22 @@ template class Array<complexdd>;
 // getReferenceWrappers
 
 template std::vector<std::reference_wrapper<float>> 
-    getReferenceWrappers<float>(Array<float>& origin, int start_idx, int end_idx);
+    getReferenceWrappers<float>(Array<float>& origin, luint start_idx, luint end_idx);
 
 template std::vector<std::reference_wrapper<double>> 
-    getReferenceWrappers<double>(Array<double>& origin, int start_idx, int end_idx);    
+    getReferenceWrappers<double>(Array<double>& origin, luint start_idx, luint end_idx);    
 
 template std::vector<std::reference_wrapper<long double>> 
-    getReferenceWrappers<long double>(Array<long double>& origin, int start_idx, int end_idx);
+    getReferenceWrappers<long double>(Array<long double>& origin, luint start_idx, luint end_idx);
 
 template std::vector<std::reference_wrapper<complexf>> 
-    getReferenceWrappers<complexf>(Array<complexf>& origin, int start_idx, int end_idx);
+    getReferenceWrappers<complexf>(Array<complexf>& origin, luint start_idx, luint end_idx);
 
 template std::vector<std::reference_wrapper<complexd>> 
-    getReferenceWrappers<complexd>(Array<complexd>& origin, int start_idx, int end_idx);
+    getReferenceWrappers<complexd>(Array<complexd>& origin, luint start_idx, luint end_idx);
 
 template std::vector<std::reference_wrapper<complexdd>> 
-    getReferenceWrappers<complexdd>(Array<complexdd>& origin, int start_idx, int end_idx);
+    getReferenceWrappers<complexdd>(Array<complexdd>& origin, luint start_idx, luint end_idx);
 
 // apply
 
@@ -1176,22 +1184,22 @@ template Array<complexdd>
 // default_constructor
 
 template Array<float> 
-    default_constructor<float>(std::vector<int> shape, float value);
+    default_constructor<float>(std::vector<luint> shape, float value);
 
 template Array<double> 
-    default_constructor<double>(std::vector<int> shape, double value);
+    default_constructor<double>(std::vector<luint> shape, double value);
 
 template Array<long double> 
-    default_constructor<long double>(std::vector<int> shape, long double value);
+    default_constructor<long double>(std::vector<luint> shape, long double value);
 
 template Array<complexf> 
-    default_constructor<complexf>(std::vector<int> shape, complexf value);
+    default_constructor<complexf>(std::vector<luint> shape, complexf value);
 
 template Array<complexd> 
-    default_constructor<complexd>(std::vector<int> shape, complexd value);
+    default_constructor<complexd>(std::vector<luint> shape, complexd value);
 
 template Array<complexdd> 
-    default_constructor<complexdd>(std::vector<int> shape, complexdd value);
+    default_constructor<complexdd>(std::vector<luint> shape, complexdd value);
 
 // full_like
 
@@ -1224,31 +1232,31 @@ template Array<complexdd>
 
 // zeros from int
 
-template Array<float> zeros<float>(int shape);
+template Array<float> zeros<float>(luint shape);
 
-template Array<double> zeros<double>(int shape);
+template Array<double> zeros<double>(luint shape);
 
-template Array<long double> zeros<long double>(int shape);
+template Array<long double> zeros<long double>(luint shape);
 
-template Array<complexf> zeros<complexf>(int shape);
+template Array<complexf> zeros<complexf>(luint shape);
 
-template Array<complexd> zeros<complexd>(int shape);
+template Array<complexd> zeros<complexd>(luint shape);
 
-template Array<complexdd> zeros<complexdd>(int shape);
+template Array<complexdd> zeros<complexdd>(luint shape);
 
 // zeros from vector
 
-template Array<float> zeros<float>(std::vector<int> shape);
+template Array<float> zeros<float>(std::vector<luint> shape);
 
-template Array<double> zeros<double>(std::vector<int> shape);
+template Array<double> zeros<double>(std::vector<luint> shape);
 
-template Array<long double> zeros<long double>(std::vector<int> shape);
+template Array<long double> zeros<long double>(std::vector<luint> shape);
 
-template Array<complexf> zeros<complexf>(std::vector<int> shape);
+template Array<complexf> zeros<complexf>(std::vector<luint> shape);
 
-template Array<complexd> zeros<complexd>(std::vector<int> shape);
+template Array<complexd> zeros<complexd>(std::vector<luint> shape);
 
-template Array<complexdd> zeros<complexdd>(std::vector<int> shape);
+template Array<complexdd> zeros<complexdd>(std::vector<luint> shape);
 
 // zeros_like
 
@@ -1266,17 +1274,17 @@ template Array<complexdd> zeros_like<complexdd>(const Array<complexdd>& like);
 
 // eye
 
-template Array<float> eye(int shape, float value);
+template Array<float> eye(luint shape, float value);
 
-template Array<double> eye(int shape, double value);
+template Array<double> eye(luint shape, double value);
 
-template Array<long double> eye(int shape, long double value);
+template Array<long double> eye(luint shape, long double value);
 
-template Array<complexf> eye(int shape, complexf value);
+template Array<complexf> eye(luint shape, complexf value);
 
-template Array<complexd> eye(int shape, complexd value);
+template Array<complexd> eye(luint shape, complexd value);
 
-template Array<complexdd> eye(int shape, complexdd value);
+template Array<complexdd> eye(luint shape, complexdd value);
 
 // eye_like
 
@@ -1308,31 +1316,31 @@ template Array<complexdd> diag<complexdd>(const Array<complexdd>& input);
 
 // ones from int
 
-template Array<float> ones<float>(int shape);
+template Array<float> ones<float>(luint shape);
 
-template Array<double> ones<double>(int shape);
+template Array<double> ones<double>(luint shape);
 
-template Array<long double> ones<long double>(int shape);
+template Array<long double> ones<long double>(luint shape);
 
-template Array<complexf> ones<complexf>(int shape);
+template Array<complexf> ones<complexf>(luint shape);
 
-template Array<complexd> ones<complexd>(int shape);
+template Array<complexd> ones<complexd>(luint shape);
 
-template Array<complexdd> ones<complexdd>(int shape);
+template Array<complexdd> ones<complexdd>(luint shape);
 
 // ones from vector
 
-template Array<float> ones<float>(std::vector<int> shape);
+template Array<float> ones<float>(std::vector<luint> shape);
 
-template Array<double> ones<double>(std::vector<int> shape);
+template Array<double> ones<double>(std::vector<luint> shape);
 
-template Array<long double> ones<long double>(std::vector<int> shape);
+template Array<long double> ones<long double>(std::vector<luint> shape);
 
-template Array<complexf> ones<complexf>(std::vector<int> shape);
+template Array<complexf> ones<complexf>(std::vector<luint> shape);
 
-template Array<complexd> ones<complexd>(std::vector<int> shape);
+template Array<complexd> ones<complexd>(std::vector<luint> shape);
 
-template Array<complexdd> ones<complexdd>(std::vector<int> shape);
+template Array<complexdd> ones<complexdd>(std::vector<luint> shape);
 
 // ones_like
 
@@ -1350,17 +1358,17 @@ template Array<complexdd> ones_like<complexdd>(const Array<complexdd>& like);
 
 // linspace
 
-template Array<float> linspace<float>(float begin, float end, int number, bool endpoint);
+template Array<float> linspace<float>(float begin, float end, luint number, bool endpoint);
 
-template Array<double> linspace<double>(double begin, double end, int number, bool endpoint);
+template Array<double> linspace<double>(double begin, double end, luint number, bool endpoint);
 
-template Array<long double> linspace<long double>(long double begin, long double end, int number, bool endpoint);
+template Array<long double> linspace<long double>(long double begin, long double end, luint number, bool endpoint);
 
-template Array<complexf> linspace<complexf>(complexf begin, complexf end, int number, bool endpoint);
+template Array<complexf> linspace<complexf>(complexf begin, complexf end, luint number, bool endpoint);
 
-template Array<complexd> linspace<complexd>(complexd begin, complexd end, int number, bool endpoint);
+template Array<complexd> linspace<complexd>(complexd begin, complexd end, luint number, bool endpoint);
 
-template Array<complexdd> linspace<complexdd>(complexdd begin, complexdd end, int number, bool endpoint);
+template Array<complexdd> linspace<complexdd>(complexdd begin, complexdd end, luint number, bool endpoint);
 
 // operator+ between template parameter and an array
 

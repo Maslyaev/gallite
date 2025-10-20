@@ -24,7 +24,7 @@ class Array{
     luint _size;
 
     public:
-    int ndim;
+    uint ndim;
     std::vector<luint> shape;
     std::vector<T> vals;
 
@@ -64,7 +64,7 @@ class Array{
 
     Array<std::complex<T>> to_complex();
 
-    void swap(luint first, luint second, int axis = 0);
+    void swap(luint first, luint second, uint axis = 0);
 
     Array<T> squeeze() const;
 
