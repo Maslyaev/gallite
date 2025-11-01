@@ -8,6 +8,8 @@
 
 #include <array/array.hpp>
 
+typedef unsigned int uint;
+typedef long unsigned int luint;
 
 namespace gallite::pyonfuncs
 {
@@ -15,19 +17,18 @@ namespace gallite::pyonfuncs
 template <typename T>
 class TorchNNFunc
 {
-
-    const unsigned int input_count;
-    const unsigned int output_count;
-
     // Implement cache to store outputs?
-    PyObject* torch_module;
     PyObject* torch_nn;
+    PyObject* torch_module;
+
+    const uint input_count;
+    const uint output_count;
 
     public:
 
     TorchNNFunc();
 
-    TorchNNFunc(PyObject* torch_nn, PyObject* torch_module, int input_count = 1, int output_count = 1);
+    TorchNNFunc(PyObject* torch_nn, PyObject* torch_module, uint input_count = 1, uint output_count = 1);
 
     ~TorchNNFunc();
 
@@ -39,18 +40,14 @@ class TorchNNFunc
     void call_vector_sample(PyObject* target, PyObject* ann_inputs, const std::vector<array::Array<T>> arg,
                             bool arg_enable_grad = false) const;
 
-    T operator()(const std::vector<T> arg, unsigned int output_idx = 0) const;
+    T operator()(const std::vector<T> arg, uint output_idx = 0) const;
 
-    array::Array<T> operator()(const std::vector<array::Array<T>> arg, unsigned int output_idx = 0) const;
+    array::Array<T> operator()(const std::vector<array::Array<T>> arg, uint output_idx = 0) const;
 
-    T grad(const std::vector<T> arg, int input_der_idx, unsigned int output_idx = 0) const;
+    T grad(const std::vector<T> arg, uint input_der_idx, uint output_idx = 0) const;
 
-    array::Array<T> grad(const std::vector<array::Array<T>> arg, int input_der_idx, unsigned int output_idx = 0) const;
+    array::Array<T> grad(const std::vector<array::Array<T>> arg, uint input_der_idx, uint output_idx = 0) const;
 
 };
-
-// Explicit instantation
-
-
 
 } // namespace gallite::pyonfuncs

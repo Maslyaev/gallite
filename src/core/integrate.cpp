@@ -22,12 +22,24 @@
 
 #include "core/integrate.hpp"
 
+typedef unsigned int uint;
+// typedef long int lint;
+typedef long unsigned int luint;
+
+typedef std::complex<float> complexf;
+typedef std::complex<double> complexd;
+typedef std::complex<long double> complexdd;
+
+#ifndef UNUSED
+#define UNUSED(x) (void)(x)
+#endif
+
 namespace gallite::integrate{
 
 template <typename T, typename G>
 Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>> &equations, prod::Domain1D<G> domain, 
                            std::vector<operators::BoundaryCond<G, T>> bconds, 
-                           int n_freq, bool include_heaviside)
+                           luint n_freq, bool include_heaviside)
 : domain(domain) 
 {
     std::cout << "In Integrate obj constructor;\n";
@@ -35,8 +47,8 @@ Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>> &equations, pro
     this->variables = variables;
 
     array::Array<G> freq = domain.getFreqs();
-    int freq_size = freq.size();
-    if (n_freq <= 0)
+    luint freq_size = freq.size();
+    if (n_freq == 0)
         n_freq = freq.size();
 
     if (n_freq % 2)
@@ -44,13 +56,13 @@ Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>> &equations, pro
 
     std::cout << "Setting harmonic basis with freqs: ";
     harmonic_basis.reserve(n_freq);
-    for (int idx = 0; idx < int(n_freq/2); idx++)
+    for (luint idx = 0; idx < luint(n_freq/2); idx++)
     {
         std::cout << (domain.right() - domain.left()) * freq.at(idx) << ' ';
         harmonic_basis.push_back(basisfunc::Harmonic<T, G>( (domain.right() - domain.left()) * freq.at(idx)));
     }
 
-    for (int idx = 0; idx < int(n_freq/2); idx++)
+    for (luint idx = 0; idx < luint(n_freq/2); idx++)
     {
         std::cout << freq.at(freq_size - 1 - idx) << ' ';
         harmonic_basis.push_back(basisfunc::Harmonic<T, G>((domain.right() - domain.left()) * freq.at(freq_size - 1 - idx)));
@@ -58,26 +70,26 @@ Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>> &equations, pro
     std::cout << '\n';
 
     // SETTING FOURIER SERIES OF THE REQUIRED LENGTHS AND COMPOSITION
-    for (int var_idx = 0; var_idx < variables.size(); var_idx++)
+    for (luint var_idx = 0; var_idx < variables.size(); var_idx++)
     {
         series.emplace(variables.at(var_idx), fourier::CorrectedFourierSeries<T, G>(variables.at(var_idx), orders.at(var_idx),
                                                                                     domain, harmonic_basis, include_heaviside));
     }
 
-    int cur_init_pos(0);
-    int heaviside_params_count(0);
+    luint cur_init_pos(0);
+    luint heaviside_params_count(0);
     if (include_heaviside)
         heaviside_params_count = domain.grid.size() - 2;
-    int total_params((n_freq + heaviside_params_count) * variables.size() +
-                      std::reduce(orders.begin(), orders.end()) + orders.size());
+    luint total_params((n_freq + heaviside_params_count) * variables.size() +
+                        std::reduce(orders.begin(), orders.end()) + orders.size());
 
-    std::vector<int> param_count_comb(variables.size(), 0);
+    std::vector<luint> param_count_comb(variables.size(), 0);
 
-    for (int var_idx = 0; var_idx < variables.size(); var_idx++)
+    for (uint var_idx = 0; var_idx < variables.size(); var_idx++)
     {   
-        int param_count = n_freq +                    // Fourier components
-                          orders.at(var_idx) + 1 +    // Polynomial components of the series
-                          heaviside_params_count;     // Heaviside terms, used to model discontinuities in right part/coeffs
+        luint param_count = n_freq +                    // Fourier components
+                            orders.at(var_idx) + 1 +    // Polynomial components of the series
+                            heaviside_params_count;     // Heaviside terms, used to model discontinuities in right part/coeffs
 
         equation::ParamInitializer<T, G> param_init(param_count, variables.at(var_idx), domain, bconds, n_freq);
         parameters.append(param_init.getParams());
@@ -85,7 +97,7 @@ Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>> &equations, pro
         param_count_comb.at(var_idx) = param_init.getParams().size();
     }
 
-    for (int var_idx = 0; var_idx < variables.size(); var_idx++)
+    for (uint var_idx = 0; var_idx < variables.size(); var_idx++)
     {   
         PARAMREF(T) ref(parameters.begin() + cur_init_pos, parameters.begin() + cur_init_pos + param_count_comb.at(var_idx));
         
@@ -97,15 +109,15 @@ Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>> &equations, pro
     G heaviside_eps = proportion * ((domain.right() - domain.left()) /
                       static_cast<G> (domain.grid.size() - 1));
             
-    for (int eq_idx = 0; eq_idx < equations.size(); eq_idx++)
+    for (uint eq_idx = 0; eq_idx < equations.size(); eq_idx++)
         equations.at(eq_idx).setSeries(&series, n_freq, domain, include_heaviside, heaviside_eps);
 
     setDisrepancies(total_params, bconds, equations, harmonic_basis, include_heaviside, heaviside_eps);
 }
 
 template <typename T, typename G>
-std::map<int, fourier::CorrectedFourierSeries<T, G>> Integrate<T, G>::solve(int epochs, bool levenberg_marquardt_on,
-                                                                            bool armijo_on)
+std::map<uint, fourier::CorrectedFourierSeries<T, G>> Integrate<T, G>::solve(luint epochs, bool levenberg_marquardt_on,
+                                                                             bool armijo_on)
 {
     // In the further reworks after tests: merge logic with constructor's one and split into multiple methods.
     newton_raphson_solve(T(1E-11), epochs,  levenberg_marquardt_on, armijo_on);
@@ -113,22 +125,24 @@ std::map<int, fourier::CorrectedFourierSeries<T, G>> Integrate<T, G>::solve(int 
 }
 
 template <typename T, typename G>
-void Integrate<T, G>::setDisrepancies(int total_params,
+void Integrate<T, G>::setDisrepancies(luint total_params,
                                       std::vector<operators::BoundaryCond<G, T>> bconds,
                                       std::vector<equation::Equation<T, G>> &equations,
                                       std::vector<basisfunc::Harmonic<T, G>> basis,
                                       bool include_heaviside, G heaviside_eps)
 {
+    UNUSED(total_params); UNUSED(heaviside_eps);
+
     std::vector<equation::UnreducedPart<T, G>*> unred_parts;
     unred_parts.reserve(equations.size());
     
-    for (int eq_idx = 0; eq_idx < equations.size(); eq_idx++)
+    for (uint eq_idx = 0; eq_idx < equations.size(); eq_idx++)
         unred_parts.push_back(&(equations.at(eq_idx).unreduced_part));
 
     // TODO: fix for multivariate equation
-    int eq_conds_count = equations.size() * basis.size();
-    int cons_conds_count = equations.size() * (1+int(include_heaviside) * (domain.grid.size()-2));
-    int boundary_conds_count = bconds.size();
+    luint eq_conds_count = static_cast<luint>(equations.size()) * basis.size();
+    luint cons_conds_count = static_cast<luint>(equations.size()) * (luint(1)+luint(include_heaviside)*(domain.grid.size()-2));
+    luint boundary_conds_count = bconds.size();
 
     discrepancies::OperatorDiscrepancy<T, G> od;
     operator_cond = std::vector<discrepancies::OperatorDiscrepancy<T, G>>(eq_conds_count, od);
@@ -148,12 +162,12 @@ void Integrate<T, G>::setDisrepancies(int total_params,
     std::vector<std::vector<discrepancies::EvalJacob<T, G>>> discrepancies_jac(eq_conds_count + cons_conds_count +
                                                                                boundary_conds_count, basic_jac);
 
-    unsigned int discr_idx(0);
-    for (int eq_idx = 0; eq_idx < equations.size(); eq_idx++)
+    luint discr_idx(0), eq_size(equations.size()); 
+    for (luint eq_idx = 0; eq_idx < eq_size; eq_idx++)
     {
-        unsigned int discr_base = discr_idx;
+        luint discr_base = discr_idx;
 
-        int harmonic_idx;
+        luint harmonic_idx;
         // #pragma omp parallel for shared(discr_base, eq_idx, basis, series, equations, domain, operator_cond, discrepancies_func, discrepancies_jac) private(harmonic_idx)
         for (harmonic_idx = 0; harmonic_idx < basis.size(); harmonic_idx++)
         {
@@ -171,41 +185,44 @@ void Integrate<T, G>::setDisrepancies(int total_params,
 
         discr_idx += basis.size();
 
-        consistency_cond.at((1 + int(include_heaviside) * (domain.grid.size()-2)) * eq_idx) = 
+        consistency_cond.at((1 + luint(include_heaviside) * (domain.grid.size()-2)) * eq_idx) = 
             discrepancies::ConsistencyDiscrepancy<T, G>(series, equations.at(eq_idx), 
                                                         std::make_pair(domain.left(),
                                                                        domain.right()));
-        consistency_cond.at((1+int(include_heaviside) * (domain.grid.size()-2)) * eq_idx).createLambdas();
-        discrepancies_func.at(discr_idx) = consistency_cond.at((1+int(include_heaviside) *
+        consistency_cond.at((1 + luint(include_heaviside) * (domain.grid.size()-2)) * eq_idx).createLambdas();
+        discrepancies_func.at(discr_idx) = consistency_cond.at((1 + luint(include_heaviside) *
                                                                 (domain.grid.size()-2)) * eq_idx).getEvalLambda();
-        discrepancies_jac.at(discr_idx) = consistency_cond.at((1+int(include_heaviside) * 
+        discrepancies_jac.at(discr_idx) = consistency_cond.at((1 + luint(include_heaviside) * 
                                                                (domain.grid.size()-2)) * eq_idx).getGradLambda();
 
         discr_idx++;
 
         if (include_heaviside)
         {
-            for (int discont_idx = 1; discont_idx < domain.grid.size() - 1; discont_idx++)
+            for (luint discont_idx = 1; discont_idx < domain.grid.size() - 1; discont_idx++)
             {
                 G proportion = 1E-5;
                 G EPS = proportion * ((domain.right() - domain.left()) /
                         static_cast<G> (domain.grid.size() - 1));
 
-                consistency_cond.at((1+int(include_heaviside) * (domain.grid.size()-2)) * eq_idx + discont_idx) = 
+                consistency_cond.at((1+luint(include_heaviside) * (domain.grid.size()-2)) * eq_idx + discont_idx) = 
                     discrepancies::ConsistencyDiscrepancy<T, G>(series, equations.at(eq_idx), 
                                                                 std::make_pair(domain.grid.at(discont_idx) - EPS,
                                                                                domain.grid.at(discont_idx) + EPS));
-                consistency_cond.at((1+int(include_heaviside) * (domain.grid.size()-2)) * eq_idx + discont_idx).createLambdas();
+                consistency_cond.at((1+luint(include_heaviside) * (domain.grid.size()-2)) * 
+                    eq_idx + discont_idx).createLambdas();
                 discrepancies_func.at(discr_idx) = 
-                    consistency_cond.at((1+int(include_heaviside) * (domain.grid.size()-2)) * eq_idx + discont_idx).getEvalLambda();
+                    consistency_cond.at((1+luint(include_heaviside) * (domain.grid.size()-2)) * 
+                        eq_idx + discont_idx).getEvalLambda();
                 discrepancies_jac.at(discr_idx) = 
-                    consistency_cond.at((1+int(include_heaviside) * (domain.grid.size()-2)) * eq_idx + discont_idx).getGradLambda();
+                    consistency_cond.at((1+luint(include_heaviside) * (domain.grid.size()-2)) * 
+                        eq_idx + discont_idx).getGradLambda();
                 discr_idx++;
             }
         }
     }
 
-    for (int cond_idx = 0; cond_idx < bconds.size(); cond_idx++)
+    for (luint cond_idx = 0; cond_idx < bconds.size(); cond_idx++)
     {
         initial_cond.at(cond_idx) = discrepancies::InitialCondDiscrepancy<T, G>(series,
                                                                                 bconds.at(cond_idx).var, 
@@ -236,13 +253,13 @@ PARAMARR(T)& Integrate<T, G>::getParams()
 }
 
 template <typename T, typename G>
-std::map<int, fourier::CorrectedFourierSeries<T, G>>& Integrate<T, G>::getSeries()
+std::map<uint, fourier::CorrectedFourierSeries<T, G>>& Integrate<T, G>::getSeries()
 {
     return this->series;
 }
 
 template <typename T, typename G>
-void Integrate<T, G>::newton_raphson_solve(T eps, int epochs_max, bool levenberg_marquardt_on, bool armijo_on) //  = 1E5 int include_fourier, int include_poly, int include_discont
+void Integrate<T, G>::newton_raphson_solve(T eps, luint epochs_max, bool levenberg_marquardt_on, bool armijo_on)
 {
     std::cout << "Initiating discrepancy & consistency equation solution with Newton-Raphson method on ";
     std::cout << epochs_max << " epochs and LM flag " << levenberg_marquardt_on << " .\n";
@@ -250,9 +267,9 @@ void Integrate<T, G>::newton_raphson_solve(T eps, int epochs_max, bool levenberg
 }
 
 template <typename T, typename G>
-std::map<int, array::Array<T>> Integrate<T, G>::get_solutions(const array::Array<G>& grid)
+std::map<uint, array::Array<T>> Integrate<T, G>::get_solutions(const array::Array<G>& grid)
 {
-    std::map<int, array::Array<T>> res;
+    std::map<uint, array::Array<T>> res;
     for (auto const var : this->variables)
     {
         array::Array<T> pred = this->series.at(var)(grid, 0);

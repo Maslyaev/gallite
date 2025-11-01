@@ -7,6 +7,13 @@
 
 #include "array/array.hpp"
 
+typedef long int lint;
+typedef unsigned int uint;
+
+#ifndef UNUSED
+#define UNUSED(x) (void)(x)
+#endif
+
 namespace gallite::basisfunc{
 
 template <typename T>
@@ -29,18 +36,19 @@ std::complex<T> cvheaviside(std::complex<T> arg);
 
 template <typename T, typename G>
 struct Monomial{ // : public AbstractFunction
-    int power;
+    uint power;
     std::function<T(G)> intrinsic_coeff;
-    std::function<T(G, int)> callable;
+    std::function<T(G, luint)> callable;
     std::function<G(G)> on_arg;
 
 
-    Monomial(int power, std::function<T(G)> intrinsic_coeff = std::function([](G arg){return static_cast <T> (1.);}),
+    Monomial(uint power, 
+             std::function<T(G)> intrinsic_coeff = std::function([](G arg){UNUSED(arg); return static_cast <T> (1.);}),
              std::function<G(G)> on_arg = std::function([](G arg){return arg;}));
 
-    T operator()(G arg, int d_ord = 0, int power = -1) const;
+    T operator()(G arg, uint d_ord = 0, int power = -1) const;
 
-    T diff(G arg, int d_ord = 0) const;
+    T diff(G arg, uint d_ord = 0) const;
 };
 
 
@@ -50,11 +58,9 @@ struct Harmonic{ // : public AbstractFunction
     T exponent;
     std::function<T(G)> intrinsic_coeff;
     
-    Harmonic(G freq, std::function<T(G)> intrinsic_coeff = std::function<T(G)>([](G arg){return static_cast<T> (1.);}));
+    Harmonic(G freq, std::function<T(G)> intrinsic_coeff = std::function<T(G)>([](G arg){UNUSED(arg); return static_cast<T> (1.);}));
 
-    // std::tuple<std::function<T(T)>, T> split_exp() const;
-
-    T operator()(G arg, int d_ord = 0) const;
+    T operator()(G arg, uint d_ord = 0) const;
 };
 
 template <typename T, typename G>
@@ -65,12 +71,12 @@ struct TermExpEvalPart
 {
     // A simple container for representation of terms in form of a_1(t) * exp(i a_2 t) * t ** (a_3) 
     // std::tuple<std::vector<std::function<T(G)>>, T, int>* eval_components;
-    std::tuple<std::vector<std::function<T(G)>>, T, int> eval_components;
+    std::tuple<std::vector<std::function<T(G)>>, T, uint> eval_components;
     std::function<T(G)> term_eval_func;
  
     TermExpEvalPart();
 
-    TermExpEvalPart(std::tuple<std::vector<std::function<T(G)>>, T, int> eval_components);
+    TermExpEvalPart(std::tuple<std::vector<std::function<T(G)>>, T, uint> eval_components);
 
     void createEval();
 

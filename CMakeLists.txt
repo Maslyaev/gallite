@@ -20,17 +20,17 @@ option(BUILD_SHARED_LIBS "Build shared libraries instead of static" ON)
 # option(BUILD_EXAMPLES "Build examples" ON)
 # option(BUILD_PYTHON_WRAPPERS "Generate Python wrappers" ON)
 
-# string(
-#     APPEND _opts
-#     "$<IF:$<CXX_COMPILER_ID:MSVC>,"
-#         "/W4;$<$<CONFIG:RELEASE>:/O2>,"
-#         "-Wall;-Wextra;-Werror;"
-#             "$<$<CONFIG:RELEASE>:-O3>"
-#             "$<$<CXX_COMPILER_ID:Clang>:-stdlib=libc++>"
-#     ">"
-# )
+string(
+    APPEND _opts
+    "$<IF:$<CXX_COMPILER_ID:MSVC>,"
+        "/W4;$<$<CONFIG:RELEASE>:/O2>,"
+        "-Wall;-Wextra;-Werror;"
+            "$<$<CONFIG:RELEASE>:-O3>"
+            "$<$<CXX_COMPILER_ID:Clang>:-stdlib=libc++>"
+    ">"
+)
 
-# add_compile_options("${_opts}")
+add_compile_options("${_opts}")
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 

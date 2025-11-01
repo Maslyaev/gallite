@@ -9,16 +9,15 @@
 #include "pythontools/pyonfunc.hpp"
 #include "pythontools/pyloaders.hpp"
 
-#ifndef complexf
-#define complexf std::complex<float>
-#endif
+typedef unsigned int uint;
+typedef long unsigned int luint;
 
-#ifndef complexd
-#define complexd std::complex<double>
-#endif
+typedef std::complex<float> complexf;
+typedef std::complex<double> complexd;
+typedef std::complex<long double> complexdd;
 
-#ifndef complexdd
-#define complexdd std::complex<long double>
+#ifndef UNUSED
+#define UNUSED(x) (void)(x)
 #endif
 
 namespace gallite::pyonfuncs
@@ -28,8 +27,8 @@ template <typename T>
 TorchNNFunc<T>::TorchNNFunc() : input_count(0), output_count(0) {}
 
 template <typename T>
-TorchNNFunc<T>::TorchNNFunc(PyObject* torch_nn, PyObject* torch_module, int input_count, int output_count)
-: torch_nn(torch_nn), torch_module(torch_module), input_count(input_count), output_count() {}
+TorchNNFunc<T>::TorchNNFunc(PyObject* torch_nn, PyObject* torch_module, uint input_count, uint output_count)
+: torch_nn(torch_nn), torch_module(torch_module), input_count(input_count), output_count(output_count) {}
 
 template <typename T>
 TorchNNFunc<T>::~TorchNNFunc()
@@ -43,13 +42,15 @@ template <typename T>
 void TorchNNFunc<T>::call_single_sample(PyObject* target, PyObject* ann_inputs,
                                         const std::vector<T> arg, bool arg_enable_grad) const
 {
-    unsigned int input_count(arg.size());
+    UNUSED(target);
+
+    uint input_count(arg.size());
     PyObject *elem_val;  //, *nn_result *nn_inputs,; 
 
     // TODO: Consider separating into its own function
 
     ann_inputs = PyList_New(input_count);
-    for (int idx = 0; idx < input_count; idx++)
+    for (uint idx = 0; idx < input_count; idx++)
     {
         elem_val = pythontools::floatOrComplexToPythoic<T>(arg[idx]);
         if (!elem_val)
@@ -69,28 +70,25 @@ void TorchNNFunc<T>::call_single_sample(PyObject* target, PyObject* ann_inputs,
     }
 
     target = PyObject_CallObject(this->torch_nn, ann_inputs);
-
-    // unsigned int nn_output_count(PyLong_AsLong(PyObject_CallFunction(result, "s", size))); // CORRECT ME!
-    // if (!PyObject_CallFunction(torch_tensor_constructor, "s", arg_list))
-
-    // result.detach().numpy()[0]? tolist is better with the assertion, that ANN returns single-valued prediction!
 } 
 
 template <typename T>
 void TorchNNFunc<T>::call_vector_sample(PyObject* target, PyObject* ann_inputs,
                                         const std::vector<array::Array<T>> arg, bool arg_enable_grad) const // maybe change to void?
 {
-    unsigned int input_count(arg.size());
-    PyObject *elem_val, *component, *torch_stack; // *nn_inputs, , *cur_func_name; 
+    UNUSED(target);
+
+    uint input_count(arg.size());
+    PyObject *elem_val, *component, *torch_stack;
     std::vector<T> nn_outputs;
 
     ann_inputs = PyList_New(input_count);    
 
-    for (int idx = 0; arg.size(); idx++)
+    for (uint idx = 0; arg.size(); idx++)
     {
         component = PyList_New(arg.at(idx).size());
 
-        for (int arr_idx = 0; arr_idx < input_count; arr_idx++)
+        for (uint arr_idx = 0; arr_idx < input_count; arr_idx++)
         {
             elem_val = pythontools::floatOrComplexToPythoic<T>(arg[idx].at(arr_idx));
             if (!elem_val)
@@ -124,8 +122,9 @@ void TorchNNFunc<T>::call_vector_sample(PyObject* target, PyObject* ann_inputs,
 }
 
 template <typename T>
-T TorchNNFunc<T>::operator()(const std::vector<T> arg, unsigned int output_idx) const // Make more lightweight!
+T TorchNNFunc<T>::operator()(const std::vector<T> arg, uint output_idx) const // Make more lightweight!
 {
+    // Implement empty pointer declarations as Vector* one = malloc(sizeof(Vector));
     PyObject *nn_pred, *nn_inputs, *itemname;
     T output;
 
@@ -145,7 +144,7 @@ T TorchNNFunc<T>::operator()(const std::vector<T> arg, unsigned int output_idx) 
 }
 
 template <typename T>
-array::Array<T> TorchNNFunc<T>::operator()(const std::vector<array::Array<T>> arg, unsigned int output_idx) const
+array::Array<T> TorchNNFunc<T>::operator()(const std::vector<array::Array<T>> arg, uint output_idx) const
 {
     PyObject *nn_pred, *nn_inputs;
     std::vector<T> nn_outputs;
@@ -164,16 +163,14 @@ array::Array<T> TorchNNFunc<T>::operator()(const std::vector<array::Array<T>> ar
 }
 
 template <typename T>
-T TorchNNFunc<T>::grad(const std::vector<T> arg, int input_der_idx,
-                       unsigned int output_idx) const
+T TorchNNFunc<T>::grad(const std::vector<T> arg, uint input_der_idx,
+                       uint output_idx) const
 {
-// Pythonic code:
-//   t_elem = torch.tensor([t_tensor[0],])
-//   t_elem.requires_grad = True
-
-//   pred_elem = ann(t_elem.reshape(-1, 1))
-
-//   torch.autograd.grad(outputs = pred_elem.sum(dim = 0), inputs = t_elem, create_graph=True)
+    // Pythonic code is in a manner:
+    //   t_elem = torch.tensor([t_tensor[0],])
+    //   t_elem.requires_grad = True
+    //   pred_elem = ann(t_elem.reshape(-1, 1))
+    //   torch.autograd.grad(outputs = pred_elem.sum(dim = 0), inputs = t_elem, create_graph=True)
 
     PyObject *nn_pred, *nn_inputs, *grad_eval, *grad_vals, *itemname;
     PyObject* sumfunc, *getitemname; 
@@ -196,7 +193,6 @@ T TorchNNFunc<T>::grad(const std::vector<T> arg, int input_der_idx,
     grad_vals = PyObject_CallMethod(grad_vals, (const char*) "getitem", (const char*) "Oi", Py_Ellipsis, input_der_idx); // GETITEM
 
     itemname = PyUnicode_FromString((const char*) "item");
-    // output = PyObject_CallMethodNoArgs(grad_vals, itemname);
 
     output = pythontools::pyComplex_AsTrueCComplex<T>(PyObject_CallMethodNoArgs(grad_vals, itemname));
     // TODO: Add transition from PyObject to T in output
@@ -206,18 +202,13 @@ T TorchNNFunc<T>::grad(const std::vector<T> arg, int input_der_idx,
     Py_DecRef(nn_inputs);
     Py_DecRef(grad_eval);
     Py_DecRef(grad_vals);
-    
-    // grad_outputs = tensor_to_vector(grad_vals, this->output_count);
-
-    // array::Array<T> res(grad_outputs.size());
-    // res.from_vector(grad_outputs);
 
     return output;
 }
 
 template <typename T>
-array::Array<T> TorchNNFunc<T>::grad(const std::vector<array::Array<T>> arg, int input_der_idx,
-                                     unsigned int output_idx) const
+array::Array<T> TorchNNFunc<T>::grad(const std::vector<array::Array<T>> arg, uint input_der_idx,
+                                     uint output_idx) const
 {
     PyObject* sumfunc, *getitemname;
     PyObject *nn_pred, *nn_inputs, *grad_eval, *grad_vals;
@@ -225,7 +216,7 @@ array::Array<T> TorchNNFunc<T>::grad(const std::vector<array::Array<T>> arg, int
 
     this->call_vector_sample(nn_pred, nn_inputs, arg, true);
     
-    nn_pred = PyObject_CallMethod(nn_pred, (const char*) "getitem", (const char*) "Oi", Py_Ellipsis, output_idx); // GETITEM    
+    nn_pred = PyObject_CallMethod(nn_pred, (const char*) "getitem", (const char*) "Oi", Py_Ellipsis, output_idx); // GETITEM
     sumfunc = PyUnicode_FromString((const char *) "sum");
     nn_pred = PyObject_CallMethodOneArg(nn_pred, sumfunc, PyLong_FromLong(0));
     Py_DecRef(sumfunc);
@@ -238,7 +229,7 @@ array::Array<T> TorchNNFunc<T>::grad(const std::vector<array::Array<T>> arg, int
     grad_vals = PyObject_CallMethodOneArg(grad_vals, getitemname, PyLong_FromLong(0));
     Py_DecRef(getitemname);
 
-    grad_vals = PyObject_CallMethod(grad_vals, (const char*) "getitem", (const char*) "Oi", Py_Ellipsis, input_der_idx); // GETITEM
+    grad_vals = PyObject_CallMethod(grad_vals, (const char*) "getitem", (const char*) "Oi", Py_Ellipsis, input_der_idx);
 
     grad_outputs = pyloaders::tensor_to_vector<T>(grad_vals, this->output_count);
 
@@ -256,15 +247,9 @@ array::Array<T> TorchNNFunc<T>::grad(const std::vector<array::Array<T>> arg, int
 
 // TorchNNFunc
 
-// template class TorchNNFunc<float>;
-
 template class TorchNNFunc<complexf>;
 
-// template class TorchNNFunc<double>;
-
 template class TorchNNFunc<complexd>;
-
-// template class TorchNNFunc<long double>;
 
 template class TorchNNFunc<complexdd>;
 

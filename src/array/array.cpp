@@ -13,25 +13,20 @@
 #include "pythontools/pythonmisc.hpp"
 #include "array/array.hpp"
 
-#define uint unsigned int
-#define lint long int
-#define luint long unsigned int
+typedef unsigned int uint;
+typedef long int lint;
+typedef long unsigned int luint;
 
-#define index2d std::tuple<lint, lint>
-#define slice_1D std::tuple<lint, lint, lint>
-#define slice_2D std::tuple<std::tuple<lint, lint, lint>, std::tuple<lint, lint, lint>>
+// typedef std::tuple<lint, lint> index2d;
+typedef std::tuple<luint, luint> index2d; // index2d
 
-#ifndef complexf
-#define complexf std::complex<float>
-#endif
+typedef std::tuple<lint, lint, lint> slice_1D;
+typedef std::tuple<std::tuple<lint, lint, lint>, std::tuple<lint, lint, lint>> slice_2D;
 
-#ifndef complexd
-#define complexd std::complex<double>
-#endif
+typedef std::complex<float> complexf;
+typedef std::complex<double> complexd;
+typedef std::complex<long double> complexdd;
 
-#ifndef complexdd
-#define complexdd std::complex<long double>
-#endif
 
 namespace gallite::array
 {
@@ -99,36 +94,70 @@ luint Array<T>::size() const
 
 
 template <typename T>
-luint Array<T>::get_flat_idx(std::tuple<lint> idx) const
+luint Array<T>::get_flat_idx(std::tuple<luint> idx) const
 {
-    luint idx_0; // luint flat_idx; 
+    return std::get<0>(idx);
+    // luint idx_0;
 
-    if (std::get<0>(idx) > 0)
-        idx_0 = static_cast<luint>(std::get<0>(idx));
-    else
-        throw std::runtime_error("Negative index passed into Array<T>::get_flat_idx().");
-
-    // if (idx_0 < 0)
-    // {
-    if (idx_0 < (-this->size() + 1))
-    {
-        std::cout << "Trying to call neg-element " << -idx_0 << " of array of size " << this->size() << '\n';        
-        throw std::runtime_error("Accessing element out of allocated range.");
-    }
-    return this->size() - static_cast<luint>(-idx_0); // flat_idx =
-    // }
+    // if (std::get<0>(idx) > 0)
+    //     idx_0 = static_cast<luint>(std::get<0>(idx));
     // else
-    // {
-    //     flat_idx = static_cast<luint>(idx_0);
-    //     if (flat_idx >= this->size())
-    //     {
-    //         std::cout << flat_idx << " of " << this->size() << '\n';        
-    //         throw std::runtime_error("Accessing element out of allocated range.");
-    //     }        
-    // }
+    //     throw std::runtime_error("Negative index passed into Array<T>::get_flat_idx().");
 
-    // return flat_idx;
+    // if (idx_0 < (-this->size() + 1))
+    // {
+    //     std::cout << "Trying to call neg-element " << -idx_0 << " of array of size " << this->size() << '\n';        
+    //     throw std::runtime_error("Accessing element out of allocated range.");
+    // }
+    // return this->size() - static_cast<luint>(-idx_0); // flat_idx =
 }
+
+
+// template <typename T>
+// luint Array<T>::get_flat_idx(std::tuple<lint> idx) const
+// {
+//     luint idx_0;
+
+//     if (std::get<0>(idx) > 0)
+//         idx_0 = static_cast<luint>(std::get<0>(idx));
+//         // return 
+//     else
+//         throw std::runtime_error("Negative index passed into Array<T>::get_flat_idx().");
+
+//     if (idx_0 < (-this->size() + 1))
+//     {
+//         std::cout << "Trying to call neg-element " << -idx_0 << " of array of size " << this->size() << '\n';        
+//         throw std::runtime_error("Accessing element out of allocated range.");
+//     }
+//     return idx_0; // this->size() - static_cast<luint>(-idx_0); // flat_idx =
+// }
+
+
+// template <typename T>
+// luint Array<T>::get_flat_idx(uindex2d idx) const // TODO: rework logic!
+// {
+//     luint idx_0 = std::get<0>(idx); //(std::get<0>(idx) > 0) ? static_cast<luint>(std::get<0>(idx)) : this->shape.at(0) 
+//                   // - static_cast<luint>(std::get<0>(idx));
+
+//     luint idx_1 = std::get<1>(idx); // (std::get<1>(idx) > 0) ? static_cast<luint>(std::get<1>(idx)) : this->shape.at(1) 
+//                   // - static_cast<luint>(std::get<1>(idx));
+
+
+//     if (idx_0 >= this->shape[0])
+//     {
+//         std::cout << idx_0 << " of " << this->shape[0] << '\n';
+//         throw std::runtime_error("Accessing element out of allocated range.");
+//     }
+    
+//     if (idx_1 >= this->shape[1])
+//     {
+//         std::cout << idx_1 << " of " << this->shape[1] << '\n';
+//         throw std::runtime_error("Accessing element out of allocated range.");  
+//     }
+      
+//     luint flat_idx = idx_1 + idx_0 * this->shape[1];
+//     return flat_idx;
+// }
 
 
 template <typename T>
@@ -140,6 +169,7 @@ luint Array<T>::get_flat_idx(index2d idx) const // TODO: rework logic!
     luint idx_1 = (std::get<1>(idx) > 0) ? static_cast<luint>(std::get<1>(idx)) : this->shape.at(1) 
                   - static_cast<luint>(std::get<1>(idx));
 
+    // return this->get_flat_idx(std::make_tuple(idx_0, idx_1)); // <luint, luint>
 
     if (idx_0 >= this->shape[0])
     {
@@ -154,10 +184,8 @@ luint Array<T>::get_flat_idx(index2d idx) const // TODO: rework logic!
     }
       
     luint flat_idx = idx_1 + idx_0 * this->shape[1];
-    // std::cout << "flat idx " << flat_idx << '\n';
-    return flat_idx;
+    return flat_idx;    
 }
-
 
 template <typename T>
 void Array<T>::full(T fill_value)
@@ -199,18 +227,6 @@ PyObject* Array<T>::to_numpy(PyObject* numpy)
     luint psize = this->size();
     for (luint idx = 0; idx < psize; idx++)
     {
-        // if constexpr (std::is_same_v(T, float) || std::is_same_v(T, double) || std::is_same_v(T, long double))
-        //     arr_elem = PyFloat_FromDouble(this->at(idx));
-        // else if constexpr (std::is_same_v(T, complexf) || std::is_same_v(T, complexd) || std::is_same_v(T, complexdd))
-        // {
-        //     Py_complex complval;
-        //     complval.real = this->at(idx).real();
-        //     complval.imag = this->at(idx).imag();
-        //     arr_elem = PyComplex_FromCComplex(complval);
-        // }
-        // else
-        //     throw std::runtime_error("Can not parse array into pythonic form. Expected real or complex number.")
-
         if constexpr (std::is_same_v<T, float> || std::is_same_v<T, double> || std::is_same_v<T, long double> || std::is_same_v<T, int>)
             arr_elem = pythontools::floatOrComplexToPythoic(this->at(idx));
         else
@@ -415,14 +431,15 @@ Array<T> Array<T>::operator/(T arg)
 }
 
 template <typename T>
-Array<T> Array<T>::power(int exp)
+Array<T> Array<T>::power(uint exp)
 {
+    // Currently only non-negative integer powers are considered. For other funcs use "apply" functions.
     Array<T> result{shape};
     result.from_vector(vals);
 
     for (luint idx = 0; idx < shape[0]; idx++)
     {
-        result.vals[idx] = std::pow(result.vals[idx], exp);
+        result.vals[idx] = std::pow(result.vals[idx], T(exp));
     }
     return result;
 }
@@ -576,6 +593,21 @@ T Array<T>::at(lint index) const
 }
 
 
+// template <typename T>
+// T& Array<T>::at(uindex2d index)
+// {
+//     return vals.at(this->get_flat_idx(index));
+// }
+
+
+// template <typename T>
+// T Array<T>::at(uindex2d index) const 
+// {
+//     T output = vals.at(this->get_flat_idx(index));
+//     return output;
+// }    
+
+
 template <typename T>
 T& Array<T>::at(index2d index)
 {
@@ -702,7 +734,8 @@ void Array<T>::numpy_output(){
             // #pragma omp parallel for shared(prev_vals, var_idx, jacobian, params, j_size) private(discr_idx) 
             for (luint idx_j = 0; idx_j < this->shape.at(1); idx_j++)
             {
-                std::cout << "complex" << this->at({idx_i, idx_j});
+                // std::tuple<luint, luint> idxs = std::make_tuple(idx_i, idx_j);
+                std::cout << "complex" << this->at({idx_i, idx_j}); //  idxs
                 if (idx_j != this->shape.at(1) - 1)
                     std::cout << ", ";
             }

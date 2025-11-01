@@ -7,16 +7,34 @@
 #include <tuple>
 #include <functional>
 
+// #ifndef uint
+// #define uint unsigned int
+// #endif
+
+typedef unsigned int uint;
+typedef long int lint;
+typedef long unsigned int luint;
+
+// typedef std::tuple<lint, lint> index2d;
+typedef std::tuple<luint, luint> index2d; // aka uindex2d
+
+typedef std::tuple<lint, lint, lint> slice_1D;
+typedef std::tuple<std::tuple<lint, lint, lint>, std::tuple<lint, lint, lint>> slice_2D;
+
+// #ifndef lint
+// #define lint long int
+// #endif
+
+// #ifndef luint
+// #define luint long unsigned int
+// #endif
+
+// #define index2d std::tuple<lint, lint>
+// #define slice_1D std::tuple<lint, lint, lint>
+// #define slice_2D std::tuple<std::tuple<lint, lint, lint>, std::tuple<lint, lint, lint>>
+
 namespace gallite::array
 {
-
-#define uint unsigned int
-#define lint long int
-#define luint long unsigned int
-
-#define index2d std::tuple<lint, lint>
-#define slice_1D std::tuple<lint, lint, lint>
-#define slice_2D std::tuple<std::tuple<lint, lint, lint>, std::tuple<lint, lint, lint>>
 
 template <typename T> 
 class Array{
@@ -48,7 +66,11 @@ class Array{
 
     luint size() const;
 
-    luint get_flat_idx(std::tuple<lint> idx) const; 
+    luint get_flat_idx(std::tuple<luint> idx) const;
+
+    // luint get_flat_idx(std::tuple<lint> idx) const; 
+
+    // luint get_flat_idx(uindex2d idx) const;
 
     luint get_flat_idx(index2d idx) const;
 
@@ -84,7 +106,7 @@ class Array{
 
     Array<T> operator/(T arg);
 
-    Array<T> power(int exp);
+    Array<T> power(uint exp);
 
     Array<T> operator+(Array<T>& arg);
 
@@ -108,6 +130,10 @@ class Array{
 
     T at(index2d index) const;
 
+    // T& at(uindex2d index);
+
+    // T at(uindex2d index) const;
+
     Array<T> get_slice(slice_1D indexes);
 
     void set_slice(slice_1D indexes, Array<T>& values);
@@ -130,7 +156,7 @@ template<typename T, typename U>
 Array<T> matchTypes(const Array<U>& value);
 
 template <typename T>
-std::vector<std::reference_wrapper<T>> getReferenceWrappers(Array<T>& origin, int start_idx, int end_idx);
+std::vector<std::reference_wrapper<T>> getReferenceWrappers(Array<T>& origin, luint start_idx, luint end_idx);
 
 template <typename T, typename U>
 Array<T> apply(const Array<U>& arg, const std::function<T(U)>& func);

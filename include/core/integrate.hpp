@@ -17,25 +17,9 @@
 #include "core/discrepancies.hpp"
 #include "core/equation.hpp"
 
-#ifndef complexf
-#define complexf std::complex<float>
-#endif
-
-#ifndef complexd
-#define complexd std::complex<double>
-#endif
-
-#ifndef complexdd
-#define complexdd std::complex<long double>
-#endif
-
-#ifndef DEFFUNC
-#define DEFFUNC(T) std::function<T(T)>
-#endif
-
-#ifndef index2d
-#define index2d std::tuple<int, int>
-#endif
+typedef unsigned int uint;
+typedef long int lint;
+typedef long unsigned int luint;
 
 namespace gallite::integrate{
 
@@ -51,14 +35,12 @@ template <typename T, typename G>
 class Integrate
 {
     private:
-    std::vector<int> variables;
-    std::map<int, fourier::CorrectedFourierSeries<T, G>> series;
+    std::vector<uint> variables;
+    std::map<uint, fourier::CorrectedFourierSeries<T, G>> series;
 
     PARAMARR(T) parameters = PARAMARR(T)(0);
     
     prod::Domain1D<G> domain;
-    // std::vector<equation::Equation<T, G>> equations;
-    // std::map<int, int> orders;
 
     std::vector<basisfunc::Harmonic<T, G>> harmonic_basis;
 
@@ -71,24 +53,23 @@ class Integrate
     public:
 
     Integrate(std::vector<equation::Equation<T, G>> &equations, prod::Domain1D<G> domain,
-            //   std::vector<int> variables, std::vector<int> orders,
-              std::vector<operators::BoundaryCond<G, T>> bconds, int n_freq = 0, bool include_heaviside = true);
+              std::vector<operators::BoundaryCond<G, T>> bconds, luint n_freq = 0, bool include_heaviside = true);
 
-    std::map<int, fourier::CorrectedFourierSeries<T, G>> solve(int epochs, bool levenberg_marquardt_on = true, 
+    std::map<uint, fourier::CorrectedFourierSeries<T, G>> solve(luint epochs, bool levenberg_marquardt_on = true, 
                                                                bool armijo_on = false);
 
-    void setDisrepancies(int total_params, std::vector<operators::BoundaryCond<G, T>> bconds,
+    void setDisrepancies(luint total_params, std::vector<operators::BoundaryCond<G, T>> bconds,
                          std::vector<equation::Equation<T, G>> &equations,
                          std::vector<basisfunc::Harmonic<T, G>> basis,
                          bool include_heaviside = true, G heaviside_eps = 1E-8);
 
-    void newton_raphson_solve(T eps, int epochs_max = 1E5, bool levenberg_marquardt_on = true, bool armijo_on = false);
+    void newton_raphson_solve(T eps, luint epochs_max = 1E5, bool levenberg_marquardt_on = true, bool armijo_on = false);
 
     PARAMARR(T)& getParams();
 
-    std::map<int, fourier::CorrectedFourierSeries<T, G>>& getSeries();
+    std::map<uint, fourier::CorrectedFourierSeries<T, G>>& getSeries();
 
-    std::map<int, array::Array<T>> get_solutions(const array::Array<G>& grid);
+    std::map<uint, array::Array<T>> get_solutions(const array::Array<G>& grid);
 };
 
 } // namespace gallite

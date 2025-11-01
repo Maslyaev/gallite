@@ -19,25 +19,12 @@
 #include "core/operator.hpp"
 #include "core/onfunc.hpp"
 
-#ifndef complexf
-#define complexf std::complex<float>
-#endif
+typedef long unsigned int luint;
+typedef unsigned int uint;
 
-#ifndef complexd
-#define complexd std::complex<double>
-#endif
-
-#ifndef complexdd
-#define complexdd std::complex<long double>
-#endif
-
-#ifndef DEFFUNC
-#define DEFFUNC(T) std::function<T(T)>
-#endif
-
-#ifndef index2d
-#define index2d std::tuple<int, int>
-#endif
+// #ifndef DEFFUNC
+// #define DEFFUNC(T) std::function<T(T)>
+// #endif
 
 namespace gallite::equation{
 
@@ -64,71 +51,68 @@ std::vector<RangeType> cartprod_by_elem(std::vector<RangeType> const &r1, RangeT
 template <typename RangeType>
 std::vector<RangeType> cartesian_product(std::vector<RangeType> const &args);
 
-std::pair<std::set<int>, std::map<int, int>> 
-    generic_aggregate_var_info(const std::vector<std::pair<std::set<int>, std::map<int, int>>> args);
+std::pair<std::set<uint>, std::map<uint, uint>> 
+    generic_aggregate_var_info(const std::vector<std::pair<std::set<uint>, std::map<uint, uint>>> args);
 
 template <typename T, typename G>
 struct Factor 
 {
     bool nonhomogeneous;
 
-    const std::vector<int> vars;
-    const std::vector<int> deriv_orders; // Diff for ODE only
-    int pow;
+    const std::vector<uint> vars;
+    const std::vector<uint> deriv_orders; // Diff for ODE only
+    uint pow;
     
     onfunc::AbstractFuncOnFunc<T>* func_on_factor; // const  std::unique_ptr<
 
     Factor();
 
-    Factor(std::vector<int> vars, std::vector<int> deriv_orders, int pow, 
+    Factor(std::vector<uint> vars, std::vector<uint> deriv_orders, uint pow, 
            onfunc::AbstractFuncOnFunc<T> *func_on_factor);
 
-    // ~Factor();
-
-    std::pair<std::set<int>, std::map<int, int>> aggregate_var_info() const;
+    std::pair<std::set<uint>, std::map<uint, uint>> aggregate_var_info() const;
 
     void checkSize() const;
 
-    int size() const;
+    uint size() const;
 
-    int combPower() const;
+    uint combPower() const;
     
     bool allIdentity() const;
 
-    bool checkVarPresence(int d_var) const;
+    bool checkVarPresence(uint d_var) const;
 
-    std::vector<T> createFuncArgs(G arg, std::map<int, fourier::CorrectedFourierSeries<T, G>> *series) const;
+    std::vector<T> createFuncArgs(G arg, std::map<uint, fourier::CorrectedFourierSeries<T, G>> *series) const;
 
-    T operator()(G arg, std::map<int, fourier::CorrectedFourierSeries<T, G>> *series,
-                 int d_ord = 0, int param_idx = 0, int var = 0) const;
+    T operator()(G arg, std::map<uint, fourier::CorrectedFourierSeries<T, G>> *series,
+                 uint d_ord = 0, luint param_idx = 0, uint var = 0) const;
 };
 
 
 template <typename T, typename G>
 struct Term
 {
-    const std::vector<Factor<T, G>> factors;
-
-    bool nonhomogeneity;
     T coeff_const_part;
-
     onfunc::AbstractCoeff<G>* coeff_eval_part;
+    
+    const std::vector<Factor<T, G>> factors;
+    bool nonhomogeneity;
 
     Term();
 
     Term(std::vector<Factor<T, G>> &factors, T coeff_const_part, 
          onfunc::AbstractCoeff<G> *&coeff_eval_part);
 
-    std::pair<std::set<int>, std::map<int, int>> aggregate_var_info() const;
+    std::pair<std::set<uint>, std::map<uint, uint>> aggregate_var_info() const;
 
     void setIndepFuncRecalcParams(G a, G b);
 
-    std::pair<std::vector<int>, std::vector<int>> getFactorKeys() const;
+    std::pair<std::vector<uint>, std::vector<uint>> getFactorKeys() const;
 
-    T operator()(G arg, std::map<int, fourier::CorrectedFourierSeries<T, G>> *series,
-                 int d_ord = 0, int param_idx = 0, int var = 0) const;
+    T operator()(G arg, std::map<uint, fourier::CorrectedFourierSeries<T, G>> *series,
+                 uint d_ord = 0, luint param_idx = 0, uint var = 0) const;
 
-    int size() const;
+    uint size() const;
 
     bool allIdentityOnFunc() const;
 };
@@ -136,7 +120,7 @@ struct Term
 template <typename T, typename G>
 class ParamInitializer
 {
-    int param_count;
+    luint param_count;
     std::vector<operators::BoundaryCond<G, T>> dirichlet_bc;
     std::vector<operators::BoundaryCond<G, T>> neumann_bc;
 
@@ -146,12 +130,10 @@ class ParamInitializer
 
     public:
 
-    ParamInitializer(int param_count, int var_name, const prod::Domain1D<G>& domain, 
-                     const std::vector<operators::BoundaryCond<G, T>>& operators, int n_freq = 0);
+    ParamInitializer(luint param_count, uint var_name, const prod::Domain1D<G>& domain, 
+                     const std::vector<operators::BoundaryCond<G, T>>& operators, luint n_freq = 0);
 
     PARAMARR(T)& getParams();
-
-    // PARAMREF(T)& getReferences() const;
 };
 
 template <typename T, typename G> 
@@ -169,40 +151,33 @@ class EquationIndepPart
 
     EquationIndepPart();
 
-    EquationIndepPart(std::vector<Term<T, G>*> terms, const prod::Domain1D<G>& domain, int n_freq = 0);
+    EquationIndepPart(std::vector<Term<T, G>*> terms, const prod::Domain1D<G>& domain, luint n_freq = 0);
 
     std::function<T(G)> getCallable() const;
 
     T operator()(G arg) const;
 
-    T getFourier(int comp_idx) const; // , const prod::Domain1D<G>& domain
+    T getFourier(luint comp_idx) const; // , const prod::Domain1D<G>& domain
 };
-
-// class UpdatableObj{
-//     public:
-//     UpdatableObj();
-
-//     void update();
-// };
 
 
 template <typename T, typename G>
 class UnreducedPartEval
 {
-    int d_ord; // const
-    int p_idx; // const
-    int key; // const
+    uint d_ord; // const
+    luint p_idx; // const
+    uint key; // const
 
     std::vector<Term<T, G>*> terms;
 
     public:
 
-    std::map<int, fourier::CorrectedFourierSeries<T, G>>* series;
+    std::map<uint, fourier::CorrectedFourierSeries<T, G>>* series;
 
     UnreducedPartEval();
 
-    UnreducedPartEval(std::vector<Term<T, G>*> terms, std::map<int, fourier::CorrectedFourierSeries<T, G>>* series, 
-                      int d_ord = 0, int p_idx = 0, int key = 0);
+    UnreducedPartEval(std::vector<Term<T, G>*> terms, std::map<uint, fourier::CorrectedFourierSeries<T, G>>* series, 
+                      uint d_ord = 0, luint p_idx = 0, uint key = 0);
 
     T operator()(G arg) const; // volatile std::map<int, fourier::CorrectedFourierSeries<T, G>>* cur_series, 
 
@@ -212,10 +187,9 @@ class UnreducedPartEval
 template <typename T, typename G>
 class UnreducedPart // : UpdatableObj // : public optimize::UpdatableObj //<T, G>
 {
-    bool empty = true;
     prod::Domain1D<G> domain;
-
     std::vector<Term<T, G>> terms;
+    bool empty = true;
 
     UnreducedPartEval<T, G> eval_func;
     std::vector<UnreducedPartEval<T, G>> grad_funcs;
@@ -225,28 +199,26 @@ class UnreducedPart // : UpdatableObj // : public optimize::UpdatableObj //<T, G
 
     public:
 
-    std::map<int, fourier::CorrectedFourierSeries<T, G>> *series;
+    std::map<uint, fourier::CorrectedFourierSeries<T, G>> *series;
 
     UnreducedPart();
 
-    UnreducedPart(std::vector<Term<T, G>> terms, std::map<int, fourier::CorrectedFourierSeries<T, G>> *series,
-                  const prod::Domain1D<G> &domain, int n_freq = 0);
+    UnreducedPart(std::vector<Term<T, G>> terms, std::map<uint, fourier::CorrectedFourierSeries<T, G>> *series,
+                  const prod::Domain1D<G> &domain, luint n_freq = 0);
 
     void setEvalFunc();
 
-    // void setSeries();
-
     void update();
 
-    int nFreq() const;
+    luint nFreq() const;
 
     T compute(const G arg) const; // Introduced for consistency-based discrepancies
 
-    T computeDeriv(const G arg, int param_idx) const;
+    T computeDeriv(const G arg, luint param_idx) const;
 
-    T getFourier(int comp_idx) const; // , const prod::Domain1D<G>& domain
+    T getFourier(luint comp_idx) const; // , const prod::Domain1D<G>& domain
 
-    T getDerivFourier(int comp_idx, int param_idx) const;    
+    T getDerivFourier(luint comp_idx, luint param_idx) const;    
 };
 
 template <typename T, typename G>
@@ -260,9 +232,9 @@ class Equation
     
     EquationIndepPart<T, G> indep_part;
     UnreducedPart<T, G> unreduced_part;
-    std::vector<std::vector<int>> params_occurence;
+    std::vector<std::vector<uint>> params_occurence;
 
-    std::map<int, fourier::CorrectedFourierSeries<T, G>> *solution_series;
+    std::map<uint, fourier::CorrectedFourierSeries<T, G>> *solution_series;
 
     using iterator = Term<T, G>*;
     iterator begin() {return terms.data();}
@@ -276,36 +248,31 @@ class Equation
 
     Equation(std::vector<Term<T, G>> &terms);
 
-    std::pair<std::set<int>, std::map<int, int>> aggregate_var_info() const;
+    std::pair<std::set<uint>, std::map<uint, uint>> aggregate_var_info() const;
 
-    void setSeries(std::map<int, fourier::CorrectedFourierSeries<T, G>> *solution_series, 
-                    int n_freq, const prod::Domain1D<G>& domain, bool include_heaviside, G heaviside_eps);
+    void setSeries(std::map<uint, fourier::CorrectedFourierSeries<T, G>> *solution_series, 
+                   luint n_freq, const prod::Domain1D<G>& domain, bool include_heaviside, G heaviside_eps);
 
-    std::vector<int> orders();
+    // std::vector<int> orders();
 
-    std::vector<int> variables();
+    // std::vector<int> variables();
 
-    int getParamCount();
+    luint getParamCount();
 
-    std::vector<std::vector<std::pair<int, int>>> getParametersKeys() const; // int param_num
+    std::vector<std::vector<std::pair<uint, luint>>> getParametersKeys() const;
 
-    std::pair<T, std::vector<T>> getODParamMultipliers(const basisfunc::Harmonic<T, G>& basis_exp, int exp_idx, // Any benefit in returning references? 
-                                                       const std::map<int, 
-                                                                      fourier::CorrectedFourierSeries<T,
-                                                                                                      G>>& series,
-                                                       const std::vector<std::vector<std::pair<int, int>>>& keys,
-                                                       const prod::Domain1D<G>& domain
-                                                       ) const;
+    std::pair<T, std::vector<T>> getODParamMultipliers(const basisfunc::Harmonic<T, G>& basis_exp, luint exp_idx, 
+                                                       const std::map<uint, fourier::CorrectedFourierSeries<T, G>>& series,
+                                                       const std::vector<std::vector<std::pair<uint, luint>>>& keys,
+                                                       const prod::Domain1D<G>& domain) const;
 
-    std::pair<T, std::vector<T>> getCParamMultipliers(const std::map<int, 
-                                                                     fourier::CorrectedFourierSeries<T,
-                                                                                                     G>>& series,
-                                                      const std::vector<std::vector<std::pair<int, int>>>& keys,
-                                                      G left, G right
-                                                      ) const;
-}; // , bool total_consistency = false
+    std::pair<T, std::vector<T>> getCParamMultipliers(const std::map<uint, 
+                                                                     fourier::CorrectedFourierSeries<T, G>>& series,
+                                                      const std::vector<std::vector<std::pair<uint, luint>>>& keys,
+                                                      G left, G right) const;
+};
 
 template <typename T, typename G>
-std::pair<std::vector<int>, std::vector<int>> aggregate_system_var_info(const std::vector<Equation<T, G>>& equations); 
+std::pair<std::vector<uint>, std::vector<uint>> aggregate_system_var_info(const std::vector<Equation<T, G>>& equations); 
 
 } // namespace gallite::equation

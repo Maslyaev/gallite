@@ -15,15 +15,18 @@
 #define DEFFUNC(T) std::function<T(T)>
 #endif
 
+typedef unsigned int uint;
+typedef long unsigned int luint;
+
 namespace gallite::fourier{
 
 // using std::vector;
 
 #define PARAMREF(T) std::vector<std::reference_wrapper<T>>
 
-int factorial_straight(int n);
+uint factorial_straight(uint n);
 
-unsigned int bitReverse(unsigned int x, int log2n);
+uint bitReverse(uint x, uint log2n);
 
 // template <typename T, typename G>
 // std::function<T(G)> constructExpPart(std::vector<std::function<T(G)>> intrinsic_coeffs,
@@ -31,30 +34,30 @@ unsigned int bitReverse(unsigned int x, int log2n);
 
 template <typename T, typename G>
 std::vector<basisfunc::TermExpEvalPart<T, G>>
-    constructExpPart(std::vector<std::tuple<std::vector<std::function<T(G)>>, T, int>> term_eval_components);
+    constructExpPart(std::vector<std::tuple<std::vector<std::function<T(G)>>, T, uint>> term_eval_components);
 
 // std::function<T(G)> 
 
 template <typename T>
-array::Array<T> fftfreq(int n, T d);
+array::Array<T> fftfreq(luint n, T d);
 
 template <typename T>
 array::Array<T> fft(array::Array<T> f);
 
 template <typename T>
-array::Array<T> ifft(array::Array<T> padded_arr, int original_comp_count = 0);
+array::Array<T> ifft(array::Array<T> padded_arr, luint original_comp_count = 0);
 
 template<class T>
-void performFFT_bitwise(const array::Array<T>& a, array::Array<T>& b, int log2n);
+void performFFT_bitwise(const array::Array<T>& a, array::Array<T>& b, uint log2n);
 
 template<class T>
-void performIFFT_bitwise(const array::Array<T>& a, array::Array<T>& b, int log2n);
+void performIFFT_bitwise(const array::Array<T>& a, array::Array<T>& b, uint log2n);
 
 template <typename T>
-array::Array<T> performFFT_req(array::Array<T> f, int n_freq, int s = 1);
+array::Array<T> performFFT_req(array::Array<T> f, luint n_freq, luint s = 1);
 
 template <typename T>
-array::Array<T> performIFFT(array::Array<T> f, int n_freq, int s = 1);
+array::Array<T> performIFFT(array::Array<T> f, luint n_freq, luint s = 1);
 
 template <typename T, typename G>
 array::Array<T> fourierCoeffToIntegration(array::Array<T> fourier_coeffs, prod::Domain1D<G> domain);
@@ -62,7 +65,8 @@ array::Array<T> fourierCoeffToIntegration(array::Array<T> fourier_coeffs, prod::
 template <typename T, typename G>
 class CorrectedFourierSeries { // : basisfunc::BasisFunction
     public:
-    int order;
+    uint var;
+    uint order; // "long" int taken to account for vector.size method!
 
     std::vector<basisfunc::Harmonic<T, G>> harmonic_terms; // why there is an issue?
     PARAMREF(T) A_n;
@@ -74,59 +78,58 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
     // array::Array<G*> discont_loc; // projected discontinuities location 
     PARAMREF(T) b_n;
 
-    void setPolynomialComps(int order, prod::Domain1D<G> domain, bool include_heaviside,
+    void setPolynomialComps(uint order, prod::Domain1D<G> domain, bool include_heaviside,
                             std::vector<basisfunc::Monomial<T, G>> polynomial_comp = {},
                             std::vector<basisfunc::Monomial<T, G>> heaviside_comp = {});
 
-    std::tuple<int, int, int> comp_num;
-    int var;
+    std::tuple<luint, luint, luint> comp_num;
 
     CorrectedFourierSeries();
 
-    CorrectedFourierSeries(int var, int order, prod::Domain1D<G> domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
-                           int fourier_trunk_num = 0, bool include_heaviside = true,
+    CorrectedFourierSeries(uint var, uint order, prod::Domain1D<G> domain,
+                           luint fourier_trunk_num = 0, bool include_heaviside = true,
                            std::vector<basisfunc::Monomial<T, G>> polynomial_comp = {},
                            std::vector<basisfunc::Monomial<T, G>> heaviside_comp = {}
                            );
 
-    CorrectedFourierSeries(int var, int order, prod::Domain1D<G> domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
+    CorrectedFourierSeries(uint var, uint order, prod::Domain1D<G> domain,
                            std::vector<G> freq, bool include_heaviside = true,
                            std::vector<basisfunc::Monomial<T, G>> polynomial_comp = {},
                            std::vector<basisfunc::Monomial<T, G>> heaviside_comp = {}
                            );
 
-    CorrectedFourierSeries(int var, int order, prod::Domain1D<G> domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
+    CorrectedFourierSeries(uint var, uint order, prod::Domain1D<G> domain,
                            array::Array<G> freq, bool include_heaviside = true,
                            std::vector<basisfunc::Monomial<T, G>> polynomial_comp = {},
                            std::vector<basisfunc::Monomial<T, G>> heaviside_comp = {}
                            );
 
-    CorrectedFourierSeries(int var, int order, prod::Domain1D<G> domain, // Make polymorphic in relation to freq_num vs freq_vals vs harmonics 
-                           std::vector<basisfunc::Harmonic<T, G>> harmonic_comp, //G domain_right = static_cast<G> (1.),
+    CorrectedFourierSeries(uint var, uint order, prod::Domain1D<G> domain,
+                           std::vector<basisfunc::Harmonic<T, G>> harmonic_comp,
                            bool include_heaviside = true,
                            std::vector<basisfunc::Monomial<T, G>> polynomial_comp = {},
                            std::vector<basisfunc::Monomial<T, G>> heaviside_comp = {}
                            );
 
-    int getParamCount() const;
+    luint getParamCount() const;
 
-    std::function<T(G)> createCallable(int d_ord) const;
+    std::function<T(G)> createCallable(uint d_ord) const;
 
-    T operator()(G arg, int d_ord = 0) const;
+    T operator()(G arg, uint d_ord = 0) const;
 
-    array::Array<T> operator()(array::Array<G> arg, int d_ord = 0) const;
+    array::Array<T> operator()(array::Array<G> arg, uint d_ord = 0) const;
 
     // array::Array<T> operator()(array::Array<std::complex<T>> arg) const;
 
     void setCoeffRef(PARAMREF(T)& parameters);
 
-    std::tuple<std::function<T(G)>, T, int> getFactor(const int index, int diff_ord = 0) const;
+    std::tuple<std::function<T(G)>, T, uint> getFactor(luint index, uint diff_ord = 0) const;
 
-    std::tuple<std::function<T(G)>, T, int> getHarmonicFactor(const int index, int diff_ord = 0) const;
+    std::tuple<std::function<T(G)>, T, uint> getHarmonicFactor(luint index, uint diff_ord = 0) const;
 
-    std::tuple<std::function<T(G)>, T, int> getPolynomialFactor(const int index, int diff_ord = 0) const;
+    std::tuple<std::function<T(G)>, T, uint> getPolynomialFactor(luint index, uint diff_ord = 0) const;
 
-    std::tuple<std::function<T(G)>, T, int> getHeavisideFactor(const int index, int diff_ord = 0) const;
+    std::tuple<std::function<T(G)>, T, uint> getHeavisideFactor(luint index, uint diff_ord = 0) const;
 
     void logComponents() const;
 };

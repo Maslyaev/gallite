@@ -9,6 +9,8 @@
 
 #include "array/array.hpp"
 
+typedef unsigned int uint;
+
 namespace gallite::operators{
 
 enum class CondType{
@@ -20,19 +22,20 @@ enum class CondType{
 
 template <typename GridType, typename ValType>
 struct BoundaryCond{
-    bool condset;
-    CondType bctype;
-
-    int var;
-    std::vector<int> diff_axes;    
+    uint var;
     GridType loc;
     ValType value;
 
+    CondType bctype;
+    std::vector<uint> diff_axes;    
+
+    // bool condset;
+
     BoundaryCond();
     
-    BoundaryCond(int var, GridType loc, ValType value, CondType type);
+    BoundaryCond(uint var, GridType loc, ValType value, CondType type);
 
-    BoundaryCond(int var, GridType loc, ValType value, std::vector<int> diff_axes);
+    BoundaryCond(uint var, GridType loc, ValType value, std::vector<uint> diff_axes);
 
     CondType type() const; 
 };

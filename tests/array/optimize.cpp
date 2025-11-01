@@ -45,19 +45,19 @@ void runOptimizeTest()
         legendre_positions.at(init_idx) = init_pos_generator(init_idx, legendre_poly_ord);
     
     // polynomain parameters:
-    T a = static_cast <T> (1.);
-    T b = static_cast <T> (2.);
-    T c = static_cast <T> (-5.);  
+    T a = T(1.);
+    T b = T(2.);
+    T c = T(-5.);  
     std::function<T(T)> square_func = std::function<T(T)>([a, b, c](T arg)
-                                                          {return a * std::pow(arg, 2) + b * arg + c;});
+                                                          {return a * std::pow(arg, T(2.)) + b * arg + c;});
 
     std::function<T(T)> square_func_deriv = std::function<T(T)>([a, b, c](T arg)
                                                                 {return T(2) * a * arg + b;});
 
-    std::vector<T> init_pos_sq = {static_cast <T> (-5.) + (-b - std::sqrt(std::pow(b, 2) - static_cast <T> (4.)*a*c))/
-                                  (static_cast <T> (2.)*a),
-                                  static_cast <T> (5.) + (- b + std::sqrt(std::pow(b, 2) - static_cast <T> (4.)*a*c))/
-                                  (static_cast <T> (2.)*a)}; // TODO: refine conversions
+    std::vector<T> init_pos_sq = {T(-5.) + (-b - std::sqrt(std::pow(b, T(2.)) - T(4.)*a*c))/
+                                  (T(2.)*a),
+                                  T(5.) + (- b + std::sqrt(std::pow(b, T(2.)) - T(4.)*a*c))/
+                                  (T(2.)*a)}; // TODO: refine conversions
 
     std::vector<T> roots;
     roots.reserve(2);
@@ -80,25 +80,25 @@ void runOptimizeTest()
 
     if constexpr (std::is_same<T, complexf>::value || std::is_same<T, complexd>::value || std::is_same<T, complexdd>::value)
     {
-        TEST_ASSERT((std::abs(roots[0] - (- b - std::sqrt(std::pow(b, 2) - static_cast <T> (4.)*a*c))/
-                    (static_cast <T> (2.)*a)) < std::abs(eps) &&
-                    std::abs(roots[1] - (- b + std::sqrt(std::pow(b, 2) - static_cast <T> (4.)*a*c))/
-                    (static_cast <T> (2.)*a)) < std::abs(eps))   ||
-                    (std::abs(roots[1] - (- b - std::sqrt(std::pow(b, 2) - static_cast <T> (4.)*a*c))/
-                    (static_cast <T> (2.)*a)) < std::abs(eps) && 
-                    std::abs(roots[0] - (- b + std::sqrt(std::pow(b, 2) - static_cast <T> (4.)*a*c))/
-                    (static_cast <T> (2.)*a)) < std::abs(eps)));
+        TEST_ASSERT((std::abs(roots[0] - (- b - std::sqrt(std::pow(b, T(2.)) - T(4.)*a*c))/
+                        (T(2.)*a)) < std::abs(eps) &&
+                     std::abs(roots[1] - (- b + std::sqrt(std::pow(b, T(2.)) - T(4.)*a*c))/
+                        (T(2.)*a)) < std::abs(eps))   ||
+                    (std::abs(roots[1] - (- b - std::sqrt(std::pow(b, T(2.)) - T(4.)*a*c))/
+                        (T(2.)*a)) < std::abs(eps) && 
+                     std::abs(roots[0] - (- b + std::sqrt(std::pow(b, T(2.)) - T(4.)*a*c))/
+                        (T(2.)*a)) < std::abs(eps)));
     }
     else if constexpr (std::is_same<T, float>::value || std::is_same<T, double>::value || std::is_same<T, long double>::value)
     {
-        TEST_ASSERT((std::abs(roots[0] - (- b - std::sqrt(std::pow(b, 2) - static_cast <T> (4.)*a*c))/
-                    (static_cast <T> (2.)*a)) < eps &&
-                    std::abs(roots[1] - (- b + std::sqrt(std::pow(b, 2) - static_cast <T> (4.)*a*c))/
-                    (static_cast <T> (2.)*a)) < eps)   ||
-                    (std::abs(roots[1] - (- b - std::sqrt(std::pow(b, 2) - static_cast <T> (4.)*a*c))/
-                    (static_cast <T> (2.)*a)) < eps && 
-                    std::abs(roots[0] - (- b + std::sqrt(std::pow(b, 2) - static_cast <T> (4.)*a*c))/
-                    (static_cast <T> (2.)*a)) < eps));
+        TEST_ASSERT((std::abs(roots[0] - (- b - std::sqrt(std::pow(b, T(2.)) - T(4.)*a*c))/
+                    (T(2.)*a)) < eps &&
+                    std::abs(roots[1] - (- b + std::sqrt(std::pow(b, T(2.)) - T(4.)*a*c))/
+                    (T(2.)*a)) < eps)   ||
+                    (std::abs(roots[1] - (- b - std::sqrt(std::pow(b, T(2.)) - T(4.)*a*c))/
+                    (T(2.)*a)) < eps && 
+                    std::abs(roots[0] - (- b + std::sqrt(std::pow(b, T(2.)) - T(4.)*a*c))/
+                    (T(2.)*a)) < eps));
     }
 }
 
@@ -108,7 +108,7 @@ void runVectOptTest()
     G eps = static_cast<G> (1E-6);
 
     std::function<T(Array<T>)> f1([](Array<T> params){return params.at(0) + params.at(1) - static_cast<T>(1.);});
-    std::function<T(Array<T>)> f2([](Array<T> params){return params.at(1) - std::pow(params.at(0), 2) + static_cast<T>(5.);});
+    std::function<T(Array<T>)> f2([](Array<T> params){return params.at(1) - std::pow(params.at(0), T(2.)) + static_cast<T>(5.);});
 
     std::function<T(Array<T>)> f1_1([](Array<T> params){return static_cast<T>(1.);});
     std::function<T(Array<T>)> f1_2([](Array<T> params){return static_cast<T>(1.);});

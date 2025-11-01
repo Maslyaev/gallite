@@ -10,17 +10,21 @@
 #include <stdexcept>
 // #include <algorithm>
 
-#ifndef complexf
-#define complexf std::complex<float>
-#endif
+typedef std::complex<float> complexf;
+typedef std::complex<double> complexd;
+typedef std::complex<long double> complexdd;
 
-#ifndef complexd
-#define complexd std::complex<double>
-#endif
+// #ifndef complexf
+// #define complexf std::complex<float>
+// #endif
 
-#ifndef complexdd
-#define complexdd std::complex<long double>
-#endif
+// #ifndef complexd
+// #define complexd std::complex<double>
+// #endif
+
+// #ifndef complexdd
+// #define complexdd std::complex<long double>
+// #endif
 
 namespace gallite::pythontools
 {

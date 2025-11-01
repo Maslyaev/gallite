@@ -57,41 +57,41 @@ namespace gallite{
 // static PyTypeObject solutionType;
 
 
-void parseTermDictElem(PyObject* pylist, std::pair<int, std::vector<std::vector<int>>>& term_info); // maybe, switch to unsigned int?
+void parseTermDictElem(PyObject* pylist, std::pair<uint, std::vector<std::vector<uint>>>& term_info); // maybe, switch to unsigned int?
 
 template <typename T, typename G>
-std::pair<int, std::vector<equation::Factor<T, G>>> formFactors(std::vector<std::vector<int>> vars, // Switch elsewhere to int?
-                                                                std::vector<std::vector<int>> term_deriv_axes,
-                                                                std::vector<int> powers,
+std::pair<uint, std::vector<equation::Factor<T, G>>> formFactors(std::vector<std::vector<uint>> vars, // Switch elsewhere to int?
+                                                                std::vector<std::vector<uint>> term_deriv_axes,
+                                                                std::vector<uint> powers,
                                                                 std::vector<onfunc::AbstractFuncOnFunc<T>*> &funcs_on_funcs);
 
-std::pair<int, int> getANNCounts(PyObject* ann);
+std::pair<uint, uint> getANNCounts(PyObject* ann);
 
 template <typename T, typename G>
-std::pair<int, equation::Term<T, G>> termFromPythonic(PyObject* term_pydict,
+std::pair<uint, equation::Term<T, G>> termFromPythonic(PyObject* term_pydict,
                                                       PyObject* numpy,
                                                       PyObject* torch);
 
 template <typename T, typename G>
-std::pair<int, std::vector<equation::Equation<T, G>>> errorEquationsCreation(); // static 
+std::pair<uint, std::vector<equation::Equation<T, G>>> errorEquationsCreation(); // static 
 
 template <typename T, typename G>
-std::pair<int, std::vector<equation::Equation<T, G>>> prepareEquations(PyObject* system_pylist,
+std::pair<uint, std::vector<equation::Equation<T, G>>> prepareEquations(PyObject* system_pylist,
                                                                        PyObject* numpy,
                                                                        PyObject* torch,
                                                                        prod::Domain1D<G>& domain);
 
 template <typename T, typename G>
-std::pair<int, array::Array<T>> errorGridCreation(); // static 
+std::pair<uint, array::Array<T>> errorGridCreation(); // static 
 
 template <typename T>
-std::pair<int, array::Array<T>> prepareGrid(PyObject* pygrid, PyObject* numpy, PyObject* torch);
+std::pair<uint, array::Array<T>> prepareGrid(PyObject* pygrid, PyObject* numpy, PyObject* torch);
 
 template <typename T, typename G>
-std::pair<int, std::vector<operators::BoundaryCond<G, T>>> errorCondCreation(); // static 
+std::pair<uint, std::vector<operators::BoundaryCond<G, T>>> errorCondCreation(); // static 
 
 template <typename G, typename T>
-std::pair<int, std::vector<operators::BoundaryCond<G, T>>> prepareCond(PyObject* cond_pylist, 
+std::pair<uint, std::vector<operators::BoundaryCond<G, T>>> prepareCond(PyObject* cond_pylist, 
                                                                        PyObject* numpy,
                                                                        PyObject* torch, 
                                                                        prod::Domain1D<G>& domain);

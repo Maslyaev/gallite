@@ -9,34 +9,20 @@
 
 #include "core/operator.hpp"
 
-#ifndef complexf
-#define complexf std::complex<float>
-#endif
+typedef unsigned int uint;
+typedef long unsigned int luint;
 
-#ifndef complexd
-#define complexd std::complex<double>
-#endif
-
-#ifndef complexdd
-#define complexdd std::complex<long double>
-#endif
+typedef std::complex<float> complexf;
+typedef std::complex<double> complexd;
+typedef std::complex<long double> complexdd;
 
 namespace gallite::operators{
-
-// enum class CondType{
-//     Operator,
-//     Dirichlet,
-//     Neumann,
-//     Periodic
-// };
-
 
 template <typename GridType, typename ValType>
 BoundaryCond<GridType, ValType>::BoundaryCond(){}
 
-
 template <typename GridType, typename ValType>
-BoundaryCond<GridType, ValType>::BoundaryCond(int var, GridType loc, ValType value, CondType type)
+BoundaryCond<GridType, ValType>::BoundaryCond(uint var, GridType loc, ValType value, CondType type)
 : var(var), loc(loc), value(value), bctype(type)
 {
     switch (bctype)
@@ -45,7 +31,7 @@ BoundaryCond<GridType, ValType>::BoundaryCond(int var, GridType loc, ValType val
         diff_axes = {};
         break;
     case CondType::Neumann:
-        diff_axes = {0};
+        diff_axes = {uint(0)};
         break;
     case CondType::Periodic:
         throw std::runtime_error("Periodic bconds are not yet implemented.");
@@ -57,7 +43,7 @@ BoundaryCond<GridType, ValType>::BoundaryCond(int var, GridType loc, ValType val
 }
 
 template <typename GridType, typename ValType>
-BoundaryCond<GridType, ValType>::BoundaryCond(int var, GridType loc, ValType value, std::vector<int> diff_axes)
+BoundaryCond<GridType, ValType>::BoundaryCond(uint var, GridType loc, ValType value, std::vector<uint> diff_axes)
 : var(var), loc(loc), value(value), diff_axes(diff_axes)
 {
     switch (diff_axes.size())

@@ -7,6 +7,12 @@
 
 #include "array/array.hpp"
 
+typedef long unsigned int luint;
+
+// #ifndef luint
+// #define luint long unsigned int
+// #endif
+
 namespace gallite::linalg
 {
 
@@ -26,10 +32,10 @@ private:
 template <typename T, typename G>
 G norm(const array::Array<T>& A, int ord);
 
-array::Array<int> formPMatrix(array::Array<int> p);
+array::Array<luint> formPMatrix(array::Array<luint> p);
 
 template <typename T>
-std::tuple<array::Array<T>, array::Array<T>, array::Array<int>> lup(array::Array<T>& A, bool det_check = true);
+std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Array<T>& A, bool det_check = true);
 
 template <typename T>
 std::tuple<array::Array<T>, array::Array<T>, array::Array<T>> diagScaling(array::Array<T>& A, array::Array<T>& b);

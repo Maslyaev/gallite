@@ -70,10 +70,10 @@ void runProdTest()
         // TODO: implement quadrature test, even though the cur. implementation values are correct
     }
 
-    std::function<T(T)> val_poly_3 = std::function<T(T)>([](T arg){return std::pow(arg, 3);});
+    std::function<T(T)> val_poly_3 = std::function<T(T)>([](T arg){return std::pow(arg, T(3.));});
     TEST_ASSERT(std::abs(quad_integrate<T, T>(val_poly_3, poly, -1, 1)) < eps);
 
-    std::function<T(T)> val_poly_2 = std::function<T(T)>([](T arg){return std::pow(arg, 2);});
+    std::function<T(T)> val_poly_2 = std::function<T(T)>([](T arg){return std::pow(arg, T(2.));});
     TEST_ASSERT(std::abs(quad_integrate<T, T>(val_poly_2, poly, 0, 3) - T(27./3.)) < eps);
 
     Array<T> disconts_1 = linspace<T>(static_cast<T> (-1.), static_cast<T> (1.), 512);

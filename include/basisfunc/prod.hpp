@@ -8,6 +8,9 @@
 #include "array/array.hpp"
 #include "basisfunc/basis.hpp"
 
+typedef unsigned int uint;
+typedef long unsigned int luint;
+
 namespace gallite::prod{
 
 // template <typename T>
@@ -22,11 +25,11 @@ bool floatCloseToInt(T value, T eps);
 template <typename T>
 bool complexCloseToInt(T value, T eps);
 
-int factorial_stirling(int n);
+uint factorial_stirling(uint n);
 
-int factorial_straight(int n);
+uint factorial_straight(uint n);
 
-int combnum(int n, int k);
+uint combnum(uint n, uint k);
 
 template <typename T>
 class LegendrePoly {
@@ -42,11 +45,11 @@ class LegendrePoly {
     array::Array<T> quadrature_coeff;
 
     public:
-    int order;
+    uint order;
 
     LegendrePoly();
 
-    LegendrePoly(int order);
+    LegendrePoly(uint order);
 
     array::Array<T> operator()(array::Array<T> inp);
 
@@ -64,14 +67,14 @@ template <typename T, typename G>
 T quad_integrate(const std::function<T(G)>& func, const LegendrePoly<G>& poly, G left, G right);
 
 template <typename T>
-array::Array<T> arrayFromGridFunc(std::function<T(std::tuple<int, int>)> grid_func, 
-                                  int subdomain_idx, int domain_size);
+array::Array<T> arrayFromGridFunc(std::function<T(std::tuple<luint, luint>)> grid_func, 
+                                  luint subdomain_idx, luint domain_size);
 
 template <typename T, typename G>
 T quad_integrate(const std::vector<basisfunc::TermExpEvalPart<T, G>>& func,
-                 const std::vector<std::pair<T, std::function<G(std::tuple<int, int>)>>>& grid_eval_part,
+                 const std::vector<std::pair<T, std::function<G(std::tuple<luint, luint>)>>>& grid_eval_part,
                  const LegendrePoly<G>& poly,
-                 int interval_idx, G left, G right);
+                 luint interval_idx, G left, G right);
 
 template <typename G>
 struct Domain1D{
@@ -83,16 +86,16 @@ struct Domain1D{
 
     Domain1D(G left, G right, 
              array::Array<G>& discontinuities,
-             int legendre_poly_order = 5); 
+             uint legendre_poly_order = 5); 
 
     Domain1D(array::Array<G>& grid, // Implement optional integration method?
-             int legendre_poly_order = 5);              
+             uint legendre_poly_order = 5);              
     
     void setFreqs(array::Array<G>& freqs);
 
     array::Array<G>& getFreqs();
 
-    long unsigned int size() const;
+    luint size() const;
 
     G left() const;
 
@@ -113,7 +116,7 @@ T integrate_GQ(const std::function<T(G)>& func, const Domain1D<G>& domain);
 
 template <typename T, typename G>
 T integrate_GQ(const std::vector<basisfunc::TermExpEvalPart<T, G>>& func,
-               const std::vector<std::pair<T, std::function<G(std::tuple<int, int>)>>>& grid_eval_part,
+               const std::vector<std::pair<T, std::function<G(std::tuple<luint, luint>)>>>& grid_eval_part,
                const Domain1D<G>& domain);
 
 } // namespace gallite::basisfun

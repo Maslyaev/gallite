@@ -9,17 +9,24 @@
 #include "array/array.hpp"
 #include "basisfunc/basis.hpp"
 
-#ifndef complexf
-#define complexf std::complex<float>
-#endif
+typedef unsigned int uint;
 
-#ifndef complexd
-#define complexd std::complex<double>
-#endif
+typedef std::complex<float> complexf;
+typedef std::complex<double> complexd;
+typedef std::complex<long double> complexdd;
 
-#ifndef complexdd
-#define complexdd std::complex<long double>
-#endif
+
+// #ifndef complexf
+// #define complexf std::complex<float>
+// #endif
+
+// #ifndef complexd
+// #define complexd std::complex<double>
+// #endif
+
+// #ifndef complexdd
+// #define complexdd std::complex<long double>
+// #endif
 
 namespace gallite::basisfunc{
 
@@ -78,7 +85,7 @@ Harmonic<T, G> operator*(Harmonic<T, G> left, Harmonic<T, G> right)
 }
 
 template <typename T, typename G>
-Monomial<T, G>::Monomial(int power, std::function<T(G)> intrinsic_coeff, std::function<G(G)> on_arg)
+Monomial<T, G>::Monomial(uint power, std::function<T(G)> intrinsic_coeff, std::function<G(G)> on_arg)
 : power(power), intrinsic_coeff(intrinsic_coeff), on_arg(on_arg)
 {
     // example of an on_arg function is [t_0](T arg){return arg - t_0}
@@ -87,22 +94,22 @@ Monomial<T, G>::Monomial(int power, std::function<T(G)> intrinsic_coeff, std::fu
                                         (G arg, int power = -1)
                                         {
                                             if (power == -1)
-                                                power = pow_from_base;
+                                                power = static_cast<int>(pow_from_base);
                                             T cast_val = static_cast<T>(func(arg));
 
-                                            return intrinsic_coeff(arg) * std::pow(cast_val, power);
+                                            return intrinsic_coeff(arg) * std::pow(cast_val, T(power));
                                         });
 }
 
 template <typename T, typename G>
-T Monomial<T, G>::operator()(G arg, int d_ord, int power) const
+T Monomial<T, G>::operator()(G arg, uint d_ord, int power) const
 {
     if (d_ord == 0)
     {
         if (power == -1)
-            power = this->power;
+            power = static_cast<int>(this->power);
         T cast_val = static_cast<T>(this->on_arg(arg));
-        T finval = intrinsic_coeff(arg) * std::pow(cast_val, power); 
+        T finval = intrinsic_coeff(arg) * std::pow(cast_val, T(power)); 
 
         return finval;  
     }
@@ -113,16 +120,16 @@ T Monomial<T, G>::operator()(G arg, int d_ord, int power) const
 }
 
 template <typename T, typename G>
-T Monomial<T, G>::diff(G arg, int d_ord) const
+T Monomial<T, G>::diff(G arg, uint d_ord) const
 {
     // Modify to return linear func if order is 1 and lower 
-    if (power - d_ord >= 0)
+    if (power >= d_ord)
     {
         int from_powers(1.);
-        for (int ord_f = power; ord_f > power - d_ord; ord_f--)
+        for (uint ord_f = power; ord_f > power - d_ord; ord_f--)
             from_powers *= ord_f;
         
-        return T(from_powers) * this->operator()(arg, 0, power - d_ord);
+        return T(from_powers) * this->operator()(arg, 0, static_cast<int>(power - d_ord));
     }
     else
     {
@@ -139,19 +146,19 @@ Harmonic<T, G>::Harmonic(G freq, std::function<T(G)> intrinsic_coeff)
 }
 
 template <typename T, typename G>
-T Harmonic<T, G>::operator()(G arg, int d_ord) const
+T Harmonic<T, G>::operator()(G arg, uint d_ord) const
 {
     if (d_ord == 0)
         return intrinsic_coeff(arg) * std::exp(exponent * arg);
     else
-        return std::pow(exponent, d_ord) * intrinsic_coeff(arg) * std::exp(exponent * arg);
+        return std::pow(exponent, T(d_ord)) * intrinsic_coeff(arg) * std::exp(exponent * arg);
 }
 
 template <typename T, typename G>
 TermExpEvalPart<T, G>::TermExpEvalPart(){} //  : eval_components(nullptr) 
 
 template <typename T, typename G>
-TermExpEvalPart<T, G>::TermExpEvalPart(std::tuple<std::vector<std::function<T(G)>>, T, int> eval_components)
+TermExpEvalPart<T, G>::TermExpEvalPart(std::tuple<std::vector<std::function<T(G)>>, T, uint> eval_components)
 : eval_components(eval_components){}
 
 template <typename T, typename G>
@@ -169,7 +176,7 @@ void TermExpEvalPart<T, G>::createEval()
 
 
                                             T res = coeff_val * std::exp(std::get<1>(eval_components) * static_cast<T>(arg)) *
-                                                static_cast<T>(std::pow(arg, std::get<2>(eval_components))); 
+                                                static_cast<T>(std::pow(arg, G(std::get<2>(eval_components)))); 
                                             return res;
                                          });
 }

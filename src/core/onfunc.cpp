@@ -13,17 +13,24 @@
 #include "pythontools/pythonmisc.hpp"
 #include "core/onfunc.hpp"
 
-#ifndef complexf
-#define complexf std::complex<float>
-#endif
+typedef unsigned int uint;
+typedef long unsigned int luint;
 
-#ifndef complexd
-#define complexd std::complex<double>
-#endif
+typedef std::complex<float> complexf;
+typedef std::complex<double> complexd;
+typedef std::complex<long double> complexdd;
 
-#ifndef complexdd
-#define complexdd std::complex<long double>
-#endif
+// #ifndef complexf
+// #define complexf std::complex<float>
+// #endif
+
+// #ifndef complexd
+// #define complexd std::complex<double>
+// #endif
+
+// #ifndef complexdd
+// #define complexdd std::complex<long double>
+// #endif
 
 namespace gallite::onfunc
 {
@@ -43,7 +50,7 @@ const std::function<T(T)> mapUfuncsCallable(const char *name)
     }
 
     throw std::runtime_error("Missing function name");
-    return std::function<T(T)>([](T arg) -> T{ return static_cast <T> (0.);});
+    return std::function<T(T)>([](T arg) {UNUSED(arg); return static_cast <T> (0.);}); // -> T
 }
 
 template <typename T>
@@ -61,7 +68,7 @@ const std::function<T(T)> mapUfuncsDerivs(const char * name)
     }
 
     throw std::runtime_error("Missing function name");
-    return std::function<T(T)>([](T arg) -> T{ return static_cast <T> (0.);});
+    return std::function<T(T)>([](T arg) {UNUSED(arg); return static_cast <T> (0.);}); // -> T
 }
 
 
@@ -69,11 +76,14 @@ template <typename T>
 AbstractCoeff<T>::AbstractCoeff()
 : raw_func(0.)
 {
-    func = std::function<T(const T)>([val = this->raw_func](T arg){return val;});
+    func = std::function<T(const T)>([val = this->raw_func](T arg){UNUSED(arg); return val;});
 }
 
 template <typename T>
-void AbstractCoeff<T>::setIndepFuncRecalcParams(T a, T b){}
+void AbstractCoeff<T>::setIndepFuncRecalcParams(T a, T b)
+{
+    UNUSED(a); UNUSED(b);
+}
 
 template <typename T>
 T AbstractCoeff<T>::operator()(const T arg) const
@@ -99,25 +109,28 @@ void AbstractCoeff<T>::setValuesOnDomain(const prod::Domain1D<T>& domain, bool i
     std::tie(this->quad_points_val, this->grid_points_val, this->discont_based_val) = 
         domain.valsFromFunc(this->func, include_discont, eps);
 
-    this->coeff_quad_points = std::function<T(std::tuple<int, int>)>([arg_arr = &(this->quad_points_val)](std::tuple<int, int> arg)
-                                                                     {
-                                                                         return (*arg_arr).at(arg);
-                                                                     });
+    this->coeff_quad_points = 
+        std::function<T(std::tuple<luint, luint>)>([arg_arr = &(this->quad_points_val)](std::tuple<luint, luint> arg)
+                                                   {
+                                                       return (*arg_arr).at(arg);
+                                                   });
 
-    this->coeff_init_end = std::function<T(std::tuple<int, int>)>([arg_arr = &(this->grid_points_val)](std::tuple<int, int> arg)
-                                                                  {
-                                                                      return (*arg_arr).at(arg);
-                                                                  });
+    this->coeff_init_end = 
+        std::function<T(std::tuple<luint, luint>)>([arg_arr = &(this->grid_points_val)](std::tuple<luint, luint> arg)
+                                                   {
+                                                       return (*arg_arr).at(arg);
+                                                   });
 
-    this->coeff_discont_based = std::function<T(std::tuple<int, int>)>([arg_arr = &(this->discont_based_val)](std::tuple<int, int> arg)
-                                                                       {
-                                                                           return (*arg_arr).at(arg);
-                                                                       });
+    this->coeff_discont_based = 
+        std::function<T(std::tuple<luint, luint>)>([arg_arr = &(this->discont_based_val)](std::tuple<luint, luint> arg)
+                                                   {
+                                                       return (*arg_arr).at(arg);
+                                                   });
 }
 
 
 template <typename T>
-std::function<T(std::tuple<int, int>)> AbstractCoeff<T>::callOnDomain(int mode)
+std::function<T(std::tuple<luint, luint>)> AbstractCoeff<T>::callOnDomain(int mode)
 {
     switch (mode)
     {
@@ -128,21 +141,21 @@ std::function<T(std::tuple<int, int>)> AbstractCoeff<T>::callOnDomain(int mode)
     case 2:
         return this->coeff_discont_based;        
     default:
-        return std::function<T(std::tuple<int, int>)>([](std::tuple<int, int> arg){return T(0.);});
+        return std::function<T(std::tuple<luint, luint>)>([](std::tuple<luint, luint> arg){UNUSED(arg); return T(0.);});
     }    
 }
 
 
 template <typename T>
 LambdaCoeff<T>::LambdaCoeff()
-: raw_func(std::function<T(const T)>([](T arg){return T(1.);})), AbstractCoeff<T>() 
+: AbstractCoeff<T>(), raw_func(std::function<T(const T)>([](T arg){UNUSED(arg); return T(1.);}))
 {
     setIndepFuncRecalcParams();
 }
 
 template <typename T>
 LambdaCoeff<T>::LambdaCoeff(std::function<T(const T)> func)
-: raw_func(func), AbstractCoeff<T>()
+: AbstractCoeff<T>(), raw_func(func)
 {
     setIndepFuncRecalcParams();
 }
@@ -172,7 +185,7 @@ void LambdaCoeff<T>::setIndepFuncRecalcParams(T a, T b)
 template <typename T>
 LambdaCoeff<T> *noEvalCoeff()
 {
-    return new LambdaCoeff<T>(std::function<T(T)>([](const T arg){return T(1.);}));
+    return new LambdaCoeff<T>(std::function<T(T)>([](const T arg){UNUSED(arg); return T(1.);}));
 }
 
 template <typename T>
@@ -184,7 +197,7 @@ PyCallableCoeff<T>::PyCallableCoeff()
 
 template <typename T>
 PyCallableCoeff<T>::PyCallableCoeff(PyObject* raw_func)
-: raw_func(nullptr), AbstractCoeff<T>()
+: AbstractCoeff<T>(), raw_func(nullptr)
 {
     const_cast<PyObject* &>(this->raw_func) = Py_NewRef(raw_func); 
     Py_IncRef(raw_func);
@@ -238,25 +251,25 @@ template <typename T>
 AbstractFuncOnFunc<T>::AbstractFuncOnFunc() : is_identity(false) {}
 
 template <typename T>
-AbstractFuncOnFunc<T>::AbstractFuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, bool is_identity)
+AbstractFuncOnFunc<T>::AbstractFuncOnFunc(std::vector<uint> vars, std::vector<uint> deriv_orders, bool is_identity)
 : vars(vars), deriv_orders(deriv_orders), is_identity(is_identity)
 {
     this->checkIntegrity(vars.size());
 }
 
 template <typename T>
-void AbstractFuncOnFunc<T>::checkIntegrity(const int dfuncs_size)
+void AbstractFuncOnFunc<T>::checkIntegrity(luint dfuncs_size)
 {
-    unsigned int vsize = vars.size();
+    luint vsize = vars.size();
     if (vsize != deriv_orders.size() || deriv_orders.size() != dfuncs_size)
     {
         std::cout << "vsize " << vsize << " , d_ord size" << deriv_orders.size() << ", d_func_size" << dfuncs_size << '\n';
         throw std::invalid_argument("Detected mismatch between derivative orders, variables and passed derivatives.");
     }
     
-    for (unsigned int arg_idx = 0; arg_idx < vsize; arg_idx++)
+    for (luint arg_idx = 0; arg_idx < vsize; arg_idx++)
     {
-        for (unsigned int other_idx = 0; other_idx < vsize; other_idx++)
+        for (luint other_idx = 0; other_idx < vsize; other_idx++)
         {
             if (arg_idx == other_idx)
                 continue;
@@ -271,13 +284,15 @@ void AbstractFuncOnFunc<T>::checkIntegrity(const int dfuncs_size)
 template <typename T>
 T AbstractFuncOnFunc<T>::operator()(const std::vector<T> arg) const
 {
+    UNUSED(arg);
     std::cout << "Warning! Calling genetic function on equation factors instead of particular one!\n";
     return T(0.);
 }
 
 template <typename T>
-T AbstractFuncOnFunc<T>::getDeriv(const std::vector<T> arg, const int var_idx, const int param_num) const
+T AbstractFuncOnFunc<T>::getDeriv(const std::vector<T> arg, uint var_idx, uint deriv_key) const
 {
+    UNUSED(arg); UNUSED(var_idx); UNUSED(deriv_key);
     std::cout << "Warning! Calling genetic function on equation factors instead of particular one!\n";    
     return T(0.);
 }
@@ -287,7 +302,7 @@ NumpyUfuncOnFunc<T>::NumpyUfuncOnFunc()
 {}
 
 template <typename T>
-NumpyUfuncOnFunc<T>::NumpyUfuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, PyObject* func, 
+NumpyUfuncOnFunc<T>::NumpyUfuncOnFunc(std::vector<uint> vars, std::vector<uint> deriv_orders, PyObject* func, 
                                       bool is_identity)
 : AbstractFuncOnFunc<T>(vars, deriv_orders, is_identity)
 {
@@ -309,7 +324,7 @@ T NumpyUfuncOnFunc<T>::operator()(const std::vector<T> arg) const
 }
 
 template <typename T>
-T NumpyUfuncOnFunc<T>::getDeriv(const std::vector<T> arg, const int var, const int deriv_key) const
+T NumpyUfuncOnFunc<T>::getDeriv(const std::vector<T> arg, uint var, uint deriv_key) const
 {
     if (arg.size() != 1)
         std::cout << "Warning: numpy ufunc shall have a single argument!\n";
@@ -323,13 +338,13 @@ TorchFuncOnFunc<T>::TorchFuncOnFunc() : nn_output_idx(0)
 {}
 
 template <typename T>
-TorchFuncOnFunc<T>::TorchFuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, pyonfuncs::TorchNNFunc<T> func,
-                                       int nn_output_idx, bool is_identity)
-: func(func), nn_output_idx(nn_output_idx), AbstractFuncOnFunc<T>(vars, deriv_orders, is_identity) // , deriv_orders(deriv_orders), is_identity(is_identity), vars(vars), 
+TorchFuncOnFunc<T>::TorchFuncOnFunc(std::vector<uint> vars, std::vector<uint> deriv_orders, pyonfuncs::TorchNNFunc<T> func,
+                                    uint nn_output_idx, bool is_identity)
+: AbstractFuncOnFunc<T>(vars, deriv_orders, is_identity), func(func), nn_output_idx(nn_output_idx) // , deriv_orders(deriv_orders), is_identity(is_identity), vars(vars), 
 {
-    for (unsigned int arg_idx = 0; arg_idx < this->vars.size(); arg_idx++)
+    for (uint arg_idx = 0; arg_idx < this->vars.size(); arg_idx++)
     {
-        std::pair<int, int> key = std::make_pair(this->vars[arg_idx], this->deriv_orders[arg_idx]);
+        std::pair<uint, uint> key = std::make_pair(this->vars[arg_idx], this->deriv_orders[arg_idx]);
         this->dfuncs.emplace(std::make_pair(key, arg_idx));
     }
 
@@ -346,7 +361,7 @@ T TorchFuncOnFunc<T>::operator()(const std::vector<T> arg) const
 }
 
 template <typename T>
-T TorchFuncOnFunc<T>::getDeriv(const std::vector<T> arg, const int var, const int deriv_key) const
+T TorchFuncOnFunc<T>::getDeriv(const std::vector<T> arg, uint var, uint deriv_key) const
 {
     if (arg.size() != this->vars.size())
         throw std::invalid_argument("Incorrect number of arguments, passed into grad operator of BasicFuncOnFunc.");
@@ -359,16 +374,15 @@ BasicFuncOnFunc<T>::BasicFuncOnFunc()
 {}
 
 template <typename T>
-BasicFuncOnFunc<T>::BasicFuncOnFunc(std::vector<int> vars, std::vector<int> deriv_orders, 
+BasicFuncOnFunc<T>::BasicFuncOnFunc(std::vector<uint> vars, std::vector<uint> deriv_orders, 
                                     std::function<T(std::vector<T>)> func,
                                     std::vector<std::function<T(std::vector<T>)>> dfuncs,
                                     bool is_identity) 
-: func(func), AbstractFuncOnFunc<T>(vars, deriv_orders, is_identity)
+: AbstractFuncOnFunc<T>(vars, deriv_orders, is_identity), func(func)
 {
-    for (unsigned int arg_idx = 0; arg_idx < this->vars.size(); arg_idx++)
+    for (uint arg_idx = 0; arg_idx < this->vars.size(); arg_idx++)
     {
-        // int cur_var(this->vars[arg_idx]), cur_ord(this->deriv_orders[arg_idx]);
-        std::pair<int, int> key = std::make_pair(this->vars[arg_idx], this->deriv_orders[arg_idx]);
+        std::pair<uint, uint> key = std::make_pair(this->vars[arg_idx], this->deriv_orders[arg_idx]);
         this->dfuncs.emplace(std::make_pair(key, dfuncs[arg_idx]));
     }
 
@@ -378,8 +392,6 @@ BasicFuncOnFunc<T>::BasicFuncOnFunc(std::vector<int> vars, std::vector<int> deri
 template <typename T>
 T BasicFuncOnFunc<T>::operator()(const std::vector<T> arg) const
 {
-    // std::cout << "Calling BasicFuncOnFunc<T>::operator()!\n";
-    // throw std::runtime_error("Not fully implemented yet.");
     if (arg.size() != this->vars.size())
     {
         std::cout << arg.size() << ' ' << this->vars.size() << '\n';
@@ -390,16 +402,14 @@ T BasicFuncOnFunc<T>::operator()(const std::vector<T> arg) const
 }
 
 template <typename T>
-T BasicFuncOnFunc<T>::getDeriv(const std::vector<T> arg, const  int var, const  int deriv_key) const
+T BasicFuncOnFunc<T>::getDeriv(const std::vector<T> arg, uint var, uint deriv_key) const
 {
-    // std::cout << "Calling BasicFuncOnFunc<T>::operator()!\n";
-    // throw std::runtime_error("Not fully implemented yet.");    
     return dfuncs.at(std::make_pair(var, deriv_key))(arg);
 }
 
 
 template<typename T>
-BasicFuncOnFunc<T> *identityMap(std::vector<int> vars, std::vector<int> deriv_orders)
+BasicFuncOnFunc<T> *identityMap(std::vector<uint> vars, std::vector<uint> deriv_orders)
 {
     if (vars.size() != deriv_orders.size())
     {
@@ -410,7 +420,8 @@ BasicFuncOnFunc<T> *identityMap(std::vector<int> vars, std::vector<int> deriv_or
 
     std::function<T(std::vector<T>)> identity = std::function<T(std::vector<T>)>([](std::vector<T> arg)
                                                                                  {return static_cast <T> (arg[0]);});
-    std::function<T(std::vector<T>)> idfunc = std::function<T(std::vector<T>)>([](std::vector<T> arg){return T(1.);});
+    std::function<T(std::vector<T>)> idfunc = std::function<T(std::vector<T>)>([](std::vector<T> arg){UNUSED(arg);
+                                                                                                      return T(1.);});
 
     return new BasicFuncOnFunc<T>(vars, deriv_orders, identity, 
                                   std::vector<std::function<T(std::vector<T>)>>(vars.size(), idfunc), true);
@@ -505,75 +516,45 @@ template const std::function<complexdd(complexdd)> mapUfuncsDerivs(const char *n
 
 // AbstractFuncOnFunc
 
-// template class AbstractFuncOnFunc<float>;
-
 template class AbstractFuncOnFunc<complexf>;
 
-// template class AbstractFuncOnFunc<double>;
-
 template class AbstractFuncOnFunc<complexd>;
-
-// template class AbstractFuncOnFunc<long double>;
 
 template class AbstractFuncOnFunc<complexdd>;
 
 // BasicFuncOnFunc
 
-// template class BasicFuncOnFunc<float>;
-
 template class BasicFuncOnFunc<complexf>;
 
-// template class BasicFuncOnFunc<double>;
-
 template class BasicFuncOnFunc<complexd>;
-
-// template class BasicFuncOnFunc<long double>;
 
 template class BasicFuncOnFunc<complexdd>;
 
 // Numpy Ufunc on Func
 
-// template class NumpyUfuncOnFunc<float>;
-
 template class NumpyUfuncOnFunc<complexf>;
 
-// template class NumpyUfuncOnFunc<double>;
-
 template class NumpyUfuncOnFunc<complexd>;
-
-// template class NumpyUfuncOnFunc<long double>;
 
 template class NumpyUfuncOnFunc<complexdd>;
 
 // Torch ANN on Func
 
-// template class TorchFuncOnFunc<float, float>;
-
-// template class TorchFuncOnFunc<float>;
-
 template class TorchFuncOnFunc<complexf>;
 
-// template class TorchFuncOnFunc<double, double>;
-
-// template class TorchFuncOnFunc<double>;
-
 template class TorchFuncOnFunc<complexd>;
-
-// template class TorchFuncOnFunc<long double, long double>;
-
-// template class TorchFuncOnFunc<long double>;
 
 template class TorchFuncOnFunc<complexdd>;
 
 // identityMap instantations
 // TODO: consider implementing if other mapping are needed, or not
 
-template BasicFuncOnFunc<complexf> *identityMap<complexf>(std::vector<int> vars, std::vector<int> deriv_orders);
+template BasicFuncOnFunc<complexf> *identityMap<complexf>(std::vector<uint> vars, std::vector<uint> deriv_orders);
 
 template BasicFuncOnFunc<complexd> 
-    *identityMap<complexd>(std::vector<int> vars, std::vector<int> deriv_orders);
+    *identityMap<complexd>(std::vector<uint> vars, std::vector<uint> deriv_orders);
 
 template BasicFuncOnFunc<complexdd> 
-    *identityMap<complexdd>(std::vector<int> vars, std::vector<int> deriv_orders);
+    *identityMap<complexdd>(std::vector<uint> vars, std::vector<uint> deriv_orders);
 
 }

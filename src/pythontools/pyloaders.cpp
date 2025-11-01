@@ -14,17 +14,12 @@
 #include "pythontools/pythonmisc.hpp"
 #include "pythontools/pyloaders.hpp"
 
-#ifndef complexf
-#define complexf std::complex<float>
-#endif
+typedef unsigned int uint;
+typedef long unsigned int luint;
 
-#ifndef complexd
-#define complexd std::complex<double>
-#endif
-
-#ifndef complexdd
-#define complexdd std::complex<long double>
-#endif
+typedef std::complex<float> complexf;
+typedef std::complex<double> complexd;
+typedef std::complex<long double> complexdd;
 
 namespace gallite::pyloaders
 {
@@ -33,11 +28,11 @@ namespace gallite::pyloaders
 // PyObject* PyOne = PyLong_FromLong(1);
 
 template <typename T>
-void vectorFromPyList(std::pair<int, std::vector<T>>& res_vec, PyObject* pylist)
+void vectorFromPyList(std::pair<uint, std::vector<T>>& res_vec, PyObject* pylist)
 {
     // lib object is not used in this function
     Py_ssize_t psize;
-    int size;
+    luint size;
     T tempval;
 
     if (!PyList_Check(pylist))
@@ -47,7 +42,7 @@ void vectorFromPyList(std::pair<int, std::vector<T>>& res_vec, PyObject* pylist)
     }
 
     psize = PyList_Size(pylist);
-    size = static_cast <int> (psize);
+    size = static_cast <luint> (psize);
     res_vec.second.clear();
     res_vec.second.reserve(size);
 
@@ -74,9 +69,9 @@ void vectorFromPyList(std::pair<int, std::vector<T>>& res_vec, PyObject* pylist)
 
 
 template <typename T>
-void arrayFromPyList(std::pair<int, array::Array<T>>& res_arr, PyObject* pylist, PyObject* lib_dict)
+void arrayFromPyList(std::pair<uint, array::Array<T>>& res_arr, PyObject* pylist, PyObject* lib_dict)
 {
-    std::pair<int, std::vector<T>> temp_vec;
+    std::pair<uint, std::vector<T>> temp_vec;
     vectorFromPyList(temp_vec, pylist);
     res_arr.first = temp_vec.first; 
     res_arr.second = array::Array<T>(temp_vec.second.size()); res_arr.second.from_vector(temp_vec.second);
@@ -84,7 +79,7 @@ void arrayFromPyList(std::pair<int, array::Array<T>>& res_arr, PyObject* pylist,
 
 
 template <typename T>
-void arrayFromNumpy(std::pair<int, array::Array<T>>& res_arr, PyObject* nparray, PyObject* lib_dict)
+void arrayFromNumpy(std::pair<uint, array::Array<T>>& res_arr, PyObject* nparray, PyObject* lib_dict)
 {
     if (!PyModule_Check(lib_dict))
     {
@@ -94,7 +89,7 @@ void arrayFromNumpy(std::pair<int, array::Array<T>>& res_arr, PyObject* nparray,
         // throw std::invalid_argument("Expected lib dictionary having pythonic dict type.");       
 
     Py_ssize_t psize;
-    int size;
+    luint size;
     T tempval;
 
     PyObject* ndarray_class = PyObject_GetAttrString(lib_dict, (const char *) "ndarray");
@@ -114,7 +109,7 @@ void arrayFromNumpy(std::pair<int, array::Array<T>>& res_arr, PyObject* nparray,
     PyObject *element;
 
     // std::cout << "Translated array:";
-    for (int i = 0; i < size; i++)
+    for (luint i = 0; i < size; i++)
     {
         element = PyObject_GetItem(nparray, PyLong_FromLong(i));
         if (!element) // TODO: add isinstance check to validate, if element is of correct type
@@ -134,10 +129,8 @@ void arrayFromNumpy(std::pair<int, array::Array<T>>& res_arr, PyObject* nparray,
             else
                 tempval = pythontools::pyComplex_AsTrueCComplex<T>(element);
         }
-        // std::cout << tempval << ' ';
         output_vec.push_back(tempval);
     }
-    // std::cout << '\n';
     Py_DecRef(element);
     res_arr.second.from_vector(output_vec);
 
@@ -145,13 +138,13 @@ void arrayFromNumpy(std::pair<int, array::Array<T>>& res_arr, PyObject* nparray,
 
 
 template <typename T>
-void arrayFromTorch(std::pair<int, array::Array<T>>& res_arr, PyObject* torch_array, PyObject* lib_dict)
+void arrayFromTorch(std::pair<uint, array::Array<T>>& res_arr, PyObject* torch_array, PyObject* lib_dict)
 {
     if (!PyModule_Check(lib_dict))
         throw std::invalid_argument("Expected lib dictionary having pythonic dict type.");
 
     PyObject* psize, *sizefunc;
-    int size;
+    luint size;
     T tempval;
 
     PyObject* tensor_class = PyObject_GetAttrString(lib_dict, (const char *) "tensor");
@@ -165,14 +158,12 @@ void arrayFromTorch(std::pair<int, array::Array<T>>& res_arr, PyObject* torch_ar
     sizefunc = PyUnicode_FromString((const char *) "size");
     psize = PyObject_CallMethodNoArgs(torch_array, sizefunc);
     psize = PyObject_GetItem(psize, PyLong_FromLong(0));
-    size = static_cast<int> (PyLong_AsLong(psize));
+    size = static_cast<luint> (PyLong_AsLong(psize));
     Py_DecRef(psize); Py_DecRef(sizefunc);
 
     if (PyLong_AsLong(PyObject_GetAttrString(torch_array, (const char *) "ndim")) == 1)
         throw std::invalid_argument("Torch has to be 1D.");
 
-    // psize = PyObject_CallMethod(torch_array);
-    // size = static_cast <int> (psize);
     res_arr.first = 1;
     res_arr.second = array::Array<T>(size);
     std::vector<T> output_vec;
@@ -180,10 +171,10 @@ void arrayFromTorch(std::pair<int, array::Array<T>>& res_arr, PyObject* torch_ar
 
     PyObject *element, *item_str;
     item_str = PyBytes_FromString((const char *) "item");
-    for (int i = 0; i < size; i++)
+    for (luint i = 0; i < size; i++)
     {
         element = PyObject_GetItem(torch_array, PyLong_FromLong(i));
-        if (!element) // TODO: add isinstance check to validate, if element is of correct type
+        if (!element)
         {
             Py_DecRef(element);
             res_arr = std::make_pair(0, array::Array<T>());        
@@ -219,9 +210,9 @@ void arrayFromTorch(std::pair<int, array::Array<T>>& res_arr, PyObject* torch_ar
  * @return constructed `array::Array` of template type T.
 */
 template <typename T>
-std::pair<int, array::Array<T>> arrayFromPyobj(PyObject* pyobj, const char mode, PyObject* lib)
+std::pair<uint, array::Array<T>> arrayFromPyobj(PyObject* pyobj, const char mode, PyObject* lib)
 {
-    std::pair<int, array::Array<T>> output;
+    std::pair<uint, array::Array<T>> output;
     
     if (mode == 'l')
     {
@@ -277,7 +268,7 @@ PyObject* create_tensor(PyObject* arg_list, PyObject* torch) // torch_dict)
 }
 
 template <typename T>
-std::vector<T> tensor_to_vector(PyObject* arg_tensor, const unsigned int output_count)
+std::vector<T> tensor_to_vector(PyObject* arg_tensor, const uint output_count)
 {
     // Assume, that arg_tensor is not detached & its
     PyObject *temp_pylist, *fname;
@@ -285,7 +276,6 @@ std::vector<T> tensor_to_vector(PyObject* arg_tensor, const unsigned int output_
     std::vector<T> result;
     T tempval;
     result.reserve(output_count);
-
 
     fname = PyUnicode_FromString((const char*) "tolist");
     temp_pylist = PyObject_CallMethodNoArgs(arg_tensor, fname);
@@ -337,17 +327,6 @@ PyObject* torchInit() // const char* py_path
 
     if (torch != NULL)
     {
-        // PyObject *torch_dict = PyModule_GetDict(torch);
-
-        // if (!torch_dict) {
-        //     std::cout << "Failed to load module dict from torch.\n";
-        //     return nullptr;
-        // }
-
-        // PyTypeObject* type = torch_dict->ob_type;
-        // const char* p = type->tp_name;
-        // std::cout << "torch_dict type is " << p << std::endl;        
-        
         return torch;
     }
     else
@@ -394,7 +373,7 @@ Return is in form of tuple as <variable (as char), location (as type G), value (
 condition type (as char, 'd' for Diriclet, 'n' for von Neumann)>.
 */
 template <typename T, typename G>
-std::tuple<int, G, T, char> parseBC(PyObject* pyobj)
+std::tuple<uint, G, T, char> parseBC(PyObject* pyobj)
 {
     if (!PyTuple_Check(pyobj))
     {
@@ -403,7 +382,7 @@ std::tuple<int, G, T, char> parseBC(PyObject* pyobj)
     }
 
     PyObject* temp;
-    int var; 
+    uint var; 
     G loc;
     T value;
     char bc_type;
@@ -411,9 +390,7 @@ std::tuple<int, G, T, char> parseBC(PyObject* pyobj)
     // TODO: implement necessary checks
 
     temp = PyList_GetItem(pyobj, 0);
-    // temp = PyObject_Repr(temp);
     var = PyLong_AsLong(temp);
-    // var = strdup(PyBytes_AS_STRING(PyUnicode_AsEncodedString(temp, "utf-8", "ERROR"))); // TODO: Check correctness
 
     temp = PyList_GetItem(pyobj, 1);
     loc = static_cast <G> (PyFloat_AsDouble(temp));
@@ -432,94 +409,94 @@ std::tuple<int, G, T, char> parseBC(PyObject* pyobj)
 
 // vectorFromPyList
 
-template void vectorFromPyList<int>(std::pair<int, std::vector<int>>& res_vec, PyObject* pylist);
+template void vectorFromPyList<int>(std::pair<uint, std::vector<int>>& res_vec, PyObject* pylist);
 
-template void vectorFromPyList<float>(std::pair<int, std::vector<float>>& res_vec, PyObject* pylist);
+template void vectorFromPyList<float>(std::pair<uint, std::vector<float>>& res_vec, PyObject* pylist);
 
-template void vectorFromPyList<complexf>(std::pair<int, std::vector<complexf>>& res_vec, PyObject* pylist);
+template void vectorFromPyList<complexf>(std::pair<uint, std::vector<complexf>>& res_vec, PyObject* pylist);
 
-template void vectorFromPyList<double>(std::pair<int, std::vector<double>>& res_vec, PyObject* pylist);
+template void vectorFromPyList<double>(std::pair<uint, std::vector<double>>& res_vec, PyObject* pylist);
 
-template void vectorFromPyList<complexd>(std::pair<int, std::vector<complexd>>& res_vec, PyObject* pylist);
+template void vectorFromPyList<complexd>(std::pair<uint, std::vector<complexd>>& res_vec, PyObject* pylist);
 
-template void vectorFromPyList<long double>(std::pair<int, std::vector<long double>>& res_vec, PyObject* pylist);
+template void vectorFromPyList<long double>(std::pair<uint, std::vector<long double>>& res_vec, PyObject* pylist);
 
-template void vectorFromPyList<complexdd>(std::pair<int, std::vector<complexdd>>& res_vec, PyObject* pylist);
+template void vectorFromPyList<complexdd>(std::pair<uint, std::vector<complexdd>>& res_vec, PyObject* pylist);
 
 
 // arrayFromPyList
 
-template void arrayFromPyList<float>(std::pair<int, array::Array<float>>& res_arr, 
+template void arrayFromPyList<float>(std::pair<uint, array::Array<float>>& res_arr, 
                                      PyObject* pylist, PyObject* lib_dict);
 
-template void arrayFromPyList<complexf>(std::pair<int, array::Array<complexf>>& res_arr, 
+template void arrayFromPyList<complexf>(std::pair<uint, array::Array<complexf>>& res_arr, 
                                         PyObject* pylist, PyObject* lib_dict);
 
-template void arrayFromPyList<double>(std::pair<int, array::Array<double>>& res_arr,
+template void arrayFromPyList<double>(std::pair<uint, array::Array<double>>& res_arr,
                                       PyObject* pylist, PyObject* lib_dict);
 
-template void arrayFromPyList<complexd>(std::pair<int, array::Array<complexd>>& res_arr,
+template void arrayFromPyList<complexd>(std::pair<uint, array::Array<complexd>>& res_arr,
                                         PyObject* pylist, PyObject* lib_dict);
 
-template void arrayFromPyList<long double>(std::pair<int, array::Array<long double>>& res_arr,
+template void arrayFromPyList<long double>(std::pair<uint, array::Array<long double>>& res_arr,
                                            PyObject* pylist, PyObject* lib_dict);
 
-template void arrayFromPyList<complexdd>(std::pair<int, array::Array<complexdd>>& res_arr,
+template void arrayFromPyList<complexdd>(std::pair<uint, array::Array<complexdd>>& res_arr,
                                          PyObject* pylist, PyObject* lib_dict);
 
 // arrayFromNumpy
 
-template void arrayFromNumpy<float>(std::pair<int, array::Array<float>>& res_arr,
+template void arrayFromNumpy<float>(std::pair<uint, array::Array<float>>& res_arr,
                                     PyObject* nparray, PyObject* lib_dict);
 
-template void arrayFromNumpy<complexf>(std::pair<int, array::Array<complexf>>& res_arr,
+template void arrayFromNumpy<complexf>(std::pair<uint, array::Array<complexf>>& res_arr,
                                        PyObject* nparray, PyObject* lib_dict);
 
-template void arrayFromNumpy<double>(std::pair<int, array::Array<double>>& res_arr,
+template void arrayFromNumpy<double>(std::pair<uint, array::Array<double>>& res_arr,
                                      PyObject* nparray, PyObject* lib_dict);
 
-template void arrayFromNumpy<complexd>(std::pair<int, array::Array<complexd>>& res_arr,
+template void arrayFromNumpy<complexd>(std::pair<uint, array::Array<complexd>>& res_arr,
                                        PyObject* nparray, PyObject* lib_dict);
 
-template void arrayFromNumpy<long double>(std::pair<int, array::Array<long double>>& res_arr,
+template void arrayFromNumpy<long double>(std::pair<uint, array::Array<long double>>& res_arr,
                                           PyObject* nparray, PyObject* lib_dict);
 
-template void arrayFromNumpy<complexdd>(std::pair<int, array::Array<complexdd>>& res_arr,
+template void arrayFromNumpy<complexdd>(std::pair<uint, array::Array<complexdd>>& res_arr,
                                         PyObject* nparray, PyObject* lib_dict);
 
 // arrayFromTorch
 
-template void arrayFromTorch<float>(std::pair<int, array::Array<float>>& res_arr,
+template void arrayFromTorch<float>(std::pair<uint, array::Array<float>>& res_arr,
                                     PyObject* torch_array, PyObject* lib_dict);
 
-template void arrayFromTorch<complexf>(std::pair<int, array::Array<complexf>>& res_arr,
+template void arrayFromTorch<complexf>(std::pair<uint, array::Array<complexf>>& res_arr,
                                        PyObject* torch_array, PyObject* lib_dict);
 
-template void arrayFromTorch<double>(std::pair<int, array::Array<double>>& res_arr,
+template void arrayFromTorch<double>(std::pair<uint, array::Array<double>>& res_arr,
                                      PyObject* torch_array, PyObject* lib_dict);
 
-template void arrayFromTorch<complexd>(std::pair<int, array::Array<complexd>>& res_arr,
+template void arrayFromTorch<complexd>(std::pair<uint, array::Array<complexd>>& res_arr,
                                        PyObject* torch_array, PyObject* lib_dict);
 
-template void arrayFromTorch<long double>(std::pair<int, array::Array<long double>>& res_arr,
+template void arrayFromTorch<long double>(std::pair<uint, array::Array<long double>>& res_arr,
                                           PyObject* torch_array, PyObject* lib_dict);
 
-template void arrayFromTorch<complexdd>(std::pair<int, array::Array<complexdd>>& res_arr,
+template void arrayFromTorch<complexdd>(std::pair<uint, array::Array<complexdd>>& res_arr,
                                         PyObject* torch_array, PyObject* lib_dict);
 
 // arrayFromPyobj
 
-template std::pair<int, array::Array<float>> arrayFromPyobj<float>(PyObject* pyobj, const char mode, PyObject* lib);
+template std::pair<uint, array::Array<float>> arrayFromPyobj<float>(PyObject* pyobj, const char mode, PyObject* lib);
 
-template std::pair<int, array::Array<complexf>> arrayFromPyobj<complexf>(PyObject* pyobj, const char mode, PyObject* lib);
+template std::pair<uint, array::Array<complexf>> arrayFromPyobj<complexf>(PyObject* pyobj, const char mode, PyObject* lib);
 
-template std::pair<int, array::Array<double>> arrayFromPyobj<double>(PyObject* pyobj, const char mode, PyObject* lib);
+template std::pair<uint, array::Array<double>> arrayFromPyobj<double>(PyObject* pyobj, const char mode, PyObject* lib);
 
-template std::pair<int, array::Array<complexd>> arrayFromPyobj<complexd>(PyObject* pyobj, const char mode, PyObject* lib);
+template std::pair<uint, array::Array<complexd>> arrayFromPyobj<complexd>(PyObject* pyobj, const char mode, PyObject* lib);
 
-template std::pair<int, array::Array<long double>> arrayFromPyobj<long double>(PyObject* pyobj, const char mode, PyObject* lib);
+template std::pair<uint, array::Array<long double>> arrayFromPyobj<long double>(PyObject* pyobj, const char mode, PyObject* lib);
 
-template std::pair<int, array::Array<complexdd>> arrayFromPyobj<complexdd>(PyObject* pyobj, const char mode, PyObject* lib);
+template std::pair<uint, array::Array<complexdd>> arrayFromPyobj<complexdd>(PyObject* pyobj, const char mode, PyObject* lib);
 
 // tensor_to_vector
 
@@ -537,17 +514,17 @@ template std::vector<complexdd> tensor_to_vector<complexdd>(PyObject* arg_tensor
 
 // parseBC
 
-template std::tuple<int, float, complexf, char> parseBC<complexf, float>(PyObject* pyobj);
+template std::tuple<uint, float, complexf, char> parseBC<complexf, float>(PyObject* pyobj);
 
-template std::tuple<int, complexf, complexf, char> parseBC<complexf, complexf>(PyObject* pyobj);
+template std::tuple<uint, complexf, complexf, char> parseBC<complexf, complexf>(PyObject* pyobj);
 
-template std::tuple<int, double, complexd, char> parseBC<complexd, double>(PyObject* pyobj);
+template std::tuple<uint, double, complexd, char> parseBC<complexd, double>(PyObject* pyobj);
 
-template std::tuple<int, complexd, complexd, char> parseBC<complexd, complexd>(PyObject* pyobj);
+template std::tuple<uint, complexd, complexd, char> parseBC<complexd, complexd>(PyObject* pyobj);
 
-template std::tuple<int, long double, complexdd, char> parseBC<complexdd, long double>(PyObject* pyobj);
+template std::tuple<uint, long double, complexdd, char> parseBC<complexdd, long double>(PyObject* pyobj);
 
-template std::tuple<int, complexdd, complexdd, char> parseBC<complexdd, complexdd>(PyObject* pyobj);
+template std::tuple<uint, complexdd, complexdd, char> parseBC<complexdd, complexdd>(PyObject* pyobj);
 
 
 } // namespace gallite::pyloaders

@@ -9,17 +9,30 @@
 #include "array/array.hpp"
 #include "array/linalg.hpp"
 
-#ifndef complexf
-#define complexf std::complex<float>
-#endif
+// typedef unsigned int uint;
+// typedef long int lint;
 
-#ifndef complexd
-#define complexd std::complex<double>
-#endif
+typedef long unsigned int luint;
 
-#ifndef complexdd
-#define complexdd std::complex<long double>
-#endif
+typedef std::complex<float> complexf;
+typedef std::complex<double> complexd;
+typedef std::complex<long double> complexdd;
+
+// #ifndef luint
+// #define luint long unsigned int
+// #endif
+
+// #ifndef complexf
+// #define complexf std::complex<float>
+// #endif
+
+// #ifndef complexd
+// #define complexd std::complex<double>
+// #endif
+
+// #ifndef complexdd
+// #define complexdd std::complex<long double>
+// #endif
 
 namespace gallite::linalg{
 
@@ -43,24 +56,17 @@ G norm(const array::Array<T>& A, int ord){
     {
     case 1:
         throw std::runtime_error("1 Norm not implemented yet");
-        // for (T a : A){
-        //     val += (std::abs(a.real()) + std::abs(a.imag()));
-        // }
         break;
 
     case 2:
         for (T a : A){
-            val += std::pow(std::abs(a), 2);
+            val += std::pow(std::abs(a), G(2));
         }
         val = std::sqrt(val);
         break;
     
     default:
         throw std::runtime_error("N != 2 - Norm not implemented yet");
-        // for (T a : A){
-        //     val += std::pow(std::pow(a.real(), a) + std::pow(a.imag(), a), -a);
-        // }
-        // val = std::pow(a, 1./ord);
         break;
     }
 
@@ -70,34 +76,32 @@ G norm(const array::Array<T>& A, int ord){
 // Rethink logic of accessing 2d-array elements
 
 template <typename T>
-std::tuple<array::Array<T>, array::Array<T>, array::Array<int>> lup(array::Array<T>& A, bool det_check){
+std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Array<T>& A, bool det_check){
     // Consider parallelizable versions of the LUP decomposition
     // int n = A.shape[0];
-    int n = A.shape[0];
+    luint n = A.shape[0];
     int permute_pow = 1;
-    array::Array<int> P{n};
+    array::Array<luint> P{n};
 
     std::cout << "A = "; A.numpy_output();
 
-    for (int idx = 0; idx < n; idx++)
+    for (luint idx = 0; idx < n; idx++)
     {
         P.at(idx) = idx;
     }
     T err_tol = static_cast <T> (1E-12);    
 
     auto err_tol_val = std::abs(err_tol);
-    for (int idx_k = 0; idx_k < n; idx_k++)
+    for (luint idx_k = 0; idx_k < n; idx_k++)
     {
         T p = static_cast <T> (0);
-        int permute_k = -1;
+        luint permute_k = -1;
 
         
-        for (int idx_i = idx_k; idx_i < n; idx_i++)
+        for (luint idx_i = idx_k; idx_i < n; idx_i++)
         {
-            // std::cout << std::abs(A.at({idx_i, idx_k})) << " vs " << std::abs(p) << "in idx " << idx_k << '\n';
             if (std::abs(A.at({idx_i, idx_k})) > std::abs(p))
             {
-                // std::cout << "Greater!" << '\n';
                 p = std::abs(A.at({idx_i, idx_k}));
                 permute_k = idx_i;
             }
@@ -115,10 +119,10 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<int>> lup(array::Array
         P.swap(permute_k, idx_k, 0);
         A.swap(permute_k, idx_k, 0);
 
-        for (int idx_i = idx_k+1; idx_i < n; idx_i++)
+        for (luint idx_i = idx_k+1; idx_i < n; idx_i++)
         {
             A.at({idx_i, idx_k}) *= static_cast<T> (1.)/A.at({idx_k, idx_k});
-            for (int idx_j = idx_k+1; idx_j < n; idx_j++)
+            for (luint idx_j = idx_k+1; idx_j < n; idx_j++)
             {
                 A.at({idx_i, idx_j}) -= A.at({idx_i, idx_k}) * A.at({idx_k, idx_j});
             } 
@@ -129,10 +133,10 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<int>> lup(array::Array
 
     array::Array<T> U = zeros_like(A);        
 
-    for (int idx_i = 0; idx_i < n; idx_i++)
+    for (luint idx_i = 0; idx_i < n; idx_i++)
     {
         // #pragma omp parallel for // pragma
-        for (int idx_j = 0; idx_j < n; idx_j++)
+        for (luint idx_j = 0; idx_j < n; idx_j++)
         {
             if (idx_i > idx_j)
             {
@@ -151,9 +155,9 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<int>> lup(array::Array
 
     if (det_check)
     {
-        T det = permute_pow;
+        T det(permute_pow);
         std::cout << "In det calc: ";
-        for (int idx_i = 0; idx_i < n; idx_i++)
+        for (luint idx_i = 0; idx_i < n; idx_i++)
         {
             std::cout << U.at({idx_i, idx_i}) << ' ';
             det *= U.at({idx_i, idx_i});
@@ -183,12 +187,12 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<T>> diagScaling(array:
     return std::make_tuple(A, b, D);
 }
 
-array::Array<int> formPMatrix(array::Array<int> p)
+array::Array<luint> formPMatrix(array::Array<luint> p)
 {
-    std::vector<int> shape = {p.size(), p.size()};
-    array::Array<int> result = array::zeros<int>(shape);
+    std::vector<luint> shape = {p.size(), p.size()};
+    array::Array<luint> result = array::zeros<luint>(shape);
 
-    for (int idx = 0; idx < shape.at(0); idx++)
+    for (luint idx = 0; idx < shape.at(0); idx++)
         result.at({idx, p.at(idx)}) = 1;
     
     return result;
@@ -207,12 +211,12 @@ array::Array<T> solve(array::Array<T> A, array::Array<T> b){
         throw linalg_exception("Dims of matrix A and b mismatch, no solution can be produced.");
     }
 
-    int n = L.shape[0];
+    luint n = L.shape[0];
     array::Array<T> x{n};
     array::Array<T> y{n};
 
     // forward substitution phase
-    for (int idx_i = 0; idx_i < n; idx_i++)
+    for (luint idx_i = 0; idx_i < n; idx_i++)
     {
         if (idx_i == 0)
         {
@@ -221,7 +225,7 @@ array::Array<T> solve(array::Array<T> A, array::Array<T> b){
         else
         {
             T subst_sum(0);
-            int idx_j;
+            luint idx_j;
 
             // #pragma omp parallel for reduction(+ : subst_sum)// pragma private(idx_j) public(y, L, idx_i)
             // #pragma pragma omp for reduction(+ : subst_sum)                       
@@ -234,7 +238,7 @@ array::Array<T> solve(array::Array<T> A, array::Array<T> b){
     }
 
     // backward substitution phase
-    for (int idx_i = n-1; idx_i >= 0; idx_i--)
+    for (luint idx_i = n-1; idx_i != static_cast<unsigned>(-1); idx_i--)
     {
         if (idx_i == n-1)
         {
@@ -248,7 +252,7 @@ array::Array<T> solve(array::Array<T> A, array::Array<T> b){
             {
                 T subst_part(0.); 
                 #pragma omp for
-                for (int idx_j = idx_i+1; idx_j < n; idx_j++)
+                for (luint idx_j = idx_i+1; idx_j < n; idx_j++)
                 {
                     subst_part += U.at({idx_i, idx_j}) * x.at(idx_j);
                 } 
@@ -283,22 +287,22 @@ template long double norm<complexdd>(const array::Array<complexdd>& A, int ord);
 
 // LUP decomposition templates
 
-template std::tuple<array::Array<float>, array::Array<float>, array::Array<int>>
+template std::tuple<array::Array<float>, array::Array<float>, array::Array<luint>>
     lup<float>(array::Array<float>& A, bool det_check);
 
-template std::tuple<array::Array<double>, array::Array<double>, array::Array<int>>
+template std::tuple<array::Array<double>, array::Array<double>, array::Array<luint>>
     lup<double>(array::Array<double>& A, bool det_check);
 
-template std::tuple<array::Array<long double>, array::Array<long double>, array::Array<int>>
+template std::tuple<array::Array<long double>, array::Array<long double>, array::Array<luint>>
     lup<long double>(array::Array<long double>& A, bool det_check);
 
-template std::tuple<array::Array<complexf>, array::Array<complexf>, array::Array<int>>
+template std::tuple<array::Array<complexf>, array::Array<complexf>, array::Array<luint>>
     lup<complexf>(array::Array<complexf>& A, bool det_check);
 
-template std::tuple<array::Array<complexd>, array::Array<complexd>, array::Array<int>>
+template std::tuple<array::Array<complexd>, array::Array<complexd>, array::Array<luint>>
     lup<complexd>(array::Array<complexd>& A, bool det_check);
 
-template std::tuple<array::Array<complexdd>, array::Array<complexdd>, array::Array<int>>
+template std::tuple<array::Array<complexdd>, array::Array<complexdd>, array::Array<luint>>
     lup<complexdd>(array::Array<complexdd>& A, bool det_check);
 
 //
