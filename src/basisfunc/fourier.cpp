@@ -91,15 +91,7 @@ void performFFT_bitwise(const array::Array<T>& a, array::Array<T>& b, uint log2n
         uint m2 = m >> 1;
 
         T w(1, 0), wm(exp(-J * (getPI<T>() / T(m2))));
-        // if (exponentials.count(m2))
-        // {
-        //     wm = exponentials.at(m2);
-        // }
-        // else
-        // {
-        //     wm = exp(-J * (getPI<T>() / T(m2)));
-        //     exponentials.emplace(std::make_pair(m2, wm));
-        // }
+
         for (uint j = 0; j < m2; ++j)
         {
             T t, u; uint k;
@@ -211,18 +203,24 @@ array::Array<T> fftfreq(luint n, T d)
         for (luint i = 0; i <= n/2 - 1; i++)
             components.at(i) = static_cast <T> (i) / d;
 
-        for (luint i = static_cast <luint> (n/2); i != luint(1); i--)
-            components.at(components.size() - i) = static_cast <T> (-i) / d;
+        // for (int i = static_cast <int> (- n/2 ); i <= -1; i++)
+        //     components.at(static_cast<luint> (components.size() + i)) = static_cast<T> (i) / d;
+
+        for (luint i = static_cast <luint> (n/2); i != luint(0); i--)
+            components.at(components.size() - i) = - static_cast <T> (i) / d;
     }
     else
     {
         for (luint i = 0; i <= (n-1)/2.; i++)
             components.at(i) = static_cast<T> (i) / d;
 
-        for (luint i = static_cast <luint> ((n-1)/2); i != luint(1); i--)
-            components.at(components.size() - i) = static_cast <T> (-i) / d;
+        // for (int i = static_cast <int> (- (n - 1) / 2); i <= -1; i++)
+        //     components.at(static_cast<luint>(components.size() + i)) = static_cast<T> (i) / d;
+
+        for (luint i = static_cast <luint> ((n-1)/2); i != luint(0); i--)
+            components.at(components.size() - i) = - static_cast <T> (i) / d;
     }
-    
+    // throw std::runtime_error("Booop!");
     return components;
 }
 

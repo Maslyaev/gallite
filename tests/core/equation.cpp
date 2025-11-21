@@ -11,17 +11,9 @@
 
 #include "../tester.hpp"
 
-#ifndef complexf
-#define complexf std::complex<float>
-#endif
-
-#ifndef complexd
-#define complexd std::complex<double>
-#endif
-
-#ifndef complexdd
-#define complexdd std::complex<long double>
-#endif
+typedef std::complex<float> complexf;
+typedef std::complex<double> complexd;
+typedef std::complex<long double> complexdd;
 
 using namespace gallite::array;
 using namespace gallite::fourier;
@@ -64,8 +56,8 @@ void runCalculationsTest()
     // Construct dummy factor
     
     using gallite::onfunc::AbstractFuncOnFunc;    
-    std::vector<int> vars = {0};
-    std::vector<int> deriv_orders = {1};
+    std::vector<unsigned int> vars = {0};
+    std::vector<unsigned int> deriv_orders = {1};
 
     std::function<T(std::vector<T>)> sine_func = std::function<T(std::vector<T>)>([](std::vector<T> arg)
                                                                                   {return std::sin(arg[0]);});
@@ -80,7 +72,7 @@ void runCalculationsTest()
 
     // Construct dummy series to be used as the ``solution'' inside factor evaluation
     
-    int series_nonzero_elem_idx = 1;
+    unsigned int series_nonzero_elem_idx = 1;
     T series_nonzero_elem_val(1.);
 
     gallite::prod::Domain1D<T> domain;
@@ -94,18 +86,19 @@ void runCalculationsTest()
     CorrectedFourierSeries<T, G> series('u', 1, domain, freqs.vals, false);
     PARAMARR(T) params = fft_comps/T(domain.size());
     std::cout << "Series parameters: ";
-    for (int idx = 0; idx < params.size(); idx++)
-        std::cout << freqs.at(idx) << ' ' << fft_comps.at(idx) << " | "; std::cout << '\n';
+    for (long unsigned int idx = 0; idx < params.size(); idx++)
+        std::cout << freqs.at(idx) << ' ' << fft_comps.at(idx) << " | ";
+    std::cout << '\n';
     params.append(zeros<T>(2));
 
     PARAMREF(T) ref(params.begin(), params.end());
     series.setCoeffRef(ref); 
 
-    std::map<int, CorrectedFourierSeries<T, G>> var_associated_series{{0, series}};
+    std::map<unsigned int, CorrectedFourierSeries<T, G>> var_associated_series{{0, series}};
 
     Array<T> solution_vals = zeros_like<T>(domain.grid);
     std::cout << "Solution values are: \n";
-    for (int idx = 0; idx < domain.size(); idx++)
+    for (long unsigned int idx = 0; idx < domain.size(); idx++)
     {
         solution_vals.at(idx) = test_factor(domain.grid.at(idx), &var_associated_series);
         T expected_val = params.at(series_nonzero_elem_idx) * T(0., 1.) * freqs.at(series_nonzero_elem_idx) *
@@ -115,7 +108,7 @@ void runCalculationsTest()
 
     // TODO: OPTIONALLY CHECK POLY COMPONENTS
 
-    delete func_on_factor;
+    // delete func_on_factor;
 }
 
 template <typename T, typename G>
@@ -130,9 +123,9 @@ void runEquationTest()
     using gallite::equation::UnreducedPart;
     using gallite::equation::Term;
 
-    std::vector<std::vector<std::vector<int>>> term_vars {{{0}}, {{0}}};
-    std::vector<std::vector<std::vector<int>>> term_deriv_axes {{{1}}, {{0}}};
-    std::vector<std::vector<int>> pows {{1}, {0}};
+    std::vector<std::vector<std::vector<unsigned int>>> term_vars {{{0}}, {{0}}};
+    std::vector<std::vector<std::vector<unsigned int>>> term_deriv_axes {{{1}}, {{0}}};
+    std::vector<std::vector<unsigned int>> pows {{1}, {0}};
 
     std::vector<T> coeffs_const{T(1.),
                                 T(0.5)};
@@ -144,13 +137,13 @@ void runEquationTest()
     std::vector<Term<T, G>> terms;
     terms.reserve(term_vars.size());
 
-    for (int term_idx = 0; term_idx < term_vars.size(); term_idx++)
+    for (long unsigned int term_idx = 0; term_idx < term_vars.size(); term_idx++)
     {
         std::vector<Factor<T, G>> cur_term_factors;
         std::cout << "term_vars[term_idx].size() is " << term_vars[term_idx].size() << '\n';
         cur_term_factors.reserve(term_vars[term_idx].size());
 
-        for (int factor_idx = 0; factor_idx < term_vars.at(term_idx).size(); factor_idx++)
+        for (long unsigned int factor_idx = 0; factor_idx < term_vars.at(term_idx).size(); factor_idx++)
         {
             AbstractFuncOnFunc<T>* idmap = identityMap<T>(term_vars[term_idx][factor_idx],
                                                           term_deriv_axes[term_idx][factor_idx]);
@@ -181,7 +174,7 @@ void runEquationTest()
     PARAMREF(T) ref(params.begin(), params.end());
 
     series.setCoeffRef(ref); 
-    std::map<int, CorrectedFourierSeries<T, G>> var_associated_series{{0, series}};
+    std::map<unsigned int, CorrectedFourierSeries<T, G>> var_associated_series{{0, series}};
     std::cout << "series constructed \n";
 
     std::cout << "1-st term value is " << terms.at(0)(0., &var_associated_series) << ' ';
@@ -197,10 +190,11 @@ void runEquationTest()
 
     std::cout << "Series parameters values: ";
     for (auto const param_val : (*(eq_unred_part.series))[0].A_n)
-        std::cout << param_val.get() << ' '; std::cout << '\n';
+        std::cout << param_val.get() << ' ';
+    std::cout << '\n';
 
     G deriv_loc = G(1.);
-    for (int idx = 0; idx < 40; idx++)
+    for (long unsigned int idx = 0; idx < 40; idx++)
     {
         T deriv_val = eq_unred_part.computeDeriv(deriv_loc, idx);
         // T val_ref = std::exp()

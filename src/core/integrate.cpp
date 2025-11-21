@@ -64,7 +64,7 @@ Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>> &equations, pro
 
     for (luint idx = 0; idx < luint(n_freq/2); idx++)
     {
-        std::cout << freq.at(freq_size - 1 - idx) << ' ';
+        std::cout << (domain.right() - domain.left()) * freq.at(freq_size - 1 - idx) << ' ';
         harmonic_basis.push_back(basisfunc::Harmonic<T, G>((domain.right() - domain.left()) * freq.at(freq_size - 1 - idx)));
     }
     std::cout << '\n';

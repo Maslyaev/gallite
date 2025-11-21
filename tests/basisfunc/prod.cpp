@@ -24,6 +24,10 @@
 #define complexdd std::complex<long double>
 #endif
 
+#ifndef UNUSED
+#define UNUSED(x) (void)(x)
+#endif
+
 using namespace gallite::array;
 using namespace gallite::basisfunc;
 using namespace gallite::prod;
@@ -54,12 +58,8 @@ void runProdTest()
     root_vals = poly(root_vals);
     Array<T> quad_coeff = poly.getQuadratureCoeff();
 
-    int f0 = factorial_straight(0);
-
-    int cbn = combnum(3, 2);
-
     Array<T> poly_roots = poly.getRoots();
-    for (int root_idx = 0; root_idx < poly_roots.size(); root_idx++)
+    for (unsigned long root_idx = 0; root_idx < poly_roots.size(); root_idx++)
     {
         TEST_ASSERT(std::abs(poly_roots.at(root_idx) - roots_ref.at(0)) < eps || 
                     std::abs(poly_roots.at(root_idx) - roots_ref.at(1)) < eps || 
@@ -91,7 +91,7 @@ void runProdTest()
 template <typename T, typename G>
 void testBasisIntegration()
 {
-    std::function<T(G)> func = std::function<T(G)>([](G arg){return T(-1.);});
+    std::function<T(G)> func = std::function<T(G)>([](G arg){UNUSED(arg); return T(-1.);});
     T freq_1(0.), freq_2(1/(2.*getPI<double>())), freq_3(1./(2.*getPI<double>())); // (0.156668);
 
     std::function<T(G)> eval_func_1 = std::function<T(G)>([freq = freq_1, func](G arg)
@@ -115,12 +115,14 @@ void testBasisIntegration()
     std::cout << "Integr with const basis function " << freq_1 << ' ' << integrate_GQ(eval_func_1, domain) << '\n';
     std::cout << '\n';
     for (auto grid : domain.grid)
-        std::cout << grid << " : " << eval_func_2(grid) << " | "; std::cout << '\n';
+        std::cout << grid << " : " << eval_func_2(grid) << " | ";
+    std::cout << '\n';
 
     std::cout << "Integr with arbitrary basis function " << freq_2 << integrate_GQ(eval_func_2, domain) << '\n';
     std::cout << '\n';
     for (auto grid : domain.grid)
-        std::cout << grid << " : " << eval_func_3(grid) << " | "; std::cout << '\n';
+        std::cout << grid << " : " << eval_func_3(grid) << " | ";
+    std::cout << '\n';
         
     std::cout << "Integr with realistic function " << freq_3 << integrate_GQ(eval_func_3, domain) << '\n';
     std::cout << "testval " << std::exp(-getPI<T>()) << '\n';

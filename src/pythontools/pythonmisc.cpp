@@ -10,6 +10,10 @@
 #include <stdexcept>
 // #include <algorithm>
 
+typedef unsigned int uint;
+typedef long int lint;
+typedef long unsigned int luint;
+
 typedef std::complex<float> complexf;
 typedef std::complex<double> complexd;
 typedef std::complex<long double> complexdd;
@@ -81,7 +85,11 @@ template complexdd pyComplex_AsTrueCComplex(PyObject* num);
 
 template PyObject* floatOrComplexToPythoic<int>(int arg);
 
-template PyObject* floatOrComplexToPythoic<long>(long arg);
+template PyObject* floatOrComplexToPythoic<uint>(uint arg);
+
+template PyObject* floatOrComplexToPythoic<lint>(lint arg);
+
+template PyObject* floatOrComplexToPythoic<luint>(luint arg);
 
 template PyObject* floatOrComplexToPythoic<float>(float arg);
 

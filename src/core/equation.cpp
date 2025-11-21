@@ -1023,8 +1023,6 @@ pair<T, std::vector<T>>
 
     luint i; luint mct_size = multipl_calc_terms.size(); luint multiplier_idx;
 
-    std::vector<basisfunc::TermExpEvalPart<T, G>> eval_func_exp_part;
-    std::vector<std::pair<T, std::function<G(std::tuple<luint, luint>)>>> eval_func_coeff_part;    
     auto calc_term = multipl_calc_terms.begin();
     auto calc_coeff = multipl_calc_grid_coeffs.begin();    
 
@@ -1032,9 +1030,15 @@ pair<T, std::vector<T>>
     // _save = PyEval_SaveThread();
 
     // // #pragma omp parallel for
-    // #pragma omp parallel for 
-    // shared(keys, mct_size, multipl_calc_terms, calc_term, multipliers, right, left) 
-    // private(i, multiplier_idx, eval_fun)    
+    std::vector<basisfunc::TermExpEvalPart<T, G>> eval_func_exp_part;
+    std::vector<std::pair<T, std::function<G(std::tuple<luint, luint>)>>> eval_func_coeff_part;    
+
+    T right_sum(0.), left_sum(0.);
+    uint term_idx;
+
+    #pragma omp parallel for \
+    shared(keys, mct_size, multipl_calc_terms, multipl_calc_grid_coeffs, calc_term, multipliers, right, left) \
+    private(i, multiplier_idx, eval_func_exp_part, eval_func_coeff_part, right_sum, left_sum, term_idx)     // , eval_func_exp_part, eval_func_coeff_part
     for(i = 0; i < mct_size; i++)
     {
         calc_term = multipl_calc_terms.begin();
@@ -1043,13 +1047,11 @@ pair<T, std::vector<T>>
         std::advance(calc_coeff, i);
 
         multiplier_idx = std::find(keys.begin(), keys.end(), calc_term->first) - keys.begin();
-
         eval_func_exp_part = fourier::constructExpPart<T, G>(calc_term->second);
         eval_func_coeff_part = calc_coeff->second;
-        
+        right_sum = T(0); left_sum = T(0);
         // Ugly code: TODO - rework
-        T right_sum(0.), left_sum(0.);
-        for (uint term_idx = 0; term_idx < eval_func_exp_part.size(); term_idx++)
+        for (term_idx = 0; term_idx < eval_func_exp_part.size(); term_idx++)
         {
 
             right_sum += eval_func_coeff_part.at(term_idx).first * eval_func_exp_part.at(term_idx)(right) *
@@ -1058,8 +1060,9 @@ pair<T, std::vector<T>>
             left_sum += eval_func_coeff_part.at(term_idx).first * eval_func_exp_part.at(term_idx)(left) *
                         eval_func_coeff_part.at(term_idx).second(std::make_pair(0, 0));
         }
+        // std::cout << "Reached " << i << '\n';
 
-        multipliers[multiplier_idx] += right_sum - left_sum;
+        multipliers.at(multiplier_idx) += right_sum - left_sum;
         // PyGILState_Release(state);
     }
 

@@ -81,9 +81,9 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Arr
     // int n = A.shape[0];
     luint n = A.shape[0];
     int permute_pow = 1;
-    array::Array<luint> P{n};
+    array::Array<luint> P = array::Array<luint>(n);// P{n};
 
-    std::cout << "A = "; A.numpy_output();
+    // std::cout << "A = "; A.numpy_output();
 
     for (luint idx = 0; idx < n; idx++)
     {
@@ -95,7 +95,7 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Arr
     for (luint idx_k = 0; idx_k < n; idx_k++)
     {
         T p = static_cast <T> (0);
-        luint permute_k = -1;
+        lint permute_k = -1;
 
         
         for (luint idx_i = idx_k; idx_i < n; idx_i++)
@@ -103,7 +103,7 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Arr
             if (std::abs(A.at({idx_i, idx_k})) > std::abs(p))
             {
                 p = std::abs(A.at({idx_i, idx_k}));
-                permute_k = idx_i;
+                permute_k = static_cast<lint>(idx_i);
             }
         }
         
@@ -113,11 +113,13 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Arr
             throw linalg_exception{"Singular matrix detected"};
         }
 
-        if (permute_k != idx_k)
-            permute_pow *= -1; 
+        if (permute_k >= 0)
+        {
+            permute_pow *= -1;
 
-        P.swap(permute_k, idx_k, 0);
-        A.swap(permute_k, idx_k, 0);
+            P.swap(permute_k, idx_k, 0);
+            A.swap(permute_k, idx_k, 0);
+        }
 
         for (luint idx_i = idx_k+1; idx_i < n; idx_i++)
         {
@@ -149,9 +151,9 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Arr
         }
     }
 
-    std::cout << "P = "; formPMatrix(P).numpy_output();
-    std::cout << "L = "; L.numpy_output();
-    std::cout << "U = "; U.numpy_output();
+    // std::cout << "P = "; formPMatrix(P).numpy_output();
+    // std::cout << "L = "; L.numpy_output();
+    // std::cout << "U = "; U.numpy_output();
 
     if (det_check)
     {
@@ -167,6 +169,7 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Arr
         // if (std::abs(det) < std::abs(T(1e-4)))
             std::cout << "In LUP decompoition, input matrix has det(A) = " << det << '\n';
     }
+    // std::cout << "LUP conducted \n";
     return std::make_tuple(L, U, P);
 }
 
@@ -187,16 +190,16 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<T>> diagScaling(array:
     return std::make_tuple(A, b, D);
 }
 
-array::Array<luint> formPMatrix(array::Array<luint> p)
-{
-    std::vector<luint> shape = {p.size(), p.size()};
-    array::Array<luint> result = array::zeros<luint>(shape);
+// array::Array<luint> formPMatrix(array::Array<luint> p)
+// {
+//     std::vector<luint> shape = {p.size(), p.size()};
+//     array::Array<luint> result = array::zeros<luint>(shape);
 
-    for (luint idx = 0; idx < shape.at(0); idx++)
-        result.at({idx, p.at(idx)}) = 1;
+//     for (luint idx = 0; idx < shape.at(0); idx++)
+//         result.at({idx, p.at(idx)}) = 1;
     
-    return result;
-}
+//     return result;
+// }
 
 template <typename T>
 array::Array<T> solve(array::Array<T> A, array::Array<T> b){
@@ -238,9 +241,10 @@ array::Array<T> solve(array::Array<T> A, array::Array<T> b){
     }
 
     // backward substitution phase
-    for (luint idx_i = n-1; idx_i != static_cast<unsigned>(-1); idx_i--)
+    for (luint idx_i = n-1; idx_i != static_cast<long unsigned>(-1); idx_i--)
     {
-        if (idx_i == n-1)
+        // std::cout << "BSP: " << idx_i << " from n = " << n << '\n';
+         if (idx_i == n-1)
         {
             x.at(idx_i) = y.at(idx_i) / U.at({idx_i, idx_i});
         }        
@@ -266,6 +270,7 @@ array::Array<T> solve(array::Array<T> A, array::Array<T> b){
 
         }
     }
+    // std::cout << "Reached mvprod\n";
     return array::mvprod(D, x);
 }
 

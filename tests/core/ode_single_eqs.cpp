@@ -20,6 +20,8 @@
 
 #include "../tester.hpp"
 
+typedef std::complex<double> complexd;
+
 using namespace gallite::integrate;
 using namespace gallite::equation;
 
@@ -55,9 +57,9 @@ Equation<T, G> getMockNonHomo() // std::map<int, gallite::fourier::CorrectedFour
     using gallite::onfunc::LambdaCoeff;
     using gallite::onfunc::AbstractCoeff;
 
-    std::vector<std::vector<std::vector<int>>> term_vars {{{0}, {0}}, {{0}}, {{0}}};
-    std::vector<std::vector<std::vector<int>>> term_deriv_axes {{{0}, {1}}, {{2}}, {{0}}};
-    std::vector<std::vector<int>> pow {{1, 1}, {1}, {0}};
+    std::vector<std::vector<std::vector<unsigned int>>> term_vars {{{0}, {0}}, {{0}}, {{0}}};
+    std::vector<std::vector<std::vector<unsigned int>>> term_deriv_axes {{{0}, {1}}, {{2}}, {{0}}};
+    std::vector<std::vector<unsigned int>> pow {{1, 1}, {1}, {0}};
 
     std::vector<T> coeffs_const{T(1.),
                                 T(1.),
@@ -73,12 +75,12 @@ Equation<T, G> getMockNonHomo() // std::map<int, gallite::fourier::CorrectedFour
     //            std::make_pair(T(1.), noEvalCoeff<G>())};
 
     std::vector<Term<T, G>> terms;
-    for (int term_idx = 0; term_idx < term_vars.size(); term_idx++)
+    for (long unsigned int term_idx = 0; term_idx < term_vars.size(); term_idx++)
     {
         std::vector<Factor<T, G>> cur_term_factors;
         cur_term_factors.reserve(term_vars[term_idx].size());
 
-        for (int factor_idx = 0; factor_idx < term_vars.at(term_idx).size(); factor_idx++)
+        for (long unsigned int factor_idx = 0; factor_idx < term_vars.at(term_idx).size(); factor_idx++)
         {
             AbstractFuncOnFunc<T>* idmap = identityMap<T>(term_vars[term_idx][factor_idx],
                                                           term_deriv_axes[term_idx][factor_idx]);
@@ -105,9 +107,9 @@ Equation<T, G> getMockEq1Ord()
     using gallite::onfunc::LambdaCoeff;
     using gallite::onfunc::AbstractCoeff;    
     
-    std::vector<std::vector<std::vector<int>>> term_vars {{{0}}, {{0}}};
-    std::vector<std::vector<std::vector<int>>> term_deriv_axes {{{1}}, {{0}}};
-    std::vector<std::vector<int>> pow {{1}, {0}};
+    std::vector<std::vector<std::vector<unsigned int>>> term_vars {{{0}}, {{0}}};
+    std::vector<std::vector<std::vector<unsigned int>>> term_deriv_axes {{{1}}, {{0}}};
+    std::vector<std::vector<unsigned int>> pow {{1}, {0}};
 
     std::vector<T> coeffs_const{T(1.),
                                 T(1.)};
@@ -126,12 +128,12 @@ Equation<T, G> getMockEq1Ord()
 
     // std::cout << "Ready to create terms: \n";
     std::vector<Term<T, G>> terms;
-    for (int term_idx = 0; term_idx < term_vars.size(); term_idx++)
+    for (long unsigned int term_idx = 0; term_idx < term_vars.size(); term_idx++)
     {
         std::vector<Factor<T, G>> cur_term_factors;
                 cur_term_factors.reserve(term_vars[term_idx].size());
 
-        for (int factor_idx = 0; factor_idx < term_vars.at(term_idx).size(); factor_idx++)
+        for (long unsigned int factor_idx = 0; factor_idx < term_vars.at(term_idx).size(); factor_idx++)
         {
             // idmap = identityMap<T>(term_vars[term_idx][factor_idx],
             //                        term_deriv_axes[term_idx][factor_idx]);
@@ -163,9 +165,9 @@ Equation<T, G> getMockEqZeroingCoeff()
     using gallite::onfunc::LambdaCoeff;
     using gallite::onfunc::AbstractCoeff;    
     
-    std::vector<std::vector<std::vector<int>>> term_vars {{{0}}, {{0}}, {{0}}};
-    std::vector<std::vector<std::vector<int>>> term_deriv_axes {{{1}}, {{0}}, {{0}}};
-    std::vector<std::vector<int>> pow {{1}, {1}, {0}};
+    std::vector<std::vector<std::vector<unsigned int>>> term_vars {{{0}}, {{0}}, {{0}}};
+    std::vector<std::vector<std::vector<unsigned int>>> term_deriv_axes {{{1}}, {{0}}, {{0}}};
+    std::vector<std::vector<unsigned int>> pow {{1}, {1}, {0}};
 
     std::vector<T> coeffs_const{T(1.),
                                 T(1.),
@@ -214,9 +216,9 @@ Equation<T, G> getMockEq1()
     using gallite::onfunc::LambdaCoeff;
     using gallite::onfunc::AbstractCoeff;
 
-    std::vector<std::vector<std::vector<int>>> term_vars {{{0}, {0}}, {{0}}};
-    std::vector<std::vector<std::vector<int>>> term_deriv_axes {{{0}, {1}}, {{2}}};
-    std::vector<std::vector<int>> pow {{1, 1}, {1}};
+    std::vector<std::vector<std::vector<unsigned int>>> term_vars {{{0}, {0}}, {{0}}};
+    std::vector<std::vector<std::vector<unsigned int>>> term_deriv_axes {{{0}, {1}}, {{2}}};
+    std::vector<std::vector<unsigned int>> pow {{1, 1}, {1}};
 
     std::vector<T> coeffs_const{T(1.),
                                 T(1.)};
@@ -261,9 +263,9 @@ Equation<T, G> getMockEq2() // std::map<int, gallite::fourier::CorrectedFourierS
     using gallite::onfunc::LambdaCoeff;
     using gallite::onfunc::AbstractCoeff;    
 
-    std::vector<std::vector<std::vector<int>>> term_vars {{{0}, {0}}, {{0}}, {{0}}};
-    std::vector<std::vector<std::vector<int>>> term_deriv_axes {{{0}, {1}}, {{2}}, {{0}}};
-    std::vector<std::vector<int>> pow {{1, 1}, {1}, {1}};
+    std::vector<std::vector<std::vector<unsigned int>>> term_vars {{{0}, {0}}, {{0}}, {{0}}};
+    std::vector<std::vector<std::vector<unsigned int>>> term_deriv_axes {{{0}, {1}}, {{2}}, {{0}}};
+    std::vector<std::vector<unsigned int>> pow {{1, 1}, {1}, {1}};
 
     std::vector<T> coeffs_const{T(1.),
                                 T(1.),
@@ -311,9 +313,9 @@ Equation<T, G> getMockEq3()
     using gallite::onfunc::LambdaCoeff;
     using gallite::onfunc::AbstractCoeff;
 
-    std::vector<std::vector<std::vector<int>>> term_vars {{{0}, {0}}, {{0}}, {{0}}};
-    std::vector<std::vector<std::vector<int>>> term_deriv_axes {{{0}, {1}}, {{2}}, {{0}}};
-    std::vector<std::vector<int>> pow {{1, 1}, {1}, {0}};
+    std::vector<std::vector<std::vector<unsigned int>>> term_vars {{{0}, {0}}, {{0}}, {{0}}};
+    std::vector<std::vector<std::vector<unsigned int>>> term_deriv_axes {{{0}, {1}}, {{2}}, {{0}}};
+    std::vector<std::vector<unsigned int>> pow {{1, 1}, {1}, {0}};
 
     std::vector<T> coeffs_const{T(1.),
                                 T(1.),
@@ -361,9 +363,9 @@ Equation<T, G> getMockEq4()
     using gallite::onfunc::LambdaCoeff;
     using gallite::onfunc::AbstractCoeff;    
 
-    std::vector<std::vector<std::vector<int>>> term_vars {{{0}, {0}}, {{0}}, {{0}}};
-    std::vector<std::vector<std::vector<int>>> term_deriv_axes {{{0}, {1}}, {{2}}, {{0}}};
-    std::vector<std::vector<int>> pow {{1, 1}, {1}, {0}};
+    std::vector<std::vector<std::vector<unsigned int>>> term_vars {{{0}, {0}}, {{0}}, {{0}}};
+    std::vector<std::vector<std::vector<unsigned int>>> term_deriv_axes {{{0}, {1}}, {{2}}, {{0}}};
+    std::vector<std::vector<unsigned int>> pow {{1, 1}, {1}, {0}};
 
     std::vector<T> coeffs_const{T(- 0.01),
                                 T(1.),
@@ -406,32 +408,34 @@ Equation<T, G> getMockEq4()
 template <typename T, typename G>
 void runIntegrateNonHomoODETestSimple() // Testing Integrate class & its functionality, not the integration tests
 {
-    int freq_count = 512;
+    unsigned int freq_count = 512;
     gallite::array::Array<G> grid = gallite::array::linspace<G>(0,
                                                                 2*gallite::basisfunc::getPI<G>(),
                                                                 freq_count);
     gallite::prod::Domain1D<G> domain(grid, 2);
 
-    int n_freq = 32;
+    unsigned int n_freq = 32;
     G step = grid.at(1) - grid.at(0);
     std::cout << "Grid with step " << step << " between " << grid.at(1) << " and " << grid.at(0) << '\n';  
     gallite::array::Array<G> freqs_init = gallite::fourier::fftfreq<G>(domain.size(), 
                                                                        (domain.right() - domain.left()) / domain.size());
 
-    std::map<int, gallite::fourier::CorrectedFourierSeries<T, G>> series;
+    std::map<unsigned int, gallite::fourier::CorrectedFourierSeries<T, G>> series;
 
     std::vector<gallite::operators::BoundaryCond<G, T>> bconds = getMockBC2Ord<T, G>(static_cast<G>(0.));
 
     domain.setFreqs(freqs_init);
     std::cout << "Frequencies: \n";
-    for (int freq_idx = 0; freq_idx < domain.freqs.size(); freq_idx++)
-        std::cout << freq_idx << ' ' << domain.freqs.at(freq_idx) << " | "; std::cout << '\n';
+    for (long unsigned int freq_idx = 0; freq_idx < domain.freqs.size(); freq_idx++)
+        std::cout << freq_idx << ' ' << domain.freqs.at(freq_idx) << " | "; 
+    std::cout << '\n';
+
     Equation<T, G> eq = getMockEq3<T, G>();
     std::vector<Equation<T, G>> system{eq};
 
     std::cout << "Before running test: domain size is " << domain.grid.size() << '\n';
 
-    std::vector<int> vars{0}; std::vector<int> orders{2};
+    std::vector<unsigned int> vars{0}; std::vector<unsigned int> orders{2};
     Integrate<T, G> integrator(system, domain, bconds, n_freq, false); // vars, orders, 
 
     integrator.solve(15);
@@ -458,17 +462,17 @@ void runIntegrateNonHomoODETestSimple() // Testing Integrate class & its functio
 template <typename T, typename G>
 void runIntegrateSimpleODETest() // Testing Integrate class & its functionality, not the integration tests
 {
-    int freq_count = 512;
+    unsigned int freq_count = 512;
     gallite::array::Array<G> grid = gallite::array::linspace<G>(0, 2*gallite::basisfunc::getPI<G>(), freq_count);
     gallite::prod::Domain1D<G> domain(grid, 3);
 
-    int n_freq = 64;
+    unsigned int n_freq = 64;
     G step = grid.at(1) - grid.at(0);
     std::cout << "Grid with step " << step << " between " << grid.at(1) << " and " << grid.at(0) << '\n';  
     gallite::array::Array<G> freqs_init = gallite::fourier::fftfreq<G>(domain.size(), 
                                                                        (domain.right() - domain.left()) / domain.size());
 
-    std::map<int, gallite::fourier::CorrectedFourierSeries<T, G>> series;
+    std::map<unsigned int, gallite::fourier::CorrectedFourierSeries<T, G>> series;
 
     std::vector<gallite::operators::BoundaryCond<G, T>> bconds = getMockBC1Ord<T, G>(static_cast<G>(0.));
 
@@ -477,8 +481,10 @@ void runIntegrateSimpleODETest() // Testing Integrate class & its functionality,
 
     domain.setFreqs(freqs_init);
     std::cout << "Frequencies: \n";
-    for (int freq_idx = 0; freq_idx < domain.freqs.size(); freq_idx++)
-        std::cout << freq_idx << ' ' << domain.freqs.at(freq_idx) << " | "; std::cout << '\n';
+    for (long unsigned int freq_idx = 0; freq_idx < domain.freqs.size(); freq_idx++)
+        std::cout << freq_idx << ' ' << domain.freqs.at(freq_idx) << " | ";
+    std::cout << '\n';
+
     std::cout << "Going to get mock equation: \n";        
     Equation<T, G> eq = getMockEq1Ord<T, G>();
     std::cout << "Got mock equation: \n";
@@ -487,7 +493,7 @@ void runIntegrateSimpleODETest() // Testing Integrate class & its functionality,
 
     std::cout << "Before running test: domain size is " << domain.grid.size() << '\n';
 
-    std::vector<int> vars{0}; std::vector<int> orders{1};
+    std::vector<unsigned int> vars{0}; std::vector<unsigned int> orders{1};
     Integrate<T, G> integrator(system, domain, bconds, n_freq, false); // vars, orders, 
 
     integrator.solve(30);
@@ -519,17 +525,17 @@ void runIntegrateSimpleODETest() // Testing Integrate class & its functionality,
 template <typename T, typename G>
 void runZeroingCoeffODETest() // Testing Integrate class & its functionality, not the integration tests
 {
-    int freq_count = 512;
+    unsigned int freq_count = 512;
     gallite::array::Array<G> grid = gallite::array::linspace<G>(0, 2*gallite::basisfunc::getPI<G>(), freq_count);
     gallite::prod::Domain1D<G> domain(grid, 3);
 
-    int n_freq = 32;
+    unsigned int n_freq = 32;
     G step = grid.at(1) - grid.at(0);
     std::cout << "Grid with step " << step << " between " << grid.at(1) << " and " << grid.at(0) << '\n';  
     gallite::array::Array<G> freqs_init = gallite::fourier::fftfreq<G>(domain.size(), 
                                                                        (domain.right() - domain.left()) / domain.size());
 
-    std::map<int, gallite::fourier::CorrectedFourierSeries<T, G>> series;
+    std::map<unsigned int, gallite::fourier::CorrectedFourierSeries<T, G>> series;
 
     std::vector<gallite::operators::BoundaryCond<G, T>> bconds = getMockBC1Ord<T, G>(static_cast<G>(0.),
                                                                                      static_cast<G>(1.3));
@@ -539,8 +545,9 @@ void runZeroingCoeffODETest() // Testing Integrate class & its functionality, no
 
     domain.setFreqs(freqs_init);
     std::cout << "Frequencies: \n";
-    for (int freq_idx = 0; freq_idx < domain.freqs.size(); freq_idx++)
-        std::cout << freq_idx << ' ' << domain.freqs.at(freq_idx) << " | "; std::cout << '\n';
+    for (unsigned long freq_idx = 0; freq_idx < domain.freqs.size(); freq_idx++)
+        std::cout << freq_idx << ' ' << domain.freqs.at(freq_idx) << " | ";
+    std::cout << '\n';
     std::cout << "Going to get mock equation: \n";
     Equation<T, G> eq = getMockEqZeroingCoeff<T, G>();
     std::cout << "Got mock equation: \n";
@@ -581,11 +588,11 @@ void runZeroingCoeffODETest() // Testing Integrate class & its functionality, no
 template <typename T, typename G>
 void runIntegrateNonHomODETest() // Testing Integrate class & its functionality, not the integration tests
 {
-    int freq_count = 512;
+    unsigned int freq_count = 512;
     gallite::array::Array<G> grid = gallite::array::linspace<G>(0, 2*gallite::basisfunc::getPI<G>(), freq_count);
     gallite::prod::Domain1D<G> domain(grid, 3);
 
-    int n_freq = 64;
+    unsigned int n_freq = 64;
     G step = grid.at(1) - grid.at(0);
     std::cout << "Grid with step " << step << " between " << domain.left() << " and " << domain.right() << '\n';  
     gallite::array::Array<G> freqs_init = gallite::fourier::fftfreq<G>(domain.size(), 
@@ -593,20 +600,21 @@ void runIntegrateNonHomODETest() // Testing Integrate class & its functionality,
 
 
     std::cout << "Grid with step " << step << " between " << domain.left() << " and " << domain.right() << '\n';  
-    std::map<int, gallite::fourier::CorrectedFourierSeries<T, G>> series;
+    std::map<unsigned int, gallite::fourier::CorrectedFourierSeries<T, G>> series;
 
     std::vector<gallite::operators::BoundaryCond<G, T>> bconds = getMockBC2Ord<T, G>(static_cast<G>(0.));
 
     domain.setFreqs(freqs_init);
     std::cout << "Frequencies: \n";
-    for (int freq_idx = 0; freq_idx < domain.freqs.size(); freq_idx++)
-        std::cout << freq_idx << ' ' << domain.freqs.at(freq_idx) << " | "; std::cout << '\n';
+    for (long unsigned int freq_idx = 0; freq_idx < domain.freqs.size(); freq_idx++)
+        std::cout << freq_idx << ' ' << domain.freqs.at(freq_idx) << " | ";
+    std::cout << '\n';
     Equation<T, G> eq = getMockEq4<T, G>();
     std::vector<Equation<T, G>> system{eq};
 
     std::cout << "Before running test: domain size is " << domain.grid.size() << '\n';
 
-    std::vector<int> vars{0}; std::vector<int> orders{2};
+    std::vector<unsigned int> vars{0}; std::vector<unsigned int> orders{2};
     Integrate<T, G> integrator(system, domain, bconds, n_freq, false); // vars, orders, 
 
     integrator.solve(50);

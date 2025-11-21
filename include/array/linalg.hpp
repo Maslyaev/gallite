@@ -32,7 +32,7 @@ private:
 template <typename T, typename G>
 G norm(const array::Array<T>& A, int ord);
 
-array::Array<luint> formPMatrix(array::Array<luint> p);
+// array::Array<luint> formPMatrix(array::Array<luint> p);
 
 template <typename T>
 std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Array<T>& A, bool det_check = true);

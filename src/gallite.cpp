@@ -80,7 +80,7 @@ void parseTermDictElem(PyObject* pylist, std::pair<uint, std::vector<std::vector
     term_info.second.clear();
     term_info.second.reserve(uint(psize));
 
-    PyObject *factor_list, *arg_val;
+    PyObject *factor_list = nullptr, *arg_val = nullptr;
 
     for (Py_ssize_t tidx = 0; tidx < psize; tidx++)
     {
@@ -101,8 +101,8 @@ void parseTermDictElem(PyObject* pylist, std::pair<uint, std::vector<std::vector
         for (Py_ssize_t fidx = 0; fidx < factor_psize; fidx++)
         {
             arg_val = PyList_GetItem(factor_list, fidx);
-            PyTypeObject* type = arg_val->ob_type;
-            const char* p = type->tp_name;
+            // PyTypeObject* type = arg_val->ob_type;
+            // const char* p = type->tp_name;
             if (!arg_val || !(PyLong_Check(arg_val) || Py_IsNone(arg_val)))
             {
                 std::cout << "Factor list element is incorrectly defined: expected int or None, got";
@@ -151,7 +151,7 @@ std::pair<uint, uint> getANNCounts(PyObject* ann)
     uint inputs, outputs;
     // Assume, that ann is passed as torch.nn.Sequential or torch.nn.ModuleList 
 
-    PyObject* layer;
+    PyObject *layer = nullptr;
     layer = PyObject_GetItem(ann, PyLong_FromLong(0));
     inputs = PyLong_AsLong( PyObject_GetAttrString(layer, (const char*) "in_features") );
 
@@ -178,12 +178,12 @@ std::pair<uint, equation::Term<T, G>> termFromPythonic(PyObject* term_pydict,
     T coeff_const_part; onfunc::AbstractCoeff<G> *coeff_eval_part;
 
     PyObject* pyvars = PyDict_GetItemString(term_pydict, (const char*) "var");
-    Py_ssize_t psize = PyList_Size(pyvars);
+    // Py_ssize_t psize = PyList_Size(pyvars);
 
-    uint size(psize);
+    // uint size(psize);
 
     Py_ssize_t pos = 0; 
-    PyObject *key, *value;
+    PyObject *key = nullptr, *value = nullptr;
     char* key_str;
 
     while (PyDict_Next(term_pydict, &pos, &key, &value)) 
@@ -251,12 +251,12 @@ std::pair<uint, equation::Term<T, G>> termFromPythonic(PyObject* term_pydict,
         }
     }
 
-    PyObject *term_pows, *separate_pow;
+    PyObject *term_pows = nullptr, *separate_pow = nullptr;
     term_pows = PyDict_GetItemString(term_pydict, (const char *) "pow");
     Py_ssize_t powsize = PyList_Size(term_pows);
     powers.reserve(uint(powsize)); funcs_on_funcs.reserve(uint(powsize));
 
-    PyObject *numpy_ufunc, *torch_modulelist, *torch_sequential;
+    PyObject *numpy_ufunc = nullptr, *torch_modulelist = nullptr, *torch_sequential = nullptr;
     numpy_ufunc = PyObject_GetAttrString(numpy, (const char *) "ufunc"); // PyDict_GetItemString
 
     torch_modulelist = PyObject_GetAttrString(torch, (const char *) "nn"); // PyDict_GetItemString
@@ -355,7 +355,7 @@ std::pair<uint, std::vector<equation::Equation<T, G>>> prepareEquations(PyObject
 
     // Fix loop over equations and their construction
 
-    PyObject* equation_dict;
+    PyObject *equation_dict = nullptr;
     for (Py_ssize_t idx = 0; idx < psize; idx++)
     {
         equation_dict = PyList_GetItem(system_pylist, idx);
@@ -369,10 +369,10 @@ std::pair<uint, std::vector<equation::Equation<T, G>>> prepareEquations(PyObject
         }
 
         // Looping over terms of the equation
-        PyObject *tkey, *tdict;
+        PyObject *tkey = nullptr, *tdict = nullptr;
         Py_ssize_t pos = 0;
 
-        uint success;
+        // uint success;
         std::vector<equation::Term<T,G>> terms; equation::Term<T, G> generated_term;
         terms.reserve(uint( PyDict_Size(equation_dict) ));
 
@@ -473,7 +473,7 @@ std::pair<uint, std::pair<uint, std::vector<uint>>> parseBCondOperator(PyObject 
     uint var; std::pair<uint, std::vector<uint>> diff_axes;
 
     Py_ssize_t ipos = 0; 
-    PyObject *ikey, *ivalue;
+    PyObject *ikey = nullptr, *ivalue = nullptr;
     char* key_str;
     while (PyDict_Next(component, &ipos, &ikey, &ivalue))
     {
@@ -528,7 +528,7 @@ std::pair<uint, G> parseBCondLoc(PyObject *location)
 
     G loc;
     Py_ssize_t pos = 0;
-    PyObject *key, *value;
+    PyObject *key = nullptr, *value = nullptr;
     while (PyDict_Next(location, &pos, &key, &value))
     {
         if constexpr (std::is_same_v<G, float> || std::is_same_v<G, double> || std::is_same_v<G, long double>)
@@ -572,6 +572,8 @@ std::pair<uint, std::vector<operators::BoundaryCond<G, T>>> prepareCond(PyObject
                                                                        PyObject* torch,
                                                                        prod::Domain1D<G>& domain)
 {
+    UNUSED(numpy); UNUSED(torch);
+
     if (!PyList_Check(cond_pylist))
     {
         return errorCondCreation<T, G>();
@@ -587,7 +589,7 @@ std::pair<uint, std::vector<operators::BoundaryCond<G, T>>> prepareCond(PyObject
     std::vector<operators::BoundaryCond<G, T>> conditions;
     conditions.reserve(cond_count);
 
-    PyObject *condition, *cond_elem;
+    PyObject *condition = nullptr, *cond_elem = nullptr;
     for (Py_ssize_t idx = 0; idx < psize; idx++)
     {
         
@@ -648,7 +650,7 @@ template <typename T, typename G>
 void termsToStandardInterval(std::vector<equation::Term<T, G>>& terms, 
                              prod::Domain1D<G>& initial_domain)
 {
-    G EPS(1E-9);
+    // G EPS(1E-9);
 
     G cappa_coeff = (initial_domain.right() + (initial_domain.grid.at(1) - 
                      initial_domain.grid.at(0)) - initial_domain.left()) / (G(2.) * equation::getPI<G>());
@@ -682,7 +684,7 @@ PyObject* gallite_solve(PyObject *pyequation, PyObject*pygrid, PyObject *pycondi
     // auto state = PyGILState_Ensure();
     // Py_Initialize();
 
-    PyObject *sys = NULL;
+    PyObject *sys = nullptr;
 
     sys = PyImport_ImportModule((const char*)"sys");
     if (!sys)
@@ -698,7 +700,7 @@ PyObject* gallite_solve(PyObject *pyequation, PyObject*pygrid, PyObject *pycondi
     using G = long double;
     using T = std::complex<G>;
     // PyObject *pyequation, *pygrid, *pyconditions, *parameter_dict;
-    char gridf;
+    // char gridf;
 
     // std::cout << "Moved to parsing arguments;\n";
     // if (!PyTuple_Check(args))
@@ -730,7 +732,7 @@ PyObject* gallite_solve(PyObject *pyequation, PyObject*pygrid, PyObject *pycondi
     uint include_heaviside = parse_parameter(parameter_dict, (const char*) "heaviside_components", long(0));
     uint epochs_max = parse_parameter(parameter_dict, (const char*) "epochs_max", long(1E2));
 
-    PyObject *numpy, *torch;
+    PyObject *numpy = nullptr, *torch = nullptr;
     numpy = pyloaders::numpyInit();
     torch = pyloaders::torchInit();
 
@@ -780,9 +782,10 @@ PyObject* gallite_solve(PyObject *pyequation, PyObject*pygrid, PyObject *pycondi
                                                              (domain.right() - domain.left()) / domain.size());
 
     
-    std::cout << "freqs_init: ";
-    for (auto const freq : freqs_init)
-        std::cout << freq << ' '; std::cout << '\n';
+    // std::cout << "freqs_init: ";
+    // for (auto const freq : freqs_init)
+    //     std::cout << freq << ' ';
+    // std::cout << '\n';
 
     domain.setFreqs(freqs_init);
 
@@ -811,7 +814,7 @@ PyObject* gallite_solve(PyObject *pyequation, PyObject*pygrid, PyObject *pycondi
     // PyGILState_Release(state);
 
 
-    PyObject* arr = PyList_GetItem(solution, Py_ssize_t(0));
+    // PyObject* arr = PyList_GetItem(solution, Py_ssize_t(0));
 
     Py_DecRef(numpy); Py_DecRef(torch);
     Py_DecRef(sys); // Py_DecRef(sys_path); Py_DecRef(folder_path);

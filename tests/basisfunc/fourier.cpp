@@ -89,7 +89,8 @@ void runCFSTest()
     
     std::cout << std::fixed << std::setprecision(10);
     for (auto const freq: freqs)
-        std::cout << freq << ' '; std::cout << '\n';
+        std::cout << freq << ' '; 
+    std::cout << '\n';
 
     Array<T> sine_array = apply<T, G>(test_grid, sine);
     Array<T> fft_comps = fft(sine_array);

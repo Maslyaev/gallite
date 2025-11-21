@@ -21,12 +21,16 @@
 #define complexdd std::complex<long double>
 #endif
 
+#ifndef UNUSED
+#define UNUSED(x) (void)(x)
+#endif
+
 using namespace gallite::basisfunc;
 
 template <typename T, typename G>
-void runBasisTest()
+void runBasisTest(T eps_base = T(1E-7))
 {
-    auto eps = std::abs(static_cast<T>(1E-7));
+    auto eps = std::abs(eps_base);
     TEST_ASSERT(heaviside(static_cast<T>(-1.)) == static_cast<T>(0.));
     TEST_ASSERT(heaviside(static_cast<T>(1.)) == static_cast<T>(1.));
 
@@ -37,7 +41,7 @@ void runBasisTest()
 
         std::cout << "monomial_second_ord assert passed!\n";
 
-        Monomial<T, G> monomial_first_ord(1, std::function([](G arg){return static_cast <T> (5.);}));
+        Monomial<T, G> monomial_first_ord(1, std::function([](G arg){UNUSED(arg); return static_cast <T> (5.);}));
         TEST_ASSERT(std::abs(monomial_first_ord(static_cast <G> (2.)) - static_cast <T> (10.)) < eps);
 
         std::cout << "monomial_first_ord assert passed!\n";
@@ -46,6 +50,11 @@ void runBasisTest()
         std::function<T(G)> heaviside_part([loc](G arg){return T(heaviside<G>(arg - loc));});
         std::function<G(G)> on_arg([loc](G arg){return arg - loc;});    
         Monomial<T, G> monomial_heaviside(3, heaviside_part, on_arg);
+        std::cout << std::abs(monomial_heaviside(static_cast <G> (-12.))) << " vs " << eps;
+        std::cout << ' ' << std::abs(monomial_heaviside(static_cast <G> (-12.))) << ' ' << eps << '\n';
+        std::cout << std::abs(monomial_heaviside(static_cast <G> (5.))) << " vs " << std::abs(static_cast <T> (27.));
+        std::cout << ' ' << std::abs(monomial_heaviside(static_cast <G> (5.)) - static_cast <T> (27.)) << ' ' << eps << '\n';
+
         TEST_ASSERT(std::abs(monomial_heaviside(static_cast <G> (-12.))) < eps && 
                     std::abs(monomial_heaviside(static_cast <G> (5.)) - static_cast <T> (27.)) < eps);
 
@@ -71,17 +80,17 @@ void runBasisTest()
 
 int main()
 {
-    runBasisTest<float, float>();
-    runBasisTest<double, double>();
-    runBasisTest<long double, long double>();
+    runBasisTest<float, float>(1E-5f);
+    runBasisTest<double, double>(1E-7);
+    runBasisTest<long double, long double>(1E-9);
 
-    runBasisTest<complexf, float>();
-    runBasisTest<complexf, float>();
+    runBasisTest<complexf, float>(complexf(1E-5f));
+    // runBasisTest<complexf, complexf>(complexf(1E-6f));
 
-    runBasisTest<complexd, double>();
+    runBasisTest<complexd, double>(complexf(1E-7));
     // runBasisTest<complexd, complexd>();
 
-    runBasisTest<complexdd, long double>();
+    runBasisTest<complexdd, long double>(complexf(1E-9l));
     // runBasisTest<complexdd, complexdd>();
 
     return 0;

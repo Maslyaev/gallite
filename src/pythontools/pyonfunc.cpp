@@ -45,7 +45,7 @@ void TorchNNFunc<T>::call_single_sample(PyObject* target, PyObject* ann_inputs,
     UNUSED(target);
 
     uint input_count(arg.size());
-    PyObject *elem_val;  //, *nn_result *nn_inputs,; 
+    PyObject *elem_val = nullptr;  //, *nn_result *nn_inputs,; 
 
     // TODO: Consider separating into its own function
 
@@ -79,7 +79,7 @@ void TorchNNFunc<T>::call_vector_sample(PyObject* target, PyObject* ann_inputs,
     UNUSED(target);
 
     uint input_count(arg.size());
-    PyObject *elem_val, *component, *torch_stack;
+    PyObject *elem_val = nullptr, *component = nullptr, *torch_stack = nullptr;
     std::vector<T> nn_outputs;
 
     ann_inputs = PyList_New(input_count);    
@@ -125,7 +125,7 @@ template <typename T>
 T TorchNNFunc<T>::operator()(const std::vector<T> arg, uint output_idx) const // Make more lightweight!
 {
     // Implement empty pointer declarations as Vector* one = malloc(sizeof(Vector));
-    PyObject *nn_pred, *nn_inputs, *itemname;
+    PyObject *nn_pred = nullptr, *nn_inputs = nullptr, *itemname = nullptr;
     T output;
 
     this->call_single_sample(nn_pred, nn_inputs, arg);
@@ -146,7 +146,7 @@ T TorchNNFunc<T>::operator()(const std::vector<T> arg, uint output_idx) const //
 template <typename T>
 array::Array<T> TorchNNFunc<T>::operator()(const std::vector<array::Array<T>> arg, uint output_idx) const
 {
-    PyObject *nn_pred, *nn_inputs;
+    PyObject *nn_pred = nullptr, *nn_inputs = nullptr;
     std::vector<T> nn_outputs;
 
     this->call_vector_sample(nn_pred, nn_inputs, arg);
@@ -172,8 +172,8 @@ T TorchNNFunc<T>::grad(const std::vector<T> arg, uint input_der_idx,
     //   pred_elem = ann(t_elem.reshape(-1, 1))
     //   torch.autograd.grad(outputs = pred_elem.sum(dim = 0), inputs = t_elem, create_graph=True)
 
-    PyObject *nn_pred, *nn_inputs, *grad_eval, *grad_vals, *itemname;
-    PyObject* sumfunc, *getitemname; 
+    PyObject *nn_pred = nullptr, *nn_inputs = nullptr, *grad_eval = nullptr, *grad_vals = nullptr, *itemname = nullptr;
+    PyObject *sumfunc = nullptr, *getitemname = nullptr;
     T output;
 
     this->call_single_sample(nn_pred, nn_inputs, arg, true);
@@ -210,8 +210,8 @@ template <typename T>
 array::Array<T> TorchNNFunc<T>::grad(const std::vector<array::Array<T>> arg, uint input_der_idx,
                                      uint output_idx) const
 {
-    PyObject* sumfunc, *getitemname;
-    PyObject *nn_pred, *nn_inputs, *grad_eval, *grad_vals;
+    PyObject *sumfunc = nullptr, *getitemname = nullptr;
+    PyObject *nn_pred = nullptr, *nn_inputs = nullptr, *grad_eval = nullptr, *grad_vals = nullptr;
     std::vector<T> grad_outputs;
 
     this->call_vector_sample(nn_pred, nn_inputs, arg, true);

@@ -4,6 +4,7 @@
 
 #include <vector>
 #include <complex>
+#include <cmath>
 #include <tuple>
 #include <functional>
 
@@ -15,8 +16,8 @@ typedef unsigned int uint;
 typedef long int lint;
 typedef long unsigned int luint;
 
-// typedef std::tuple<lint, lint> index2d;
-typedef std::tuple<luint, luint> index2d; // aka uindex2d
+// typedef std::tuple<luint, luint> index2d;
+typedef std::tuple<lint, lint> index2d; // aka uindex2d
 
 typedef std::tuple<lint, lint, lint> slice_1D;
 typedef std::tuple<std::tuple<lint, lint, lint>, std::tuple<lint, lint, lint>> slice_2D;
@@ -35,6 +36,12 @@ typedef std::tuple<std::tuple<lint, lint, lint>, std::tuple<lint, lint, lint>> s
 
 namespace gallite::array
 {
+
+template<typename T>
+std::complex<T> complexPow(const std::complex<T>& base, const std::complex<T>& exponent);
+
+template<typename T>
+std::complex<T> complexPow(const std::complex<T>& base, const uint& exponent);
 
 template <typename T> 
 class Array{
@@ -86,7 +93,7 @@ class Array{
 
     Array<std::complex<T>> to_complex();
 
-    void swap(luint first, luint second, uint axis = 0);
+    void swap(lint first, lint second, uint axis = 0);
 
     Array<T> squeeze() const;
 

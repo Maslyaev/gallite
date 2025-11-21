@@ -15,11 +15,16 @@
 #include "pythontools/pyloaders.hpp"
 
 typedef unsigned int uint;
+typedef long int lint;
 typedef long unsigned int luint;
 
 typedef std::complex<float> complexf;
 typedef std::complex<double> complexd;
 typedef std::complex<long double> complexdd;
+
+#ifndef UNUSED
+#define UNUSED(x) (void)(x)
+#endif
 
 namespace gallite::pyloaders
 {
@@ -46,7 +51,7 @@ void vectorFromPyList(std::pair<uint, std::vector<T>>& res_vec, PyObject* pylist
     res_vec.second.clear();
     res_vec.second.reserve(size);
 
-    PyObject *element;
+    PyObject *element = nullptr;
     for (Py_ssize_t i = 0; i < psize; i++)
     {
         element = PyList_GetItem(pylist, i);
@@ -71,6 +76,8 @@ void vectorFromPyList(std::pair<uint, std::vector<T>>& res_vec, PyObject* pylist
 template <typename T>
 void arrayFromPyList(std::pair<uint, array::Array<T>>& res_arr, PyObject* pylist, PyObject* lib_dict)
 {
+    UNUSED(lib_dict);
+
     std::pair<uint, std::vector<T>> temp_vec;
     vectorFromPyList(temp_vec, pylist);
     res_arr.first = temp_vec.first; 
@@ -88,7 +95,7 @@ void arrayFromNumpy(std::pair<uint, array::Array<T>>& res_arr, PyObject* nparray
     }
         // throw std::invalid_argument("Expected lib dictionary having pythonic dict type.");       
 
-    Py_ssize_t psize;
+    // Py_ssize_t psize;
     luint size;
     T tempval;
 
@@ -106,7 +113,7 @@ void arrayFromNumpy(std::pair<uint, array::Array<T>>& res_arr, PyObject* nparray
     std::vector<T> output_vec;
     output_vec.reserve(size);
 
-    PyObject *element;
+    PyObject *element = nullptr;
 
     // std::cout << "Translated array:";
     for (luint i = 0; i < size; i++)
@@ -143,11 +150,11 @@ void arrayFromTorch(std::pair<uint, array::Array<T>>& res_arr, PyObject* torch_a
     if (!PyModule_Check(lib_dict))
         throw std::invalid_argument("Expected lib dictionary having pythonic dict type.");
 
-    PyObject* psize, *sizefunc;
+    PyObject *psize = nullptr, *sizefunc = nullptr;
     luint size;
     T tempval;
 
-    PyObject* tensor_class = PyObject_GetAttrString(lib_dict, (const char *) "tensor");
+    PyObject *tensor_class = PyObject_GetAttrString(lib_dict, (const char *) "tensor");
     if (!PyObject_IsInstance(torch_array, tensor_class))
     {
         res_arr = std::make_pair(0, array::Array<T>());        
@@ -169,7 +176,7 @@ void arrayFromTorch(std::pair<uint, array::Array<T>>& res_arr, PyObject* torch_a
     std::vector<T> output_vec;
     output_vec.reserve(size);
 
-    PyObject *element, *item_str;
+    PyObject *element = nullptr, *item_str = nullptr;
     item_str = PyBytes_FromString((const char *) "item");
     for (luint i = 0; i < size; i++)
     {
@@ -271,7 +278,7 @@ template <typename T>
 std::vector<T> tensor_to_vector(PyObject* arg_tensor, const uint output_count)
 {
     // Assume, that arg_tensor is not detached & its
-    PyObject *temp_pylist, *fname;
+    PyObject *temp_pylist = nullptr, *fname = nullptr;
     Py_ssize_t psize(output_count);
     std::vector<T> result;
     T tempval;
@@ -299,7 +306,7 @@ std::vector<T> tensor_to_vector(PyObject* arg_tensor, const uint output_count)
         if (!PyList_Check(temp_pylist))
             throw std::runtime_error("Expected output in a single element form.");
 
-        PyObject *element;
+        PyObject *element = nullptr;
         for (Py_ssize_t i = 0; i < psize; i++)
         {
             element = PyList_GetItem(temp_pylist, i);
@@ -381,7 +388,7 @@ std::tuple<uint, G, T, char> parseBC(PyObject* pyobj)
         throw std::invalid_argument("Each boundary condition has to be passed as pythonic tuple.");
     }
 
-    PyObject* temp;
+    PyObject* temp = nullptr;
     uint var; 
     G loc;
     T value;
@@ -410,6 +417,12 @@ std::tuple<uint, G, T, char> parseBC(PyObject* pyobj)
 // vectorFromPyList
 
 template void vectorFromPyList<int>(std::pair<uint, std::vector<int>>& res_vec, PyObject* pylist);
+
+template void vectorFromPyList<lint>(std::pair<uint, std::vector<lint>>& res_vec, PyObject* pylist);
+
+template void vectorFromPyList<uint>(std::pair<uint, std::vector<uint>>& res_vec, PyObject* pylist);
+
+template void vectorFromPyList<luint>(std::pair<uint, std::vector<luint>>& res_vec, PyObject* pylist);
 
 template void vectorFromPyList<float>(std::pair<uint, std::vector<float>>& res_vec, PyObject* pylist);
 

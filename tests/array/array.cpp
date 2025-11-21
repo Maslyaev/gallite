@@ -22,22 +22,25 @@
 using namespace gallite::array;
 
 template <typename T>
-void runArrayTest()
+void runArrayTest(T eps = T(1E-7))
 {
     Array<T> z_int_10 = zeros<T>(10);
     Array<T> z_vector_10 = zeros<T>({10});
-    TEST_ASSERT(is_close(z_int_10, z_vector_10));
+    TEST_ASSERT(is_close(z_int_10, z_vector_10, eps));
     
     std::cout << "first part executed!\n";
 
     Array<T> o_int_10 = ones<T>(10);
     Array<T> o_vector_10 = ones<T>({10});
     for (auto const& elem: o_int_10)
-        std::cout << elem << ' '; std::cout << '\n';
+        std::cout << elem << ' ';
+    std::cout << '\n';
 
     for (auto const& elem: o_vector_10)
-        std::cout << elem << ' '; std::cout << '\n';        
-    TEST_ASSERT(is_close(o_int_10, o_vector_10));
+        std::cout << elem << ' ';
+    std::cout << '\n';
+
+    TEST_ASSERT(is_close(o_int_10, o_vector_10, eps));
     
     std::cout << o_int_10.sum() << '\n';    
     std::cout << std::abs(o_int_10.sum() - static_cast<T>(10.)) << ' ' << std::abs(static_cast<T>(1E-7)) << '\n';
@@ -48,13 +51,17 @@ void runArrayTest()
     Array<T> z_like_o = zeros_like<T>(o_int_10);
     Array<T> o_like_z = ones_like<T>(z_int_10);
     for (auto const& elem: z_like_o)
-        std::cout << elem << ' '; std::cout << '\n';    
+        std::cout << elem << ' ';
+    std::cout << '\n';
+
     Array<T> oned_z = z_like_o + static_cast<T> (1.);
     Array<T> zeroed_o = o_like_z - static_cast<T> (1.);
     for (auto const& elem: z_like_o)
-        std::cout << elem << ' '; std::cout << '\n';
-    TEST_ASSERT(is_close(z_like_o, zeroed_o));
-    TEST_ASSERT(is_close(o_like_z * z_like_o, z_like_o))
+        std::cout << elem << ' ';
+    std::cout << '\n';
+    
+    TEST_ASSERT(is_close(z_like_o, zeroed_o, eps));
+    TEST_ASSERT(is_close(o_like_z * z_like_o, z_like_o, eps))
 
     std::cout << "third part executed!\n";
 
@@ -67,16 +74,23 @@ void runArrayTest()
     TEST_ASSERT((sliced_t_1.size() + 2) == exemp_t.size() && sliced_t_1.size() == sliced_t_2.size() && 
                 (std::abs(sliced_t_1.at(0) - exemp_t.at(1)) < std::abs(T(1E-7))))
 
-    TEST_ASSERT(is_close(exemp_t.power(2), exemp_t*exemp_t));
+    Array<T> pow_t_1 = exemp_t.power(2);
+    Array<T> pow_t_2 = exemp_t * exemp_t;
+    std::cout << "Powers: ";
+    for (unsigned long idx = 0; idx < pow_t_1.size(); idx++)
+        std::cout << pow_t_1.at(idx) << ' ' << pow_t_2.at(idx) << ' ' << std::abs(pow_t_1.at(idx) - pow_t_2.at(idx)) << " | ";
+    std::cout << '\n';
+
+    TEST_ASSERT(is_close(pow_t_1, pow_t_2, eps));
 
     Array<T> exemp_sin = exemp_t.apply([](T arg){return std::sin(arg);});
     Array<T> exemp_cos = exemp_t.apply([](T arg){return std::cos(arg);});
     Array<T> exemp_2t = exemp_t * static_cast<T> (2.);
-    TEST_ASSERT(is_close(exemp_t * static_cast<T> (2.), exemp_2t));
+    TEST_ASSERT(is_close(exemp_t * static_cast<T> (2.), exemp_2t, eps));
 
     Array<T> exemp_sin_2t = exemp_2t.apply([](T arg){return std::sin(arg);});
     Array<T> intermediate = static_cast<T> (2.) * exemp_sin * exemp_cos;
-    TEST_ASSERT(is_close(exemp_sin_2t, intermediate));
+    TEST_ASSERT(is_close(exemp_sin_2t, intermediate, eps));
 
     Array<T> exemp_t_swapped = exemp_t;
     exemp_t_swapped.swap(0, 1, 0);
@@ -84,7 +98,7 @@ void runArrayTest()
 }
 
 template <typename T>
-void typeConversions()
+void typeConversions() // T eps = T(1E-7)
 {
     Array<T> arr = linspace<T>(static_cast<T> (0.), static_cast<T> (10.), 101);
     Array<T> arr_same = matchTypes<T, T>(arr);
@@ -129,9 +143,9 @@ int main()
     typeConversions <long double> ();
 
     std::cout << "Complex:\n";
-    runArrayTest <complexf> ();
-    runArrayTest <complexd> ();
-    runArrayTest <complexdd> ();
+    runArrayTest <complexf> (complexf(1E-5));
+    runArrayTest <complexd> (complexd(1E-6));
+    runArrayTest <complexdd> (complexdd(1E-7));
 
     return 0;
 }

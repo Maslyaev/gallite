@@ -119,9 +119,11 @@ array::Array<T> newton_opt(
     for (auto const elem : position)
         std::cout << elem << ' ';
     std::cout << '\n';
-    // std::cout << "Initial discrepancy: ";
-    // for (auto const elem : discrep_val)
-    //     std::cout << elem << ' '; std::cout << '\n';
+
+    std::cout << "Initial discrepancy: ";
+    for (auto const elem : discrep_val)
+        std::cout << elem << ' ';
+    std::cout << '\n';
 
     for (uint epoch_idx = 0; epoch_idx < epochs_max; epoch_idx++)
     {
