@@ -21,42 +21,6 @@
 
 namespace gallite{
 
-// #ifdef __cplusplus
-// extern "C" {
-// #endif
-
-// #define PyGallite_Solve_NUM 0
-// #define PyGallite_Solve_RETURN PyObject // Is it even possible?
-// #define PyGallite_Solve_PROTO () // Make prototype of callable function to solve ODE
-
-// #ifdef GALLITE_MODULE
-
-// static PyGallite_Solve_RETURN PyGallite_Solve PyGallite_Solve_PROTO; // static 
-
-// #else
-
-// static void **PyGallite_API; // static
-
-// // IMPLEMENT CAPSULE IMPORT?
-
-// static int import_pyGallite(void); // static 
-
-// #endif
-
-// #ifdef __cplusplus
-// }
-// #endif
-
-// template <typename T, typename G>
-// class SolObject
-// {
-//     SolObject();
-// }
-
-// template <typename T, typename G>
-// static PyTypeObject solutionType;
-
-
 void parseTermDictElem(PyObject* pylist, std::pair<uint, std::vector<std::vector<uint>>>& term_info); // maybe, switch to unsigned int?
 
 template <typename T, typename G>

@@ -13,9 +13,6 @@ typedef long unsigned int luint;
 
 namespace gallite::prod{
 
-// template <typename T>
-// T getPI();
-
 template <typename T>
 bool closeToInt(T value, T eps);
 

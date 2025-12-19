@@ -115,15 +115,15 @@ array::Array<T> newton_opt(
     solvable.update();
     discrep_val = - solvable.recalcValues(discrep_val, position);
 
-    std::cout << "u decomposition: ";
-    for (auto const elem : position)
-        std::cout << elem << ' ';
-    std::cout << '\n';
+    // std::cout << "u decomposition: ";
+    // for (auto const elem : position)
+    //     std::cout << elem << ' ';
+    // std::cout << '\n';
 
-    std::cout << "Initial discrepancy: ";
-    for (auto const elem : discrep_val)
-        std::cout << elem << ' ';
-    std::cout << '\n';
+    // std::cout << "Initial discrepancy: ";
+    // for (auto const elem : discrep_val)
+    //     std::cout << elem << ' ';
+    // std::cout << '\n';
 
     for (uint epoch_idx = 0; epoch_idx < epochs_max; epoch_idx++)
     {
@@ -204,10 +204,10 @@ T armijoBacktrackingLS(discrepancies::NonlinearSolvable<T, G, discrepancy_type, 
             if (std::abs(func_vals_incremented.at(discr_idx)) >= std::abs(func_vals.at(discr_idx) + temp_shift.at(discr_idx)))
             {
                 conv = false;
-                std::cout << discr_idx << ' ';
+                // std::cout << discr_idx << ' ';
             }
         }
-        std::cout << "- discr idxs "<< iter_idx << "\n";
+        // std::cout << "- discr idxs "<< iter_idx << "\n";
 
         if (conv)
             break;

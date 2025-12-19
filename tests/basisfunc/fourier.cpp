@@ -33,7 +33,7 @@ using namespace gallite::fourier;
 template <typename T, typename G>
 void runFourierTest()
 {
-    return void();
+    // return void();
     // Inactive test due to the functionality being moved to another (manual?) tests and since then being unchanged.
     // TODO: rethink testing approach here
   
@@ -48,12 +48,20 @@ void runFourierTest()
 
     Array<G> test_grid = linspace<G>(0., 10., std::pow(2, 7));
     std::function<T(G)> sine([](G arg){return std::sin(static_cast<T>(arg));});
+    
     Array<T> test_sine = apply<T, G>(test_grid, sine);
+    std::cout << "t & x values: ";
+    for (unsigned long int idx = 0; idx < test_grid.size(); idx++)
+    {
+        std::cout << test_grid.at(idx) << ": " << test_sine.at(idx) << " | ";
+    }
+    std::cout << '\n';
+
     Array<T> test_fft = fft<T>(test_sine);
 
-    std::cout << ".at(0)" << std::abs(test_fft.at(0) - std::complex<G> (23.072129)) << '\n';
-    std::cout << ".at(5)" << std::abs(test_fft.at(5) - std::complex<G> (-2.321193, -2.750496)) << '\n';
-    std::cout << ".at(10)" << std::abs(test_fft.at(10) - std::complex<G> (-0.309366, -1.247028)) << '\n';
+    std::cout << ".at(0) " << std::abs(test_fft.at(0)) << " vs " << std::complex<G> (23.072129) <<'\n';
+    std::cout << ".at(5) " << std::abs(test_fft.at(5)) << " vs " << std::complex<G> (-2.321193, -2.750496) << '\n';
+    std::cout << ".at(10) " << std::abs(test_fft.at(10)) << " vs " << std::complex<G> (-0.309366, -1.247028) << '\n';
 
     TEST_ASSERT(std::abs(test_fft.at(0) - std::complex<G> (23.072129)) < std::abs(static_cast <T> (eps))           &&
                 std::abs(test_fft.at(5) - std::complex<G> (-2.321193, -2.750496)) < std::abs(static_cast <T> (eps)) &&

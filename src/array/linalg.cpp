@@ -151,25 +151,19 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Arr
         }
     }
 
-    // std::cout << "P = "; formPMatrix(P).numpy_output();
-    // std::cout << "L = "; L.numpy_output();
-    // std::cout << "U = "; U.numpy_output();
-
     if (det_check)
     {
         T det(permute_pow);
-        std::cout << "In det calc: ";
         for (luint idx_i = 0; idx_i < n; idx_i++)
         {
-            std::cout << U.at({idx_i, idx_i}) << ' ';
+            // std::cout << U.at({idx_i, idx_i}) << ' ';
             det *= U.at({idx_i, idx_i});
         }
-        std::cout << '\n';
+        // std::cout << '\n';
 
         // if (std::abs(det) < std::abs(T(1e-4)))
-            std::cout << "In LUP decompoition, input matrix has det(A) = " << det << '\n';
+            // std::cout << "In LUP decompoition, input matrix has det(A) = " << det << '\n';
     }
-    // std::cout << "LUP conducted \n";
     return std::make_tuple(L, U, P);
 }
 
@@ -205,7 +199,7 @@ template <typename T>
 array::Array<T> solve(array::Array<T> A, array::Array<T> b){
     // Solve system Ax = b, using lup-algorithm
 
-    array::Array<T> D; // Diagonal scaler
+    array::Array<T> D;
     std::tie(A, b, D) = diagScaling<T>(A, b);
     auto [L, U, P] = lup<T>(A);
 
@@ -243,7 +237,6 @@ array::Array<T> solve(array::Array<T> A, array::Array<T> b){
     // backward substitution phase
     for (luint idx_i = n-1; idx_i != static_cast<long unsigned>(-1); idx_i--)
     {
-        // std::cout << "BSP: " << idx_i << " from n = " << n << '\n';
          if (idx_i == n-1)
         {
             x.at(idx_i) = y.at(idx_i) / U.at({idx_i, idx_i});

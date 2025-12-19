@@ -902,8 +902,8 @@ pair<T, std::vector<T>>
     }
 
     #pragma omp parallel for \
-    shared(keys, mct_size, multipl_calc_terms, multipliers, domain, python_exec) \
-    private(i, multiplier_idx, eval_func_exp_part, eval_func_coeff_part, calc_term, calc_coeff) // state
+    shared(keys, mct_size, multipl_calc_terms, multipl_calc_grid_coeffs, multipliers, domain) \
+    private(i, multiplier_idx, eval_func_exp_part, eval_func_coeff_part, calc_term, calc_coeff) // state , python_exec
     for(i = 0; i < mct_size; i++)
     {
         calc_term = multipl_calc_terms.begin();
@@ -946,8 +946,6 @@ pair<T, std::vector<T>>
                                          G left, G right) const // int loc_idx, bool total_consistency
 {
     // This method differs from the getODParamMultipliers only by absence of Fourier domain integration
-    std::vector<T> multipliers(keys.size(), static_cast <T> (0.));
-    // std::cout << "calling indep_part.getCallable()\n";  
 
     T additive_val = indep_part.getCallable()(right) - indep_part.getCallable()(left);
     map<std::vector<pair<uint, luint>>,
@@ -1021,52 +1019,60 @@ pair<T, std::vector<T>>
         }
     }
 
-    luint i; luint mct_size = multipl_calc_terms.size(); luint multiplier_idx;
+    luint i(0); luint mct_size = multipl_calc_terms.size(); luint multiplier_idx(0);
 
     auto calc_term = multipl_calc_terms.begin();
     auto calc_coeff = multipl_calc_grid_coeffs.begin();    
 
     // TODO: rework in a manner, similar to getODParamMultipliers
-    // _save = PyEval_SaveThread();
 
-    // // #pragma omp parallel for
+    PyThreadState *_save = NULL; bool python_exec = Py_IsInitialized();
     std::vector<basisfunc::TermExpEvalPart<T, G>> eval_func_exp_part;
     std::vector<std::pair<T, std::function<G(std::tuple<luint, luint>)>>> eval_func_coeff_part;    
+    std::vector<T> multipliers(keys.size(), static_cast <T> (0.));
 
-    T right_sum(0.), left_sum(0.);
+    T right_sum, left_sum;
     uint term_idx;
 
+    if (python_exec)
+    {    
+        _save = PyEval_SaveThread();
+        python_exec = true;
+    }
+
     #pragma omp parallel for \
-    shared(keys, mct_size, multipl_calc_terms, multipl_calc_grid_coeffs, calc_term, multipliers, right, left) \
-    private(i, multiplier_idx, eval_func_exp_part, eval_func_coeff_part, right_sum, left_sum, term_idx)     // , eval_func_exp_part, eval_func_coeff_part
+    shared(keys, mct_size, multipl_calc_terms, multipl_calc_grid_coeffs, multipliers, right, left) \
+    private(i, multiplier_idx, term_idx, eval_func_exp_part, eval_func_coeff_part, right_sum, left_sum, calc_term, calc_coeff)
     for(i = 0; i < mct_size; i++)
     {
         calc_term = multipl_calc_terms.begin();
-        calc_coeff = multipl_calc_grid_coeffs.begin();
         std::advance(calc_term, i);
+
+        calc_coeff = multipl_calc_grid_coeffs.begin();
         std::advance(calc_coeff, i);
 
-        multiplier_idx = std::find(keys.begin(), keys.end(), calc_term->first) - keys.begin();
+        multiplier_idx = static_cast <luint> (std::find(keys.begin(), keys.end(), calc_term->first) - keys.begin());
+
         eval_func_exp_part = fourier::constructExpPart<T, G>(calc_term->second);
         eval_func_coeff_part = calc_coeff->second;
         right_sum = T(0); left_sum = T(0);
-        // Ugly code: TODO - rework
+
         for (term_idx = 0; term_idx < eval_func_exp_part.size(); term_idx++)
         {
-
-            right_sum += eval_func_coeff_part.at(term_idx).first * eval_func_exp_part.at(term_idx)(right) *
+            right_sum += eval_func_coeff_part.at(term_idx).first*eval_func_exp_part.at(term_idx)(right)*
                          eval_func_coeff_part.at(term_idx).second(std::make_pair(1, 0));
 
-            left_sum += eval_func_coeff_part.at(term_idx).first * eval_func_exp_part.at(term_idx)(left) *
+            left_sum += eval_func_coeff_part.at(term_idx).first*eval_func_exp_part.at(term_idx)(left)*
                         eval_func_coeff_part.at(term_idx).second(std::make_pair(0, 0));
         }
-        // std::cout << "Reached " << i << '\n';
-
+        
         multipliers.at(multiplier_idx) += right_sum - left_sum;
-        // PyGILState_Release(state);
     }
 
-    // PyEval_RestoreThread(_save);
+    if (_save)
+    {
+        PyEval_RestoreThread(_save);
+    }
 
     return std::make_pair(additive_val, multipliers);
 }
@@ -1090,7 +1096,6 @@ pair<std::vector<uint>, std::vector<uint>> aggregate_system_var_info(const std::
 
     return std::make_pair(variables, deriv_ords);
 }
-
 
 // Explicit instantiation
 
