@@ -121,12 +121,24 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Arr
             A.swap(permute_k, idx_k, 0);
         }
 
+        array::Array<T> corr = array::zeros_like(A);
+
         for (luint idx_i = idx_k+1; idx_i < n; idx_i++)
         {
-            A.at({idx_i, idx_k}) *= static_cast<T> (1.)/A.at({idx_k, idx_k});
+            // A.at({idx_i, idx_k}) *= static_cast<T> (1.)/A.at({idx_k, idx_k});
+            A.at({idx_i, idx_k}) = A.at({idx_i, idx_k}) / A.at({idx_k, idx_k});
+
             for (luint idx_j = idx_k+1; idx_j < n; idx_j++)
             {
-                A.at({idx_i, idx_j}) -= A.at({idx_i, idx_k}) * A.at({idx_k, idx_j});
+                T y = A.at({idx_i, idx_k}) * A.at({idx_k, idx_j}) - corr.at({idx_i, idx_j});
+                T t = A.at({idx_i, idx_j}) - y;
+                T z = A.at({idx_i, idx_j}) - t; // Validate
+
+                corr = z - y;
+                A.at({idx_i, idx_j}) = t;
+
+                // Introduce matrix of corrections and sums, examine inverse LU factorization
+                // A.at({idx_i, idx_j}) -= A.at({idx_i, idx_k}) * A.at({idx_k, idx_j});
             } 
         }
     }
