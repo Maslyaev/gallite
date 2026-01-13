@@ -128,6 +128,28 @@ void typeConversions() // T eps = T(1E-7)
     TEST_ASSERT(std::abs(test_sine.at(0)) < static_cast <T> (1E-6));
 }
 
+void testArrayMult()
+{
+    typedef complexd T;
+    
+    Array<T> A({3, 3});
+    A.at({0, 0}) = T(0); A.at({0, 1}) = T(1); A.at({0, 2}) = T(2);
+    A.at({1, 0}) = T(3); A.at({1, 1}) = T(4); A.at({1, 2}) = T(5);
+    A.at({2, 0}) = T(6); A.at({2, 1}) = T(7); A.at({2, 2}) = T(8);
+
+    Array<T> B = ones_like(A);
+
+    Array<T> C = A.mmprod(B);
+    std::cout << C.at({0, 0}) << ' ' << C.at({0, 1})  << ' ' << C.at({0, 2}) << '\n';
+    std::cout << C.at({1, 0}) << ' ' << C.at({1, 1})  << ' ' << C.at({1, 2}) << '\n';
+    std::cout << C.at({2, 0}) << ' ' << C.at({2, 1})  << ' ' << C.at({2, 2}) << '\n';
+
+    C = A.mmprod(B, true);
+    std::cout << C.at({0, 0}) << ' ' << C.at({0, 1})  << ' ' << C.at({0, 2}) << '\n';
+    std::cout << C.at({1, 0}) << ' ' << C.at({1, 1})  << ' ' << C.at({1, 2}) << '\n';
+    std::cout << C.at({2, 0}) << ' ' << C.at({2, 1})  << ' ' << C.at({2, 2}) << '\n';
+}
+
 int main()
 {
     std::cout << "Float:\n";    
@@ -147,5 +169,6 @@ int main()
     runArrayTest <complexd> (complexd(1E-6));
     runArrayTest <complexdd> (complexdd(1E-7));
 
+    testArrayMult();
     return 0;
 }

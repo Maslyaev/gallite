@@ -6,33 +6,17 @@
 #include <math.h>
 #include <iostream>
 
+// #include <quadmath.h>
+// typedef __float128 quad;
+
 #include "array/array.hpp"
 #include "array/linalg.hpp"
-
-// typedef unsigned int uint;
-// typedef long int lint;
 
 typedef long unsigned int luint;
 
 typedef std::complex<float> complexf;
 typedef std::complex<double> complexd;
 typedef std::complex<long double> complexdd;
-
-// #ifndef luint
-// #define luint long unsigned int
-// #endif
-
-// #ifndef complexf
-// #define complexf std::complex<float>
-// #endif
-
-// #ifndef complexd
-// #define complexd std::complex<double>
-// #endif
-
-// #ifndef complexdd
-// #define complexdd std::complex<long double>
-// #endif
 
 namespace gallite::linalg{
 
@@ -73,17 +57,22 @@ G norm(const array::Array<T>& A, int ord){
     return val;
 }
 
-// Rethink logic of accessing 2d-array elements
+// Possibly, delegate unoptimized logic into a separate function
 
+// __attribute__((optimize("O0")))
+#pragma GCC push_options
+#pragma GCC optimize ("O0")
 template <typename T>
 std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Array<T>& A, bool det_check){
-    // Consider parallelizable versions of the LUP decomposition
-    // int n = A.shape[0];
     luint n = A.shape[0];
     int permute_pow = 1;
-    array::Array<luint> P = array::Array<luint>(n);// P{n};
+    array::Array<luint> P = array::Array<luint>(n);
 
-    // std::cout << "A = "; A.numpy_output();
+    array::Array<T> A_copy;
+    A_copy = A;
+    std::cout << "A.at({0, 0})" << A.at({0, 0}) << '\n';
+    // std::cout << "before decomposition A: \n";
+    // A.numpy_output();
 
     for (luint idx = 0; idx < n; idx++)
     {
@@ -91,18 +80,32 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Arr
     }
     T err_tol = static_cast <T> (1E-12);    
 
+    array::Array<T> corr = array::zeros_like(A);
+
+    // if constexpr(std::is_same_v<T, float>)
+    //     std::cout << "Decomposing matrix of float";
+    // if constexpr(std::is_same_v<T, double>)
+    //     std::cout << "Decomposing matrix of double";    
+    // if constexpr(std::is_same_v<T, long double>)
+    //     std::cout << "Decomposing matrix of long double";                    
+    // else if constexpr(std::is_same_v<T, complexf>)
+    //     std::cout << "Decomposing matrix of std::complex<float>";
+    // else if constexpr(std::is_same_v<T, complexd>)
+    //     std::cout << "Decomposing matrix of std::complex<double>";
+    // else if constexpr(std::is_same_v<T, complexdd>)
+    //     std::cout << "Decomposing matrix of std::complex<long double>";
+
     auto err_tol_val = std::abs(err_tol);
     for (luint idx_k = 0; idx_k < n; idx_k++)
     {
-        T p = static_cast <T> (0);
+        T p(0.);
         lint permute_k = -1;
-
         
         for (luint idx_i = idx_k; idx_i < n; idx_i++)
         {
             if (std::abs(A.at({idx_i, idx_k})) > std::abs(p))
             {
-                p = std::abs(A.at({idx_i, idx_k}));
+                p = A.at({idx_i, idx_k});
                 permute_k = static_cast<lint>(idx_i);
             }
         }
@@ -120,21 +123,26 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Arr
             P.swap(permute_k, idx_k, 0);
             A.swap(permute_k, idx_k, 0);
         }
-
-        array::Array<T> corr = array::zeros_like(A);
+        else
+        {
+            throw std::runtime_error("permute_k somehow is less, than 0");
+        }
 
         for (luint idx_i = idx_k+1; idx_i < n; idx_i++)
         {
             // A.at({idx_i, idx_k}) *= static_cast<T> (1.)/A.at({idx_k, idx_k});
+            // std::cout << "Dividing " << A.at({idx_i, idx_k});
             A.at({idx_i, idx_k}) = A.at({idx_i, idx_k}) / A.at({idx_k, idx_k});
+            // std::cout << " by " <<  A.at({idx_k, idx_k}) << " got " << A.at({idx_i, idx_k}) << '\n';
 
             for (luint idx_j = idx_k+1; idx_j < n; idx_j++)
             {
-                T y = A.at({idx_i, idx_k}) * A.at({idx_k, idx_j}) - corr.at({idx_i, idx_j});
-                T t = A.at({idx_i, idx_j}) - y;
-                T z = A.at({idx_i, idx_j}) - t; // Validate
+                T y = - A.at({idx_i, idx_k}) * A.at({idx_k, idx_j}) - corr.at({idx_i, idx_j});
+                T t = A.at({idx_i, idx_j}) + y;
+                T z = t - A.at({idx_i, idx_j}); // Validate
 
-                corr = z - y;
+                corr.at({idx_i, idx_j}) = z - y;
+                // std::cout << z - y << ' ';
                 A.at({idx_i, idx_j}) = t;
 
                 // Introduce matrix of corrections and sums, examine inverse LU factorization
@@ -142,10 +150,11 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Arr
             } 
         }
     }
+    // std::cout << '\n';
 
     array::Array<T> L = eye_like(A);
 
-    array::Array<T> U = zeros_like(A);        
+    array::Array<T> U = zeros_like(A);
 
     for (luint idx_i = 0; idx_i < n; idx_i++)
     {
@@ -167,17 +176,52 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Arr
     {
         T det(permute_pow);
         for (luint idx_i = 0; idx_i < n; idx_i++)
-        {
-            // std::cout << U.at({idx_i, idx_i}) << ' ';
             det *= U.at({idx_i, idx_i});
-        }
-        // std::cout << '\n';
 
         // if (std::abs(det) < std::abs(T(1e-4)))
             // std::cout << "In LUP decompoition, input matrix has det(A) = " << det << '\n';
     }
+
+
+    array::Array<T> P_full = array::zeros_like(A);
+    for (luint i = 0; i < P.size(); i++)
+        P_full.at({i, P.at(i)}) = T(1.);
+
+    array::Array<T> temp = P_full.mmprod(L);
+    temp = temp.mmprod(U);
+    std::cout << "A_copy.at({0, 0})" << A_copy.at({0, 0}) << " and rec. " << temp.at({0, 0}) << '\n';
+
+    temp = A_copy - temp;
+    T avg_err(0.), correction(0.);
+
+    for (luint i = 0; i < temp.shape.at(0); i++)
+        for (luint j = 0; j < temp.shape.at(1); j++)
+        {
+            T y = T(std::abs(temp.at({i, j}))) / (A_copy.at({i, j}) + T(1E-9)) - correction;
+            T t = avg_err + y;
+            T z = t - avg_err;
+            correction = z - y;
+            avg_err = t;
+        }
+    
+    std::cout << "Reconstructed A with error: " << avg_err / T(temp.size()) << '\n';
+
+    // std::cout << "after decomposition L: \n";
+    // L.numpy_output();
+
+    // std::cout << "after decomposition U: \n";
+    // U.numpy_output();
+
+    // std::cout << "after decomposition P: \n";
+    // P_full.numpy_output();
+
+    // std::cout << "Just to double-check: P_flattened \n";
+    // P.numpy_output();
+
     return std::make_tuple(L, U, P);
 }
+#pragma GCC pop_options
+
 
 template <typename T>
 std::tuple<array::Array<T>, array::Array<T>, array::Array<T>> diagScaling(array::Array<T>& A, array::Array<T>& b)

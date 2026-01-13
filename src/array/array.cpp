@@ -10,6 +10,7 @@
 #include <tuple>
 #include <functional>
 #include <numeric>
+#include <iomanip>
 
 #include "pythontools/pythonmisc.hpp"
 #include "array/array.hpp"
@@ -275,10 +276,11 @@ Array<T> Array<T>::squeeze() const
     return squeezed;
 }
 
+// __attribute__((optimize("O0"))) 
 #pragma GCC push_options
 #pragma GCC optimize ("O0")
 template <typename T>
-T Array<T>::sum() const
+T Array<T>::sum() const 
 {
     T sum(0.), corr(0.);
     for (luint idx = 0; idx < vals.size(); idx++)
@@ -655,6 +657,7 @@ template <typename T>
 void Array<T>::numpy_output()
 {
     // Implement separate logic for float, double, long double arrays to avoid "complex" marker
+    std::cout << std::fixed << std::setprecision(15);
     std::cout << "np.array([";
 
     if (this->shape.size() > 2)
@@ -721,10 +724,14 @@ T Array<T>::vvprod(const Array<T>& arg) const
     return result;
 }
 
+//  __attribute__((optimize("O0")))
+#pragma GCC push_options
+#pragma GCC optimize ("O0")
 template <typename T>
-Array<T> Array<T>::mmprod(const Array<T>& arg, bool transposed) const
+Array<T> Array<T>::mmprod(const Array<T>& arg, bool transposed) const 
 {
     // To improve the performance over the naive approach e.g. Winogradow
+    // Check correctness of 'transposed'
 
     if (transposed)
     {
@@ -745,9 +752,17 @@ Array<T> Array<T>::mmprod(const Array<T>& arg, bool transposed) const
         for(luint i = 0; i < shape[1]; i++){
             #pragma omp parallel for
             for(luint j = 0; j < arg.shape[1]; j++){
-                T sum {static_cast <T> (0)};
-                for(luint k = 0; k < shape[0]; k++){
-                    sum += this->at(std::make_tuple(k, i)) * arg.at(std::make_tuple(k, j));
+                T sum(0.), corr(0.);
+
+                for(luint k = 0; k < shape[0]; k++)
+                {
+                    T y = this->at(std::make_tuple(k, i)) * arg.at(std::make_tuple(k, j)) - corr;
+                    T t = sum + y;
+                    T z = t - sum;
+                    corr = z - y;
+                    sum = t;                    
+
+                    // sum += this->at(std::make_tuple(k, i)) * arg.at(std::make_tuple(k, j));
                 }
                 result.at(std::make_tuple(i, j)) = sum;
             }
@@ -784,6 +799,7 @@ Array<T> Array<T>::mmprod(const Array<T>& arg, bool transposed) const
         return result;
     }
 }
+#pragma GCC pop_options
 
 template <typename T, typename U>
 Array<T> staticCastInto(const Array<U>& arg)

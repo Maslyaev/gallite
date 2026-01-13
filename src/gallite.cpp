@@ -697,7 +697,7 @@ PyObject* gallite_solve(PyObject *pyequation, PyObject*pygrid, PyObject *pycondi
     PyObject* folder_path = PyUnicode_FromString((const char*) "./src/python");
     PyList_Append(sys_path, folder_path);
 
-    using G = float; // long 
+    using G = long double; // long 
     using T = std::complex<G>;
     // PyObject *pyequation, *pygrid, *pyconditions, *parameter_dict;
     // char gridf;
