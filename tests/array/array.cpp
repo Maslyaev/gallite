@@ -148,6 +148,10 @@ void testArrayMult()
     std::cout << C.at({0, 0}) << ' ' << C.at({0, 1})  << ' ' << C.at({0, 2}) << '\n';
     std::cout << C.at({1, 0}) << ' ' << C.at({1, 1})  << ' ' << C.at({1, 2}) << '\n';
     std::cout << C.at({2, 0}) << ' ' << C.at({2, 1})  << ' ' << C.at({2, 2}) << '\n';
+
+    Array<T> section = A.get_slice(std::make_tuple(0, 3, 1), std::make_tuple(1, 2, 1));
+    std::cout << "Shape of the section is " << section.shape.at(0) << ' ' << section.shape.at(1) << '\n';
+    section.numpy_output();
 }
 
 int main()

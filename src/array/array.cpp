@@ -578,6 +578,9 @@ T Array<T>::at(index2d index) const
 template <typename T>
 Array<T> Array<T>::get_slice(slice_1D indexes)
 {
+    if (this->ndim != 1)
+        throw std::runtime_error("Single slice indexes is applicible only for 1D-arrays");
+
     if (std::get<2>(indexes) == 0)
         throw std::runtime_error("Slice with zero step is not permitted.");
 
@@ -615,8 +618,65 @@ Array<T> Array<T>::get_slice(slice_1D indexes)
 }
 
 template <typename T>
+Array<T> Array<T>::get_slice(slice_1D indexes_i, slice_1D indexes_j)
+{
+    // TODO: reconsider implementing better alternative to current indexing approach
+    if (this->ndim != 2)
+        throw std::runtime_error("Double slice indexes is applicible only for 1D-arrays");
+
+    if (std::get<2>(indexes_i) == 0 || std::get<2>(indexes_j) == 0)
+        throw std::runtime_error("Slice with zero step is not permitted.");
+
+    lint end_i = std::get<1>(indexes_i);
+    lint end_j = std::get<1>(indexes_j);
+
+    if (sgn(end_i) == -1 || sgn(end_i) == 0)
+        end_i = this->shape.at(0) + end_i;
+
+    if (sgn(end_j) == -1 || sgn(end_j) == 0)
+        end_j = this->shape.at(0) + end_j;
+
+    lint step_i = std::abs(std::get<2>(indexes_i));
+    lint begin_i = std::get<0>(indexes_i);
+
+    lint step_j = std::abs(std::get<2>(indexes_j));
+    lint begin_j = std::get<0>(indexes_j);
+
+    luint slice_size_i = static_cast <lint> (std::floor(static_cast <float> (end_i - begin_i) / 
+                                                        static_cast <float> (step_i)));
+
+    luint slice_size_j = static_cast <lint> (std::floor(static_cast <float> (end_j - begin_j) / 
+                                                        static_cast <float> (step_j)));
+
+
+    std::vector<luint> shape = {slice_size_i, slice_size_j};
+    Array<T> res = zeros<T>(shape);
+
+    for (luint i = 0; i < slice_size_i; i++)
+    {
+        for (luint j = 0; j < slice_size_j; j++)
+        {
+            luint i_full = static_cast <int> (std::get<2>(indexes_i) > 0) * (begin_i + i * step_i) +
+                           static_cast <int> (std::get<2>(indexes_i) < 0) * (end_i   - i * step_i);
+            luint j_full = static_cast <int> (std::get<2>(indexes_j) > 0) * (begin_j + j * step_j) +
+                           static_cast <int> (std::get<2>(indexes_j) < 0) * (end_j   - j * step_j);
+
+            res.at({i, j}) = this->at({i_full, j_full});
+        }
+    }
+
+    return res;
+}
+
+template <typename T>
 void Array<T>::set_slice(slice_1D indexes, Array<T>& values)
 {
+    if (this->ndim != 1)
+        throw std::runtime_error("Setting slice with single set of indexes is applicible only for modifying 1D-arrays.");
+
+    if (values.ndim != 1)
+        throw std::runtime_error("Setting slice with single set of indexes is applicible only for placing 1D-arrays.");
+
     auto array_iter = this->begin() + std::get<0>(indexes);
     for (auto const& elem : values)
     {
@@ -626,6 +686,53 @@ void Array<T>::set_slice(slice_1D indexes, Array<T>& values)
         *array_iter = elem;
         if (array_iter + std::get<2>(indexes) < this->end())
             std::advance(array_iter, std::get<2>(indexes));
+    }
+}
+
+template <typename T>
+void Array<T>::set_slice(slice_1D indexes_i, slice_1D indexes_j, Array<T>& values)
+{
+    if (this->ndim != 2)
+        throw std::runtime_error("Setting slice with two sets of indexes is applicible only for modifying 2D-arrays.");
+
+    if (values.ndim != 2)
+        throw std::runtime_error("Setting slice with two sets of indexes is applicible only for placing 2D-arrays.");
+
+    lint end_i = std::get<1>(indexes_i);
+    lint end_j = std::get<1>(indexes_j);
+
+    if (sgn(end_i) == -1 || sgn(end_i) == 0)
+        end_i = this->shape.at(0) + end_i;
+
+    if (sgn(end_j) == -1 || sgn(end_j) == 0)
+        end_j = this->shape.at(0) + end_j;
+
+    lint step_i = std::abs(std::get<2>(indexes_i));
+    lint begin_i = std::get<0>(indexes_i);
+
+    lint step_j = std::abs(std::get<2>(indexes_j));
+    lint begin_j = std::get<0>(indexes_j);
+
+    luint slice_size_i = static_cast <lint> (std::floor(static_cast <float> (end_i - begin_i) / 
+                                                        static_cast <float> (step_i)));
+
+    luint slice_size_j = static_cast <lint> (std::floor(static_cast <float> (end_j - begin_j) / 
+                                                        static_cast <float> (step_j)));
+
+    if (values.shape.at(0) != slice_size_i || values.shape.at(1) != slice_size_j)
+        throw std::runtime_error("Sizes of placing indexes (passed as slices) and matrixes to be placed mismatch.");
+
+    for (luint i = 0; i < slice_size_i; i++)
+    {
+        for (luint j = 0; j < slice_size_j; j++)
+        {
+            luint i_full = static_cast <int> (std::get<2>(indexes_i) > 0) * (begin_i + i * step_i) +
+                           static_cast <int> (std::get<2>(indexes_i) < 0) * (end_i   - i * step_i);
+            luint j_full = static_cast <int> (std::get<2>(indexes_j) > 0) * (begin_j + j * step_j) +
+                           static_cast <int> (std::get<2>(indexes_j) < 0) * (end_j   - j * step_j);
+
+            this->at({i_full, j_full}) = values.at({i, j});
+        }
     }
 }
 
@@ -666,12 +773,27 @@ void Array<T>::numpy_output()
         return;
     }
 
+    bool is_complex;
+    if constexpr(std::is_same_v<T, complexf> || 
+                 std::is_same_v<T, complexd> ||
+                 std::is_same_v<T, complexdd>)
+        is_complex = true;
+    else
+        is_complex = false;
+
+    // std::cout << "Output is_complex: " << static_cast <int> (is_complex) << '\n';
+
     switch (this->shape.size())
     {
     case 1:
         for (luint idx = 0; idx < this->shape.at(0); idx++)
         {
-                std::cout << "complex" << this->at(idx);
+                if (is_complex)
+                    std::cout << "complex";
+                std::cout << this->at(idx);
+                // else
+                //     std::cout << this->at(idx);
+
                 if (idx != this->shape.at(0) - 1)
                     std::cout << ", ";
         }
@@ -687,7 +809,10 @@ void Array<T>::numpy_output()
             for (luint idx_j = 0; idx_j < this->shape.at(1); idx_j++)
             {
                 // std::tuple<luint, luint> idxs = std::make_tuple(idx_i, idx_j);
-                std::cout << "complex" << this->at({idx_i, idx_j}); //  idxs
+
+                if (is_complex)
+                    std::cout << "complex";
+                std::cout << this->at({idx_i, idx_j}); //  idxs
                 if (idx_j != this->shape.at(1) - 1)
                     std::cout << ", ";
             }
@@ -990,18 +1115,27 @@ bool is_close(const Array<T>& a, const Array<T>& b, T eps)
     auto abs_eps = std::abs(eps);
 
     if (b.ndim != a.ndim)
+    {
+        std::cout << "is_close fails at case 1: different dims: " << a.ndim << " vs " << b.ndim << '\n';
         return false;
+    }
     
     for (uint dim_idx = 0; dim_idx < a.shape.size(); dim_idx++)
     {
-        if (a.shape.at(dim_idx) != b.shape.at(dim_idx)) 
+        if (a.shape.at(dim_idx) != b.shape.at(dim_idx))
+        {
+            std::cout << "is_close fails at case 2: different shapes: " << a.shape.at(dim_idx) << " vs " << b.shape.at(dim_idx) << '\n';
             return false;
+        }        
     }
 
     for (uint internal_idx = 0; internal_idx < a.vals.size(); internal_idx++)
     {
         if (std::abs(a.vals.at(internal_idx) - b.vals.at(internal_idx)) > abs_eps)
+        {
+            std::cout << "is_close fails at case 3: different values at " << internal_idx << " : " << a.vals.at(internal_idx) << " vs " << b.vals.at(internal_idx) << '\n';
             return false;
+        }
     }
     return true;
 }

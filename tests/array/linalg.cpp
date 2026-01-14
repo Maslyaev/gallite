@@ -4,6 +4,9 @@
 #include <complex>
 #include <typeinfo>
 
+#include <random>
+#include <chrono>
+
 #include "array/array.hpp"
 #include "array/linalg.hpp"
 #include "../tester.hpp"
@@ -20,8 +23,66 @@
 #define complexdd std::complex<long double>
 #endif
 
+#ifndef UNUSED
+#define UNUSED(x) (void)(x)
+#endif
+
 using namespace gallite::array;
 using namespace gallite::linalg;
+
+template <typename T>
+Array<T> getRandomSquareMatrix(luint size, unsigned seed, T left = T(0.), T right = T(1.))
+{
+    std::mt19937 rng(seed);
+    std::uniform_real_distribution<long double> distribution;
+    if constexpr(std::is_same_v<T, complexf> || std::is_same_v<T, complexd> || std::is_same_v<T, complexdd>)
+        distribution = std::uniform_real_distribution<long double>(static_cast <long double> (left.real()), 
+                                                                   static_cast <long double> (right.real()));
+    else
+        distribution = std::uniform_real_distribution<long double>(static_cast <long double> (left),
+                                                                   static_cast <long double> (right));
+    // std::uniform_real_distribution<long double> distribution(1., 2.);
+
+
+    std::vector<luint> shape = {size, size};
+    Array<T> matrix = zeros<T>(shape);
+    for (luint i = 0; i < size; i++)
+    {
+        for (luint j = 0; j < size; j++)
+        {
+            if constexpr(std::is_same_v<T, complexf> || std::is_same_v<T, complexd> || std::is_same_v<T, complexdd>)
+                matrix.at({i, j}) = T(distribution(rng), distribution(rng));
+            else
+                matrix.at({i, j}) = static_cast <T> (distribution(rng));
+        }
+    }
+
+    return matrix;
+}
+
+template <typename T>
+Array<T> getHilbertSquareMatrix(luint size, unsigned seed, T left = T(0.), T right = T(1.))
+{
+    // Must be singular and det -> 0 as size grows
+    UNUSED(seed); UNUSED(left); UNUSED(right);
+
+    std::vector<luint> shape = {size, size};
+    Array<T> matrix = zeros<T>(shape);
+    for (luint i = 0; i < size; i++)
+    {
+        for (luint j = 0; j < size; j++)
+        {
+            if constexpr(std::is_same_v<T, complexf> || std::is_same_v<T, complexd> || std::is_same_v<T, complexdd>)
+                matrix.at({i, j}) = T(1./(static_cast<long double>(i) + static_cast<long double>(j) + 1.), 
+                                      1./(static_cast<long double>(i) + static_cast<long double>(j) + 1.));
+            else
+                matrix.at({i, j}) = static_cast <T> (1./(static_cast<long double>(i) + static_cast<long double>(j) + 1.));
+        }
+    }
+
+    matrix.numpy_output();
+    return matrix;
+}
 
 template <typename T>
 void runLinalgTest(T eps = T(1E-7))
@@ -80,6 +141,38 @@ void runLinalgTest(T eps = T(1E-7))
     // TODO: introduce LUP decomposition tests...
 }
 
+template <typename T>
+bool runMatrixOperationsTest(T eps = T(1E-7), unsigned seed = 0, luint size = 50, bool random_matrix = true)
+{
+    Array<T> A;
+    if (random_matrix)
+        A = getRandomSquareMatrix<T>(size, seed);
+    else
+        A = getHilbertSquareMatrix<T>(size, seed);
+
+
+    // std::cout << "------------------------- Matrix Operations Test ------------------------- \n";
+    // A.numpy_output();
+    Array<T> A_copy = A;
+
+    auto [L, U, P_flat] = lup(A);
+
+    Array<T> P = zeros_like(A);
+    for (luint i = 0; i < P_flat.size(); i++)
+        P.at({i, P_flat.at(i)}) = T(1.);    
+
+    Array<T> reconstr = P.mmprod(L, true);
+    reconstr = reconstr.mmprod(U);
+
+    // std::cout << "------------------------- Reconstructed Matrix ------------------------- \n";
+    // reconstr.numpy_output();
+
+    bool correct_LUP = is_close(reconstr, A_copy, eps);
+    std::cout << "correct_LUP flag is " << static_cast <int> (correct_LUP) << '\n';
+    // TEST_ASSERT(correct_LUP);
+    return correct_LUP;
+}
+
 int main()
 {
     runLinalgTest<float>(1E-6f);    
@@ -87,6 +180,23 @@ int main()
     runLinalgTest<long double>(1E-8l);
     runLinalgTest<complexf>(complexf(1E-6f));
     runLinalgTest<complexd>(complexf(1E-7));
-    runLinalgTest<complexdd>(complexf(1E-8l));                
+    runLinalgTest<complexdd>(complexf(1E-8l));
+
+    std::cout << "Basic linalg tests have been conducted successfully.\n";
+    luint size = 150;
+    unsigned seed = std::chrono::system_clock::now().time_since_epoch().count();
+    bool use_random_matrix = true;
+
+    bool e1, e2, e3, e4, e5, e6;
+    e1 = runMatrixOperationsTest<float>(1E-5f, seed, size, use_random_matrix);   // runMatrixOperationsTest
+    e2 = runMatrixOperationsTest<double>(1E-8f, seed, size, use_random_matrix);             
+    e3 = runMatrixOperationsTest<long double>(1E-10l, seed, size, use_random_matrix);
+
+    e4 = runMatrixOperationsTest<complexf>(1E-5f, seed, size, use_random_matrix);   
+    e5 = runMatrixOperationsTest<complexd>(1E-8f, seed, size, use_random_matrix);             
+    e6 = runMatrixOperationsTest<complexdd>(1E-10l, seed, size, use_random_matrix);                 
+
+    std::cout << "LUP tests: " << e1 << ' ' << e2 << ' ' << e3 << ' ' << e4 << ' ' << e5 << ' ' << e6 << '\n';
+    TEST_ASSERT(e1 && e2 && e3 && e4 && e5 && e6)
     return 0;
 }

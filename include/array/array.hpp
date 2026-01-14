@@ -143,7 +143,11 @@ class Array{
 
     Array<T> get_slice(slice_1D indexes);
 
+    Array<T> get_slice(slice_1D indexes_i, slice_1D indexes_j);
+
     void set_slice(slice_1D indexes, Array<T>& values);
+
+    void set_slice(slice_1D indexes_i, slice_1D indexes_j, Array<T>& values);
 
     void append(Array<T> arg);
 

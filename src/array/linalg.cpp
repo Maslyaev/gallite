@@ -70,7 +70,7 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Arr
 
     array::Array<T> A_copy;
     A_copy = A;
-    std::cout << "A.at({0, 0})" << A.at({0, 0}) << '\n';
+    // std::cout << "A.at({0, 0})" << A.at({0, 0}) << '\n';
     // std::cout << "before decomposition A: \n";
     // A.numpy_output();
 
@@ -187,24 +187,37 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Arr
     for (luint i = 0; i < P.size(); i++)
         P_full.at({i, P.at(i)}) = T(1.);
 
-    array::Array<T> temp = P_full.mmprod(L);
+    array::Array<T> temp = P_full.mmprod(L, true);
     temp = temp.mmprod(U);
-    std::cout << "A_copy.at({0, 0})" << A_copy.at({0, 0}) << " and rec. " << temp.at({0, 0}) << '\n';
+    // std::cout << "A_copy.at({0, 0})" << A_copy.at({0, 0}) << " and rec. " << temp.at({0, 0}) << '\n';
 
     temp = A_copy - temp;
-    T avg_err(0.), correction(0.);
+    long double max_err(0.); //, correction(0.);
 
     for (luint i = 0; i < temp.shape.at(0); i++)
         for (luint j = 0; j < temp.shape.at(1); j++)
         {
-            T y = T(std::abs(temp.at({i, j}))) / (A_copy.at({i, j}) + T(1E-9)) - correction;
-            T t = avg_err + y;
-            T z = t - avg_err;
-            correction = z - y;
-            avg_err = t;
+            // T y = T(std::abs(temp.at({i, j}))) / (A_copy.at({i, j}) + T(1E-9)); // - correction;
+            // // T t = avg_err + y;
+            // // T z = t - avg_err;
+            // // correction = z - y;
+            // avg_err = t;
+            T local_error = temp.at({i, j});
+
+            if constexpr(std::is_same_v<T, complexf> || std::is_same_v<T, complexd> || std::is_same_v<T, complexdd>)
+            {
+                if (max_err < static_cast<long double>(std::abs(local_error)))
+                    max_err = static_cast<long double>(std::abs(local_error));
+            }
+            else
+            {
+                if (max_err < static_cast<long double>(std::abs(local_error)))
+                    max_err = static_cast<long double>(std::abs(local_error));
+            }
+            // (T(std::abs(temp.at({i, j}))))
         }
     
-    std::cout << "Reconstructed A with error: " << avg_err / T(temp.size()) << '\n';
+    std::cout << "Reconstructed A with max error: " << max_err << '\n'; // avg_err / T(temp.size())
 
     // std::cout << "after decomposition L: \n";
     // L.numpy_output();
@@ -322,6 +335,21 @@ array::Array<T> solve(array::Array<T> A, array::Array<T> b){
     // std::cout << "Reached mvprod\n";
     return array::mvprod(D, x);
 }
+
+// template <typename T>
+// array::Array<T> projection(array::Array<T> u, array::Array<T> v)
+// {
+
+//     return 
+// }
+
+
+// template <typename T>
+// std::pair<bool, array::Array<T>> GramSchmidtNorm(array::Array<T>& input)
+// {
+//     if (input.ndim != 2)
+//         throw std::runtime_error("Only 2D-arrays, aka matrices, can be orthogonalized.");
+// }
 
 // Explicit instantiation for functions
 
