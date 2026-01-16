@@ -131,6 +131,14 @@ void typeConversions() // T eps = T(1E-7)
 void testArrayMult()
 {
     typedef complexd T;
+
+    std::vector<luint> vec_like_arr_shape = {1, 5};
+    Array<T> ones_arr = ones<T>(vec_like_arr_shape);
+    Array<T> vals_arr = full_like(ones_arr, T(3.));
+
+    T vvprod = ones_arr.vvprod(vals_arr);
+    std::cout << "vvprod result = " << vvprod << '\n';
+    TEST_ASSERT(std::abs(vvprod) < std::abs( static_cast <T> (1E-6 + 5. * 3.)));
     
     Array<T> A({3, 3});
     A.at({0, 0}) = T(0); A.at({0, 1}) = T(1); A.at({0, 2}) = T(2);

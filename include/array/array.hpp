@@ -69,6 +69,8 @@ class Array{
 
     Array(std::vector<luint> shape);
 
+    Array<T> copy() const;
+
     Array<T> operator=(const Array<T>& other);
 
     luint size() const;
@@ -141,13 +143,13 @@ class Array{
 
     // T at(uindex2d index) const;
 
-    Array<T> get_slice(slice_1D indexes);
+    Array<T> get_slice(slice_1D indexes) const;
 
-    Array<T> get_slice(slice_1D indexes_i, slice_1D indexes_j);
+    Array<T> get_slice(slice_1D indexes_i, slice_1D indexes_j) const;
 
-    void set_slice(slice_1D indexes, Array<T>& values);
+    void set_slice(slice_1D indexes, const Array<T>& values);
 
-    void set_slice(slice_1D indexes_i, slice_1D indexes_j, Array<T>& values);
+    void set_slice(slice_1D indexes_i, slice_1D indexes_j, const Array<T>& values);
 
     void append(Array<T> arg);
 

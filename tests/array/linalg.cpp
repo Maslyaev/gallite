@@ -41,8 +41,6 @@ Array<T> getRandomSquareMatrix(luint size, unsigned seed, T left = T(0.), T righ
     else
         distribution = std::uniform_real_distribution<long double>(static_cast <long double> (left),
                                                                    static_cast <long double> (right));
-    // std::uniform_real_distribution<long double> distribution(1., 2.);
-
 
     std::vector<luint> shape = {size, size};
     Array<T> matrix = zeros<T>(shape);
@@ -173,9 +171,32 @@ bool runMatrixOperationsTest(T eps = T(1E-7), unsigned seed = 0, luint size = 50
     return correct_LUP;
 }
 
+template <typename T>
+void runOrthogonalizationTest()
+{
+    bool ortho_success_flag, rm_ortho_success_flag;
+    Array<T> eye_matrix = eye<T>(3);
+    std::tie(ortho_success_flag, eye_matrix) = GramSchmidtOrtho<T>(eye_matrix);
+    std::cout << "Orthogonalization success flag: " << ortho_success_flag << '\n';
+    eye_matrix.numpy_output();
+
+    luint size = 10;
+    unsigned seed = std::chrono::system_clock::now().time_since_epoch().count();
+
+
+    Array<T> random_matrix = getRandomSquareMatrix<T>(size, seed);
+
+    std::cout << "--------------- Random matrix before ---------------\n";
+    random_matrix.numpy_output();
+
+    std::tie(rm_ortho_success_flag, random_matrix) = GramSchmidtOrtho<T>(random_matrix);
+    std::cout << "--------------- Random matrix after ---------------\n";
+    random_matrix.numpy_output();
+}
+
 int main()
 {
-    runLinalgTest<float>(1E-6f);    
+    runLinalgTest<float>(1E-6f);
     runLinalgTest<double>(1E-7);
     runLinalgTest<long double>(1E-8l);
     runLinalgTest<complexf>(complexf(1E-6f));
@@ -189,14 +210,15 @@ int main()
 
     bool e1, e2, e3, e4, e5, e6;
     e1 = runMatrixOperationsTest<float>(1E-5f, seed, size, use_random_matrix);   // runMatrixOperationsTest
-    e2 = runMatrixOperationsTest<double>(1E-8f, seed, size, use_random_matrix);             
+    e2 = runMatrixOperationsTest<double>(1E-8f, seed, size, use_random_matrix);
     e3 = runMatrixOperationsTest<long double>(1E-10l, seed, size, use_random_matrix);
 
-    e4 = runMatrixOperationsTest<complexf>(1E-5f, seed, size, use_random_matrix);   
-    e5 = runMatrixOperationsTest<complexd>(1E-8f, seed, size, use_random_matrix);             
-    e6 = runMatrixOperationsTest<complexdd>(1E-10l, seed, size, use_random_matrix);                 
+    e4 = runMatrixOperationsTest<complexf>(1E-5f, seed, size, use_random_matrix);
+    e5 = runMatrixOperationsTest<complexd>(1E-8f, seed, size, use_random_matrix);
+    e6 = runMatrixOperationsTest<complexdd>(1E-10l, seed, size, use_random_matrix);
 
     std::cout << "LUP tests: " << e1 << ' ' << e2 << ' ' << e3 << ' ' << e4 << ' ' << e5 << ' ' << e6 << '\n';
     TEST_ASSERT(e1 && e2 && e3 && e4 && e5 && e6)
+    runOrthogonalizationTest<double>();
     return 0;
 }

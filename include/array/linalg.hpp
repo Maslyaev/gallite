@@ -43,4 +43,10 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<T>> diagScaling(array:
 template <typename T>
 array::Array<T> solve(array::Array<T> A, array::Array<T> b);
 
+template <typename T>
+array::Array<T> projection(const array::Array<T>& u, const array::Array<T>& v);
+
+template <typename T>
+std::pair<int, array::Array<T>> GramSchmidtOrtho(const array::Array<T>& input);
+
 } // namespace gallite::linalg

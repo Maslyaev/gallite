@@ -119,6 +119,12 @@ Array<T>::Array(std::vector<luint> sh)
 }
 
 template <typename T>
+Array<T> Array<T>::copy() const
+{
+    return Array<T>(*this);
+}
+
+template <typename T>
 Array<T> Array<T>::operator=(const Array<T>& other)
 {
     this->dsize = other.dsize;
@@ -301,10 +307,12 @@ Array<T> Array<T>::apply(const std::function<T(T)>& func)
 {
     // Apply function, passed as **func**, to all elements of the array.
     // Rewrite to transform for better map-reduce matching
-    Array<T> result{shape};
-    result.from_vector(vals);
+    // Array<T> result{shape};
+    // result.from_vector(vals);
 
-    for (luint idx = 0; idx < shape[0]; idx++)
+    Array<T> result = this->copy();
+
+    for (luint idx = 0; idx < _size; idx++)
     {
         result.vals[idx] = func(vals[idx]);
     }
@@ -316,10 +324,12 @@ Array<T> Array<T>::apply(const std::function<T(T)>& func)
 template <typename T>
 Array<T> Array<T>::operator-()
 {
-    Array<T> result{shape};
-    result.from_vector(vals);
+    // Array<T> result{shape};
+    // result.from_vector(vals);
 
-    for (luint idx = 0; idx < shape[0]; idx++)
+    Array<T> result = this->copy();
+
+    for (luint idx = 0; idx < _size; idx++)
     {
         result.vals[idx] *= -1;
     }
@@ -330,13 +340,15 @@ Array<T> Array<T>::operator-()
 template <typename T>
 Array<T> Array<T>::operator*(Array<T>& arg)
 {
-    if (arg.shape[0] != shape[0])
+    if (arg.ndim != this->ndim || arg.shape[0] != shape[0])
     {
         throw std::invalid_argument{"Mismatching shapes of arrays are unsupported in elemwise multiplication operator."};
     }
 
-    Array<T> result{shape};
-    result.from_vector(vals);
+    Array<T> result = this->copy();
+
+    // Array<T> result{shape};
+    // result.from_vector(vals);
 
     for (luint idx = 0; idx < _size; idx++)
     {
@@ -350,10 +362,12 @@ Array<T> Array<T>::operator*(Array<T>& arg)
 template <typename T>
 Array<T> Array<T>::operator*(T arg)
 {
-    Array<T> result{shape};
-    result.from_vector(vals);
+    // Array<T> result{shape};
+    // result.from_vector(vals);
 
-    for (luint idx = 0; idx < shape[0]; idx++)
+    Array<T> result = this->copy();
+
+    for (luint idx = 0; idx < _size; idx++)
     {
         result.vals[idx] *= arg;
     }
@@ -369,8 +383,9 @@ Array<T> Array<T>::operator/(Array<T>& arg)
         throw std::invalid_argument{"Mismatching shapes of arrays are unsupported in summation operator."};
     }
 
-    Array<T> result{shape};
-    result.from_vector(vals);
+    // Array<T> result{shape};
+    // result.from_vector(vals);
+    Array<T> result = this->copy();
 
     for (luint idx = 0; idx < _size; idx++)
     {
@@ -383,8 +398,10 @@ Array<T> Array<T>::operator/(Array<T>& arg)
 template <typename T>
 Array<T> Array<T>::operator/(T arg)
 {
-    Array<T> result{shape};
-    result.from_vector(vals);
+    // Array<T> result{shape};
+    // result.from_vector(vals);
+    Array<T> result = this->copy();
+
 
     for (luint idx = 0; idx < shape[0]; idx++)
     {
@@ -397,10 +414,12 @@ template <typename T>
 Array<T> Array<T>::power(uint exp)
 {
     // Currently only non-negative integer powers are considered. For other funcs use "apply" functions.
-    Array<T> result{shape};
-    result.from_vector(vals);
+    // Array<T> result{shape};
+    // result.from_vector(vals);
 
-    for (luint idx = 0; idx < shape[0]; idx++)
+    Array<T> result = this->copy();
+
+    for (luint idx = 0; idx < _size; idx++)
     {
         // if constexpr(std::is_same_v<T, float>)
         //     result.vals[idx] = std::pow(result.vals[idx], float(exp));
@@ -430,8 +449,10 @@ Array<T> Array<T>::operator+(Array<T>& arg){
         throw std::invalid_argument{"Mismatching shapes of arrays are unsupported in summation operator."};
     }
 
-    Array<T> result{shape};
-    result.from_vector(vals);
+    // Array<T> result{shape};
+    // result.from_vector(vals);
+
+    Array<T> result = this->copy();
 
     for (luint idx = 0; idx < _size; idx++)
     {
@@ -451,7 +472,8 @@ Array<T> Array<T>::operator-(Array<T>& arg)
         throw std::invalid_argument{"Mismatching shapes of arrays are unsupported in summation operator."};
     }
 
-    Array<T> result = zeros<T>(this->shape);
+    // Array<T> result = zeros<T>(this->shape)
+    Array<T> result = this->copy();
 
     for (luint idx = 0; idx < _size; idx++)
     {
@@ -483,10 +505,11 @@ Array<T>& Array<T>::operator+=(Array<T>& arg)
 template <typename T>
 Array<T> Array<T>::operator+(T arg)
 {
-    Array<T> result{shape};
-    result.from_vector(vals);
+    // Array<T> result{shape};
+    // result.from_vector(vals);
+    Array<T> result = this->copy();
 
-    for (luint idx = 0; idx < shape[0]; idx++)
+    for (luint idx = 0; idx < _size; idx++)
     {
         result.vals[idx] += arg;
     }
@@ -507,8 +530,10 @@ Array<T>& Array<T>::operator+=(T arg)
 template <typename T>
 Array<T> Array<T>::operator-(T arg)
 {
-    Array<T> result{shape};
-    result.from_vector(vals);
+    // Array<T> result{shape};
+    // result.from_vector(vals);
+
+    Array<T> result = this->copy();
 
     for (luint idx = 0; idx < shape[0]; idx++)
     {
@@ -576,7 +601,7 @@ T Array<T>::at(index2d index) const
 }    
 
 template <typename T>
-Array<T> Array<T>::get_slice(slice_1D indexes)
+Array<T> Array<T>::get_slice(slice_1D indexes) const
 {
     if (this->ndim != 1)
         throw std::runtime_error("Single slice indexes is applicible only for 1D-arrays");
@@ -618,7 +643,7 @@ Array<T> Array<T>::get_slice(slice_1D indexes)
 }
 
 template <typename T>
-Array<T> Array<T>::get_slice(slice_1D indexes_i, slice_1D indexes_j)
+Array<T> Array<T>::get_slice(slice_1D indexes_i, slice_1D indexes_j) const
 {
     // TODO: reconsider implementing better alternative to current indexing approach
     if (this->ndim != 2)
@@ -669,7 +694,7 @@ Array<T> Array<T>::get_slice(slice_1D indexes_i, slice_1D indexes_j)
 }
 
 template <typename T>
-void Array<T>::set_slice(slice_1D indexes, Array<T>& values)
+void Array<T>::set_slice(slice_1D indexes, const Array<T>& values)
 {
     if (this->ndim != 1)
         throw std::runtime_error("Setting slice with single set of indexes is applicible only for modifying 1D-arrays.");
@@ -690,7 +715,7 @@ void Array<T>::set_slice(slice_1D indexes, Array<T>& values)
 }
 
 template <typename T>
-void Array<T>::set_slice(slice_1D indexes_i, slice_1D indexes_j, Array<T>& values)
+void Array<T>::set_slice(slice_1D indexes_i, slice_1D indexes_j, const Array<T>& values)
 {
     if (this->ndim != 2)
         throw std::runtime_error("Setting slice with two sets of indexes is applicible only for modifying 2D-arrays.");
@@ -830,23 +855,42 @@ void Array<T>::numpy_output()
 template <typename T>
 T Array<T>::vvprod(const Array<T>& arg) const
 {
-    // Scalar vector product, takes two vectors as args, and returns scalar.
-    if (arg.shape.size() > 1)
+    // Scalar product of vectors, takes two vectors as args, and returns scalar.
+    // Implement simple logic of 1D * 1D and 2D * 2D (where each vector is a 1D, but unsqueezed)
+    // if (arg.shape.size() == 1)
+    // {
+    //     throw std::invalid_argument{"Only 1D-array can be passed as arg to vector-vector mult."};
+    // }
+    if (arg.ndim == 1)
     {
-        throw std::invalid_argument{"Only 1D-array can be passed as arg to vector-vector mult."};
-    }
-    
-    if (arg.shape[0] != shape[0])
-    {
-        throw std::invalid_argument{"Mismatching shapes of arrays are unsupported in vector-vector product."};
-    }
+        if (arg.shape[0] != shape[0] || arg.ndim != this->ndim)
+        {
+            throw std::invalid_argument{"Mismatching shapes or dims of arrays are unsupported in vector-vector product."};
+        }
 
-    T result { 0 };
-    for (luint idx = 0; idx < shape[0]; idx++)
-    {
-        result += vals[idx] * arg.vals[idx];
+        T result { 0 };
+        for (luint idx = 0; idx < shape[0]; idx++)
+        {
+            result += vals[idx] * arg.vals[idx];
+        }
+        return result;
     }
-    return result;
+    else if (arg.ndim == 2)
+    {
+        if (arg.size() != this->size() || arg.shape.at(0) != this->shape.at(0) || arg.shape.at(1) != this->shape.at(1))
+            throw std::invalid_argument{"Mismatching shapes or dims of arrays are unsupported in vector-vector product."};
+
+        T result { 0 };
+        for (luint idx = 0; idx < this->vals.size(); idx++)
+        {
+            result += this->vals.at(idx) * arg.vals.at(idx);
+        }
+        return result;
+    }
+    else
+    {
+        throw std::runtime_error("Input has too high dim., unexpected behavior.");
+    }
 }
 
 //  __attribute__((optimize("O0")))

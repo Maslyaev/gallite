@@ -337,19 +337,56 @@ array::Array<T> solve(array::Array<T> A, array::Array<T> b){
 }
 
 // template <typename T>
-// array::Array<T> projection(array::Array<T> u, array::Array<T> v)
-// {
+// array::Array<T> (array::Array<T> u, array::Array<T> v)
 
-//     return 
-// }
+template <typename T>
+array::Array<T> projection(const array::Array<T>& u, const array::Array<T>& v)
+{
+    if (u.shape.at(1) != 1 || v.shape.at(1) != 1)
+        throw std::runtime_error("Inputs to projection must be vectors, passed as 2D-arrays with 2nd unsqueezed dimension.");
+    
+    array::Array<T> res = u;
+    T vuprod = v.vvprod(u); T uuprod = u.vvprod(u);
+
+    res = (vuprod / uuprod) * res;
+    return res;
+}
 
 
-// template <typename T>
-// std::pair<bool, array::Array<T>> GramSchmidtNorm(array::Array<T>& input)
-// {
-//     if (input.ndim != 2)
-//         throw std::runtime_error("Only 2D-arrays, aka matrices, can be orthogonalized.");
-// }
+template <typename T>
+std::pair<int, array::Array<T>> GramSchmidtOrtho(const array::Array<T>& input)
+{
+    // Add linear independence check if neccessary
+
+    if (input.ndim != 2)
+        throw std::runtime_error("Only 2D-arrays, aka matrices, can be orthogonalized.");
+
+    if (input.shape.at(0) != input.shape.at(1))
+        throw std::runtime_error("Only square matrices, can be orthogonalized.");
+
+    array::Array<T> result, orthogonalized;
+    result = input;
+
+    for (luint i = 0; i < result.shape.at(1); i++)
+    {
+        orthogonalized = input.get_slice(std::make_tuple(0, result.shape.at(1), 1),
+                                         std::make_tuple(i, i+1, 1));
+
+        for (luint j = 0; j < i; j++)
+        {
+            array::Array<T> proj = projection(result.get_slice(std::make_tuple(0, result.shape.at(1), 1),
+                                                          std::make_tuple(j, j+1, 1)),
+                                              orthogonalized);
+
+            orthogonalized = orthogonalized - proj;
+        }
+
+        result.set_slice(std::make_tuple(0, result.shape.at(1), 1), 
+                         std::make_tuple(i, i+1, 1),
+                         orthogonalized);
+    }
+    return std::make_pair(1, result);
+}
 
 // Explicit instantiation for functions
 
@@ -421,5 +458,33 @@ template array::Array<complexf> solve<complexf>(array::Array<complexf> A, array:
 template array::Array<complexd> solve<complexd>(array::Array<complexd> A, array::Array<complexd> b);
 
 template array::Array<complexdd> solve<complexdd>(array::Array<complexdd> A, array::Array<complexdd> b);
+
+// simple projection
+
+template array::Array<float> projection(const array::Array<float>& u, const array::Array<float>& v);
+
+template array::Array<double> projection(const array::Array<double>& u, const array::Array<double>& v);
+
+template array::Array<long double> projection(const array::Array<long double>& u, const array::Array<long double>& v);
+
+template array::Array<complexf> projection(const array::Array<complexf>& u, const array::Array<complexf>& v);
+
+template array::Array<complexd> projection(const array::Array<complexd>& u, const array::Array<complexd>& v);
+
+template array::Array<complexdd> projection(const array::Array<complexdd>& u, const array::Array<complexdd>& v);
+
+// Gram-Schmidt orthogonalization
+
+template std::pair<int, array::Array<float>> GramSchmidtOrtho(const array::Array<float>& input);
+
+template std::pair<int, array::Array<double>> GramSchmidtOrtho(const array::Array<double>& input);
+
+template std::pair<int, array::Array<long double>> GramSchmidtOrtho(const array::Array<long double>& input);
+
+template std::pair<int, array::Array<complexf>> GramSchmidtOrtho(const array::Array<complexf>& input);
+
+template std::pair<int, array::Array<complexd>> GramSchmidtOrtho(const array::Array<complexd>& input);
+
+template std::pair<int, array::Array<complexdd>> GramSchmidtOrtho(const array::Array<complexdd>& input);
 
 }; // namespace gallite::linalg
