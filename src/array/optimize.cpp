@@ -115,24 +115,18 @@ array::Array<T> newton_opt(
     solvable.update();
     discrep_val = - solvable.recalcValues(discrep_val, position);
 
-    // std::cout << "u decomposition: ";
-    // for (auto const elem : position)
-    //     std::cout << elem << ' ';
-    // std::cout << '\n';
-
-    // std::cout << "Initial discrepancy: ";
-    // for (auto const elem : discrep_val)
-    //     std::cout << elem << ' ';
-    // std::cout << '\n';
 
     for (uint epoch_idx = 0; epoch_idx < epochs_max; epoch_idx++)
     {
         jacobian = solvable.recalcJacobian(jacobian, position);
 
+
         array::Array<T> param_increment;
         if (levenberg_marquardt_on)
         {
-            T lambda_val(1E-3 * (epochs_max - epoch_idx - 1) / epochs_max);
+            // T lambda_val(1E-2 * (epochs_max - epoch_idx - 1) / epochs_max);
+            T lambda_val = std::sqrt() 
+
             array::Array<T> lbd = array::eye<T>(f_size, lambda_val);
             array::Array<T> jTj = jacobian.mmprod(jacobian, true) - lbd;
 
@@ -147,7 +141,7 @@ array::Array<T> newton_opt(
         {
             T alpha = armijoBacktrackingLS<T, G, discrepancy_type, jacob_type>(solvable, discrep_val, jacobian,
                                                                                position, param_increment, T(1.), 
-                                                                               T(0.5), T(1E-3), 20);
+                                                                               T(0.5), T(1E-3), 15);
             param_increment = alpha * param_increment;
         }
 

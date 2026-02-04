@@ -37,13 +37,13 @@ template <typename T>
 T newton_opt(const std::function<T(T)>& func,
              const std::function<T(T)>& deriv,
              T position, 
-             T eps = static_cast <T> (1E-6), uint epochs_max = 1E5);
+             T eps = static_cast <T> (1E-8), uint epochs_max = 1E5);
 
 
 template <typename T, typename G, typename discrepancy_type, typename jacob_type>
 array::Array<T> newton_opt(discrepancies::NonlinearSolvable<T, G, discrepancy_type, jacob_type> solvable,
                            array::Array<T>& position,
-                           T eps = static_cast <T> (1E-6), uint epochs_max = 1E4,
+                           T eps = static_cast <T> (1E-8), uint epochs_max = 1E4,
                            bool levenberg_marquardt_on = false, bool armijo_on = false);
 
 template <typename T, typename G, typename discrepancy_type, typename jacob_type>

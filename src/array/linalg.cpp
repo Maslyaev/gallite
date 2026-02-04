@@ -31,35 +31,10 @@ const char* linalg_exception::what() const throw()
     return msg_.c_str();
 }
 
-
-template <typename T, typename G>
-G norm(const array::Array<T>& A, int ord){
-    G val = static_cast <G> (0.0);
-
-    switch (ord)
-    {
-    case 1:
-        throw std::runtime_error("1 Norm not implemented yet");
-        break;
-
-    case 2:
-        for (T a : A){
-            val += std::pow(std::abs(a), G(2));
-        }
-        val = std::sqrt(val);
-        break;
-    
-    default:
-        throw std::runtime_error("N != 2 - Norm not implemented yet");
-        break;
-    }
-
-    return val;
-}
-
 // Possibly, delegate unoptimized logic into a separate function
 
 // __attribute__((optimize("O0")))
+// Implement LUP with full pivoting
 #pragma GCC push_options
 #pragma GCC optimize ("O0")
 template <typename T>
@@ -70,9 +45,6 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Arr
 
     array::Array<T> A_copy;
     A_copy = A;
-    // std::cout << "A.at({0, 0})" << A.at({0, 0}) << '\n';
-    // std::cout << "before decomposition A: \n";
-    // A.numpy_output();
 
     for (luint idx = 0; idx < n; idx++)
     {
@@ -81,6 +53,10 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Arr
     T err_tol = static_cast <T> (1E-12);    
 
     array::Array<T> corr = array::zeros_like(A);
+
+    // std::cout << "------------------------ A ------------------------\n";
+    // A.numpy_output();
+    // std::cout << "------------------------ A ------------------------\n";
 
     // if constexpr(std::is_same_v<T, float>)
     //     std::cout << "Decomposing matrix of float";
@@ -253,6 +229,12 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<T>> diagScaling(array:
     return std::make_tuple(A, b, D);
 }
 
+// template <typename T>
+// std::tuple<array::Array<T>, array::Array<T>, array::Array<T>> rcRuizScaling(const array::Array<T>& A, const array::Array<T>& b)
+// {
+
+// }
+
 // array::Array<luint> formPMatrix(array::Array<luint> p)
 // {
 //     std::vector<luint> shape = {p.size(), p.size()};
@@ -340,10 +322,19 @@ array::Array<T> solve(array::Array<T> A, array::Array<T> b){
 // array::Array<T> (array::Array<T> u, array::Array<T> v)
 
 template <typename T>
-array::Array<T> projection(const array::Array<T>& u, const array::Array<T>& v)
+array::Array<T> projection(const array::Array<T>& u, const array::Array<T>& v, const bool rows)
 {
-    if (u.shape.at(1) != 1 || v.shape.at(1) != 1)
-        throw std::runtime_error("Inputs to projection must be vectors, passed as 2D-arrays with 2nd unsqueezed dimension.");
+    if (rows)
+    {
+        if (u.shape.at(0) != 1 || v.shape.at(0) != 1)
+            throw std::runtime_error("Inputs to projection must be vectors, passed as 2D-arrays with 2nd unsqueezed dimension.");     
+    }
+    else
+    {
+        if (u.shape.at(1) != 1 || v.shape.at(1) != 1)
+            throw std::runtime_error("Inputs to projection must be vectors, passed as 2D-arrays with 2nd unsqueezed dimension.");        
+    }
+
     
     array::Array<T> res = u;
     T vuprod = v.vvprod(u); T uuprod = u.vvprod(u);
@@ -354,7 +345,7 @@ array::Array<T> projection(const array::Array<T>& u, const array::Array<T>& v)
 
 
 template <typename T>
-std::pair<int, array::Array<T>> GramSchmidtOrtho(const array::Array<T>& input)
+std::pair<int, array::Array<T>> GramSchmidtOrtho(const array::Array<T>& input, const bool rows)
 {
     // Add linear independence check if neccessary
 
@@ -367,42 +358,60 @@ std::pair<int, array::Array<T>> GramSchmidtOrtho(const array::Array<T>& input)
     array::Array<T> result, orthogonalized;
     result = input;
 
-    for (luint i = 0; i < result.shape.at(1); i++)
+    if (rows)
     {
-        orthogonalized = input.get_slice(std::make_tuple(0, result.shape.at(1), 1),
-                                         std::make_tuple(i, i+1, 1));
-
-        for (luint j = 0; j < i; j++)
+        for (luint i = 0; i < result.shape.at(0); i++)
         {
-            array::Array<T> proj = projection(result.get_slice(std::make_tuple(0, result.shape.at(1), 1),
-                                                          std::make_tuple(j, j+1, 1)),
-                                              orthogonalized);
+            
+            orthogonalized = input.get_slice(std::make_tuple(i, i+1, 1),
+                                             std::make_tuple(0, result.shape.at(1), 1));
 
-            orthogonalized = orthogonalized - proj;
+            for (luint j = 0; j < i; j++)
+            {
+                array::Array<T> proj = projection(result.get_slice(std::make_tuple(j, j+1, 1),
+                                                                   std::make_tuple(0, result.shape.at(1), 1)),
+                                                  orthogonalized, rows);
+
+                orthogonalized = orthogonalized - proj;
+            }
+            T norm_val = std::sqrt(orthogonalized.vvprod(orthogonalized));
+
+            orthogonalized = (T(1.) / norm_val) * orthogonalized;
+
+            result.set_slice(std::make_tuple(i, i+1, 1),
+                             std::make_tuple(0, result.shape.at(1), 1),
+                             orthogonalized);
         }
-
-        result.set_slice(std::make_tuple(0, result.shape.at(1), 1), 
-                         std::make_tuple(i, i+1, 1),
-                         orthogonalized);
+        return std::make_pair(1, result);
     }
-    return std::make_pair(1, result);
+    else
+    {
+        for (luint i = 0; i < result.shape.at(1); i++)
+        {
+            
+            orthogonalized = input.get_slice(std::make_tuple(0, result.shape.at(1), 1),
+                                             std::make_tuple(i, i+1, 1));
+
+            for (luint j = 0; j < i; j++)
+            {
+                array::Array<T> proj = projection(result.get_slice(std::make_tuple(0, result.shape.at(1), 1),
+                                                                   std::make_tuple(j, j+1, 1)),
+                                                  orthogonalized, rows);
+
+                orthogonalized = orthogonalized - proj;
+            }
+            T norm_val = std::sqrt(orthogonalized.vvprod(orthogonalized));
+
+            orthogonalized = (T(1.) / norm_val) * orthogonalized;
+            result.set_slice(std::make_tuple(0, result.shape.at(1), 1), 
+                            std::make_tuple(i, i+1, 1),
+                            orthogonalized);
+        }
+        return std::make_pair(1, result);
+    }
 }
 
 // Explicit instantiation for functions
-
-// norm templates  
-
-template float norm<float, float>(const array::Array<float>& A, int ord);
-
-template double norm<double, double>(const array::Array<double>& A, int ord);
-
-template long double norm<long double, long double>(const array::Array<long double>& A, int ord);
-
-template float norm<complexf>(const array::Array<complexf>& A, int ord);
-
-template double norm<complexd>(const array::Array<complexd>& A, int ord);
-
-template long double norm<complexdd>(const array::Array<complexdd>& A, int ord);
 
 // LUP decomposition templates
 
@@ -461,30 +470,30 @@ template array::Array<complexdd> solve<complexdd>(array::Array<complexdd> A, arr
 
 // simple projection
 
-template array::Array<float> projection(const array::Array<float>& u, const array::Array<float>& v);
+template array::Array<float> projection(const array::Array<float>& u, const array::Array<float>& v, const bool rows);
 
-template array::Array<double> projection(const array::Array<double>& u, const array::Array<double>& v);
+template array::Array<double> projection(const array::Array<double>& u, const array::Array<double>& v, const bool rows);
 
-template array::Array<long double> projection(const array::Array<long double>& u, const array::Array<long double>& v);
+template array::Array<long double> projection(const array::Array<long double>& u, const array::Array<long double>& v, const bool rows);
 
-template array::Array<complexf> projection(const array::Array<complexf>& u, const array::Array<complexf>& v);
+template array::Array<complexf> projection(const array::Array<complexf>& u, const array::Array<complexf>& v, const bool rows);
 
-template array::Array<complexd> projection(const array::Array<complexd>& u, const array::Array<complexd>& v);
+template array::Array<complexd> projection(const array::Array<complexd>& u, const array::Array<complexd>& v, const bool rows);
 
-template array::Array<complexdd> projection(const array::Array<complexdd>& u, const array::Array<complexdd>& v);
+template array::Array<complexdd> projection(const array::Array<complexdd>& u, const array::Array<complexdd>& v, const bool rows);
 
 // Gram-Schmidt orthogonalization
 
-template std::pair<int, array::Array<float>> GramSchmidtOrtho(const array::Array<float>& input);
+template std::pair<int, array::Array<float>> GramSchmidtOrtho(const array::Array<float>& input, const bool rows);
 
-template std::pair<int, array::Array<double>> GramSchmidtOrtho(const array::Array<double>& input);
+template std::pair<int, array::Array<double>> GramSchmidtOrtho(const array::Array<double>& input, const bool rows);
 
-template std::pair<int, array::Array<long double>> GramSchmidtOrtho(const array::Array<long double>& input);
+template std::pair<int, array::Array<long double>> GramSchmidtOrtho(const array::Array<long double>& input, const bool rows);
 
-template std::pair<int, array::Array<complexf>> GramSchmidtOrtho(const array::Array<complexf>& input);
+template std::pair<int, array::Array<complexf>> GramSchmidtOrtho(const array::Array<complexf>& input, const bool rows);
 
-template std::pair<int, array::Array<complexd>> GramSchmidtOrtho(const array::Array<complexd>& input);
+template std::pair<int, array::Array<complexd>> GramSchmidtOrtho(const array::Array<complexd>& input, const bool rows);
 
-template std::pair<int, array::Array<complexdd>> GramSchmidtOrtho(const array::Array<complexdd>& input);
+template std::pair<int, array::Array<complexdd>> GramSchmidtOrtho(const array::Array<complexdd>& input, const bool rows);
 
 }; // namespace gallite::linalg

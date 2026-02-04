@@ -38,15 +38,16 @@ namespace gallite::array
 {
 
 template<typename T>
-std::complex<T> complexPow(const std::complex<T>& base, const std::complex<T>& exponent);
+inline std::complex<T> complexPow(const std::complex<T>& base, const std::complex<T>& exponent);
 
 template<typename T>
-std::complex<T> complexPow(const std::complex<T>& base, const uint& exponent);
+inline std::complex<T> complexPow(const std::complex<T>& base, const uint& exponent);
 
 template <typename T> 
 class Array{
     std::size_t dsize;
-    luint _size;
+    luint size_;
+    bool transposed_ = false;
 
     public:
     uint ndim;
@@ -160,6 +161,12 @@ class Array{
     T vvprod(const Array<T>& arg) const;
 
     Array<T> mmprod(const Array<T>& arg, bool transposed = false) const;
+
+    T max() const;
+
+    // Array<T> max(const uint dim) const;
+
+    // Array<T> max(const std::vector<int> dim) const;
 };
 
 template <typename T, typename U>

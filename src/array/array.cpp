@@ -33,7 +33,7 @@ typedef std::complex<long double> complexdd;
 namespace gallite::array
 {
 
-constexpr complexf I1(0., 1.);
+constexpr complexdd I1(0., 1.);
 
 template <typename T>
 int sgn(T arg) 
@@ -42,7 +42,7 @@ int sgn(T arg)
 }
 
 template<typename T>
-std::complex<T> complexPow(const std::complex<T>& base, const std::complex<T>& exponent)
+inline std::complex<T> complexPow(const std::complex<T>& base, const std::complex<T>& exponent)
 {
     using HighPrec = long double;
 
@@ -66,7 +66,7 @@ std::complex<T> complexPow(const std::complex<T>& base, const std::complex<T>& e
 }
 
 template<typename T>
-std::complex<T> complexPow(const std::complex<T>& base, const uint& exponent)
+inline std::complex<T> complexPow(const std::complex<T>& base, const uint& exponent)
 {
     using HighPrec = long double;
 
@@ -95,17 +95,17 @@ Array<T>::Array(){}
 
 template <typename T>
 Array<T>::Array(const Array<T>& other)
-: _size(other._size), ndim(other.ndim), shape(other.shape), vals(other.vals)
+: size_(other.size_), ndim(other.ndim), shape(other.shape), vals(other.vals)
 {}
 
 template <typename T>
 Array<T>::Array(luint sh) 
-: _size(sh)
+: size_(sh)
 {
-    ndim = 1; // static_cast<uint>(1);
-    shape = {sh,}; // todo: workaround
+    ndim = 1;
+    shape = {sh,};
     if (sh != 0)
-        vals = std::vector<T>(_size); // .reserve(_size);
+        vals = std::vector<T>(size_);
 }
 
 template <typename T>
@@ -113,9 +113,9 @@ Array<T>::Array(std::vector<luint> sh)
 : shape(sh)
 {
     ndim = static_cast<uint>(sh.size());
-    _size = std::reduce(sh.begin(), sh.end(), 1, std::multiplies<luint>());
-    if (_size != 0)
-        vals = std::vector<T>(_size);
+    size_ = std::reduce(sh.begin(), sh.end(), 1, std::multiplies<luint>());
+    if (size_ != 0)
+        vals = std::vector<T>(size_);
 }
 
 template <typename T>
@@ -128,7 +128,7 @@ template <typename T>
 Array<T> Array<T>::operator=(const Array<T>& other)
 {
     this->dsize = other.dsize;
-    this->_size = other._size;
+    this->size_ = other.size_;
 
     this->ndim = other.ndim;
     this->shape = other.shape;
@@ -139,7 +139,7 @@ Array<T> Array<T>::operator=(const Array<T>& other)
 template <typename T>
 luint Array<T>::size() const
 {
-    return _size;
+    return size_;
 }
 
 template <typename T>
@@ -159,16 +159,16 @@ luint Array<T>::get_flat_idx(index2d idx) const // TODO: rework logic!
 
     if (idx_0 >= this->shape[0])
     {
-        std::cout << idx_0 << " of " << this->shape[0] << " in array of size " << this->_size << '\n';
+        std::cout << idx_0 << " of " << this->shape[0] << " in array of size " << this->size_ << '\n';
         throw std::runtime_error("Accessing element out of allocated range.");
     }
     
     if (idx_1 >= this->shape[1])
     {
-        std::cout << idx_0 << " of " << this->shape[0] << " in array of size " << this->_size << '\n';
+        std::cout << idx_0 << " of " << this->shape[0] << " in array of size " << this->size_ << '\n';
         throw std::runtime_error("Accessing element out of allocated range.");  
     }
-      
+    
     luint flat_idx = idx_1 + idx_0 * this->shape[1];
     return flat_idx;    
 }
@@ -176,15 +176,15 @@ luint Array<T>::get_flat_idx(index2d idx) const // TODO: rework logic!
 template <typename T>
 void Array<T>::full(T fill_value)
 {
-    vals = std::vector<T>(_size, fill_value);
+    vals = std::vector<T>(size_, fill_value);
 }
 
 template <typename T>
 void Array<T>::from_vector(std::vector<T>& input)
 {
     vals = input;
-    _size = input.size(); ndim = 1;
-    shape = std::vector<luint>{_size};
+    size_ = input.size(); ndim = 1;
+    shape = std::vector<luint>{size_};
 }
 
 template <typename T>
@@ -212,7 +212,7 @@ PyObject* Array<T>::to_numpy(PyObject* numpy)
     luint psize = this->size();
     for (luint idx = 0; idx < psize; idx++)
     {
-        if constexpr (std::is_same_v<T, float>       || 
+        if constexpr (std::is_same_v<T, float>       ||
                       std::is_same_v<T, double>      ||
                       std::is_same_v<T, long double> ||
                       std::is_same_v<T, int>         ||
@@ -274,15 +274,12 @@ Array<T> Array<T>::squeeze() const
 {
     Array<T> squeezed(this->size());
     std::vector<T> arg_vector = this->vals;
-    // std::cout << "Size of arg_vector with vals to squeeze: " << arg_vector.size() << '\n';
-    squeezed.from_vector(arg_vector);
 
-    // std::cout << "Size of squeezed arr in method: " << squeezed.size() << '\n';
+    squeezed.from_vector(arg_vector);
 
     return squeezed;
 }
 
-// __attribute__((optimize("O0"))) 
 #pragma GCC push_options
 #pragma GCC optimize ("O0")
 template <typename T>
@@ -307,12 +304,10 @@ Array<T> Array<T>::apply(const std::function<T(T)>& func)
 {
     // Apply function, passed as **func**, to all elements of the array.
     // Rewrite to transform for better map-reduce matching
-    // Array<T> result{shape};
-    // result.from_vector(vals);
 
     Array<T> result = this->copy();
 
-    for (luint idx = 0; idx < _size; idx++)
+    for (luint idx = 0; idx < size_; idx++)
     {
         result.vals[idx] = func(vals[idx]);
     }
@@ -320,16 +315,12 @@ Array<T> Array<T>::apply(const std::function<T(T)>& func)
     return result;
 }
 
-
 template <typename T>
 Array<T> Array<T>::operator-()
 {
-    // Array<T> result{shape};
-    // result.from_vector(vals);
-
     Array<T> result = this->copy();
 
-    for (luint idx = 0; idx < _size; idx++)
+    for (luint idx = 0; idx < size_; idx++)
     {
         result.vals[idx] *= -1;
     }
@@ -347,10 +338,7 @@ Array<T> Array<T>::operator*(Array<T>& arg)
 
     Array<T> result = this->copy();
 
-    // Array<T> result{shape};
-    // result.from_vector(vals);
-
-    for (luint idx = 0; idx < _size; idx++)
+    for (luint idx = 0; idx < size_; idx++)
     {
         result.vals[idx] *= arg.vals[idx];
     }
@@ -358,21 +346,18 @@ Array<T> Array<T>::operator*(Array<T>& arg)
     return result;     
 }
 
-
 template <typename T>
 Array<T> Array<T>::operator*(T arg)
 {
-    // Array<T> result{shape};
-    // result.from_vector(vals);
-
     Array<T> result = this->copy();
 
-    for (luint idx = 0; idx < _size; idx++)
+    for (luint idx = 0; idx < size_; idx++)
     {
         result.vals[idx] *= arg;
     }
     return result;
 }
+
 
 template <typename T>
 Array<T> Array<T>::operator/(Array<T>& arg)
@@ -383,13 +368,11 @@ Array<T> Array<T>::operator/(Array<T>& arg)
         throw std::invalid_argument{"Mismatching shapes of arrays are unsupported in summation operator."};
     }
 
-    // Array<T> result{shape};
-    // result.from_vector(vals);
     Array<T> result = this->copy();
 
-    for (luint idx = 0; idx < _size; idx++)
+    for (luint idx = 0; idx < size_; idx++)
     {
-        result.vals[idx] /= arg.vals[idx]; // result.vals[idx]
+        result.vals[idx] /= arg.vals[idx];
     }
 
     return result;
@@ -419,7 +402,7 @@ Array<T> Array<T>::power(uint exp)
 
     Array<T> result = this->copy();
 
-    for (luint idx = 0; idx < _size; idx++)
+    for (luint idx = 0; idx < size_; idx++)
     {
         // if constexpr(std::is_same_v<T, float>)
         //     result.vals[idx] = std::pow(result.vals[idx], float(exp));
@@ -428,9 +411,9 @@ Array<T> Array<T>::power(uint exp)
         // else if (constexpr(std::is_same_v<T, long double>))
         //     result.vals[idx] = std::powl(result.vals[idx], exp);
         if constexpr (std::is_same_v<T, complexf> || std::is_same_v<T, complexd> || std::is_same_v<T, complexdd>)
-            {
-                result.vals[idx] = complexPow(result.vals[idx], exp);
-            }
+        {
+            result.vals[idx] = complexPow(result.vals[idx], exp);
+        }
         else
         {
             result.vals[idx] = std::pow(result.vals[idx], T(exp));
@@ -454,7 +437,7 @@ Array<T> Array<T>::operator+(Array<T>& arg){
 
     Array<T> result = this->copy();
 
-    for (luint idx = 0; idx < _size; idx++)
+    for (luint idx = 0; idx < size_; idx++)
     {
         result.vals[idx] += arg.vals[idx];
     }
@@ -475,7 +458,7 @@ Array<T> Array<T>::operator-(Array<T>& arg)
     // Array<T> result = zeros<T>(this->shape)
     Array<T> result = this->copy();
 
-    for (luint idx = 0; idx < _size; idx++)
+    for (luint idx = 0; idx < size_; idx++)
     {
         result.vals[idx] = vals[idx] - arg.vals[idx];
     }
@@ -493,7 +476,7 @@ Array<T>& Array<T>::operator+=(Array<T>& arg)
         throw std::invalid_argument{"Mismatching shapes of arrays are unsupported in summation operator."};
     }
 
-    for (luint idx = 0; idx < _size; idx++)
+    for (luint idx = 0; idx < size_; idx++)
     {
         this->vals[idx] += arg.vals[idx];
     }
@@ -509,7 +492,7 @@ Array<T> Array<T>::operator+(T arg)
     // result.from_vector(vals);
     Array<T> result = this->copy();
 
-    for (luint idx = 0; idx < _size; idx++)
+    for (luint idx = 0; idx < size_; idx++)
     {
         result.vals[idx] += arg;
     }
@@ -765,7 +748,7 @@ template <typename T>
 void Array<T>::append(Array<T> arg)
 {
     shape[0] += arg.shape.at(0);
-    _size += arg._size;
+    size_ += arg.size_;
     vals.insert(vals.end(), arg.begin(), arg.end());
 }
 
@@ -779,7 +762,7 @@ void Array<T>::push_back(T elem)
     if (shape.size() > 1)
         throw std::range_error{"Trying to push_back to an array of dim > 1"};
 
-    _size += 1;    
+    size_ += 1;    
     shape[0] += 1;
                 
     vals.push_back(elem);
@@ -893,7 +876,6 @@ T Array<T>::vvprod(const Array<T>& arg) const
     }
 }
 
-//  __attribute__((optimize("O0")))
 #pragma GCC push_options
 #pragma GCC optimize ("O0")
 template <typename T>
@@ -930,13 +912,10 @@ Array<T> Array<T>::mmprod(const Array<T>& arg, bool transposed) const
                     T z = t - sum;
                     corr = z - y;
                     sum = t;                    
-
-                    // sum += this->at(std::make_tuple(k, i)) * arg.at(std::make_tuple(k, j));
                 }
                 result.at(std::make_tuple(i, j)) = sum;
             }
         }
-        // std::cout << "Finished mmprod!\n";        
         return result;
     }
     else
@@ -969,6 +948,49 @@ Array<T> Array<T>::mmprod(const Array<T>& arg, bool transposed) const
     }
 }
 #pragma GCC pop_options
+
+template <typename T>
+T Array<T>::max() const
+{
+    if constexpr(std::is_same_v<T, unsigned int> ||
+                 std::is_same_v<T, long unsigned int>)
+    {
+        auto max_val = T(0);
+
+        for (auto const& elem : this->vals)
+        {
+            auto val_abs = elem;
+            if (val_abs > max_val)
+                max_val = val_abs;
+        }
+
+        return max_val;
+    }
+    else
+    {
+        auto max_val = std::abs(T(0.));
+        for (auto const& elem : this->vals)
+        {
+            auto val_abs = std::abs(elem);
+            if (val_abs > max_val)
+                max_val = val_abs;
+        }
+
+        return max_val;
+    }
+}
+
+// template <typename T>
+// Array<T> Array<T>::max(const uint dim) const
+// {
+//     for (auto const ) 
+// }
+
+// template <typename T>
+// Array<T> Array<T>::max(const std::vector<int> dim) const
+// {
+
+// }
 
 template <typename T, typename U>
 Array<T> staticCastInto(const Array<U>& arg)

@@ -83,7 +83,7 @@ struct Domain1D{
 
     Domain1D(G left, G right, 
              array::Array<G>& discontinuities,
-             uint legendre_poly_order = 5); 
+             uint legendre_poly_order = 5);
 
     Domain1D(array::Array<G>& grid, // Implement optional integration method?
              uint legendre_poly_order = 5);              

@@ -59,31 +59,35 @@ void runFourierTest()
 
     Array<T> test_fft = fft<T>(test_sine);
 
-    std::cout << ".at(0) " << std::abs(test_fft.at(0)) << " vs " << std::complex<G> (23.072129) <<'\n';
-    std::cout << ".at(5) " << std::abs(test_fft.at(5)) << " vs " << std::complex<G> (-2.321193, -2.750496) << '\n';
-    std::cout << ".at(10) " << std::abs(test_fft.at(10)) << " vs " << std::complex<G> (-0.309366, -1.247028) << '\n';
+    std::cout << ".at(0) " << test_fft.at(0) << " vs " << std::complex<G> (23.8001518) <<'\n'; // std::abs(
+    std::cout << ".at(5) " << test_fft.at(5) << " vs " << std::complex<G> (-2.39402086, -2.45530298) << '\n';
+    std::cout << ".at(10) " << test_fft.at(10) << " vs " << std::complex<G> (-0.351884020, -1.11472248) << '\n';
 
-    TEST_ASSERT(std::abs(test_fft.at(0) - std::complex<G> (23.072129)) < std::abs(static_cast <T> (eps))           &&
-                std::abs(test_fft.at(5) - std::complex<G> (-2.321193, -2.750496)) < std::abs(static_cast <T> (eps)) &&
-                std::abs(test_fft.at(10) - std::complex<G> (-0.309366, -1.247028)) < std::abs(static_cast <T> (eps))
+    TEST_ASSERT(std::abs(test_fft.at(0) - std::complex<G> (23.8001518)) < std::abs(static_cast <T> (eps))           &&
+                std::abs(test_fft.at(5) - std::complex<G> (-2.39402086, -2.45530298)) < std::abs(static_cast <T> (eps)) &&
+                std::abs(test_fft.at(10) - std::complex<G> (-0.351884020, -1.11472248)) < std::abs(static_cast <T> (eps))
                 );
 
+    std::cout << "First FFT check passed;\n";
+
     Array<T> reverted_fft = ifft<T>(test_fft);
+    reverted_fft = T(1.)/T(reverted_fft.size()) * reverted_fft;
+    // reverted_fft.numpy_output();
     TEST_ASSERT(is_close(reverted_fft, test_sine, static_cast <T> (eps)));
 }
 
 template<typename T, typename G>
-void runCFSTest()
+void runCFSTest(G eps = G(1E-10))
 {
-    return void();
+    // return void();
     // Inactive test due to the functionality being moved to another (manual?) tests and since then being unchanged. 
     // TODO: rethink testing approach here
 
-    G eps = static_cast<G> (1E-4); // Low error threshold to account for float args      
+    ; // Low error threshold to account for float args      
 
     int eq_order = 2;
-    Array<G> internal_nodes = linspace<G>(-gallite::basisfunc::getPI<G>(), 
-                                          gallite::basisfunc::getPI<G>(), 64);
+    Array<G> internal_nodes = linspace<G>(G(0), // -gallite::basisfunc::getPI<G>(), 
+                                          G(2) * gallite::basisfunc::getPI<G>(), 64);
 
     internal_nodes = internal_nodes.get_slice({1, -1, 1});
 
@@ -95,10 +99,11 @@ void runCFSTest()
     std::function<T(G)> sine([](G arg){return std::sin(static_cast<T>(arg));});
     Array<G> freqs = fftfreq(test_grid.size(), test_grid.at(1) - test_grid.at(0));
     
-    std::cout << std::fixed << std::setprecision(10);
-    for (auto const freq: freqs)
-        std::cout << freq << ' '; 
-    std::cout << '\n';
+    freqs.numpy_output();
+    // std::cout << std::fixed << std::setprecision(10);
+    // for (auto const freq: freqs)
+    //     std::cout << freq << ' '; 
+    // std::cout << '\n';
 
     Array<T> sine_array = apply<T, G>(test_grid, sine);
     Array<T> fft_comps = fft(sine_array);
@@ -108,7 +113,7 @@ void runCFSTest()
     std::cout << "Harmonic: " << series.harmonic_terms.size() << " poly: " << series.polynomial_terms.size();
     std::cout << " Heaviside: " << series.heaviside_terms.size() << '\n';
 
-    Array<T> params = fft_comps/T(domain.size());
+    Array<T> params = fft_comps; // /T(domain.size());
     params.append(zeros<T>(eq_order + 1 + internal_nodes.size()));
     PARAMREF(T) ref(params.begin(), params.end());
     series.setCoeffRef(ref);

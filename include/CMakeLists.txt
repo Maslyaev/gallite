@@ -5,7 +5,8 @@
 set(ARRAY_HDR
     "array/array.hpp"
     "array/linalg.hpp"
-    "array/optimize.hpp"    
+    "array/optimize.hpp"
+    "array/precond.hpp"  
     )
 
 set(BASIS_HDR

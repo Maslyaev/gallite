@@ -40,7 +40,7 @@ namespace gallite::fourier{
 // using std::vector;
 using std::function;
 
-constexpr std::complex<double> I1(0., 1.);
+constexpr complexdd I1(0., 1.);
 
 // static const complexd I1()
 template <typename T>

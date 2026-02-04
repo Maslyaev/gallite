@@ -6,7 +6,7 @@ set(ARRAY_SRC
     "array/array.cpp"
     "array/linalg.cpp"
     "array/optimize.cpp"
-    # "array/precond.cpp"
+    "array/precond.cpp"
     )
 
 set(BASIS_SRC

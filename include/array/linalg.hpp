@@ -44,9 +44,9 @@ template <typename T>
 array::Array<T> solve(array::Array<T> A, array::Array<T> b);
 
 template <typename T>
-array::Array<T> projection(const array::Array<T>& u, const array::Array<T>& v);
+array::Array<T> projection(const array::Array<T>& u, const array::Array<T>& v, const bool rows = false);
 
 template <typename T>
-std::pair<int, array::Array<T>> GramSchmidtOrtho(const array::Array<T>& input);
+std::pair<int, array::Array<T>> GramSchmidtOrtho(const array::Array<T>& input, const bool rows = false);
 
 } // namespace gallite::linalg

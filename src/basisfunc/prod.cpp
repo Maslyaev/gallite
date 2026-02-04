@@ -107,7 +107,7 @@ LegendrePoly<G>::LegendrePoly(uint order)
     alpha = array::Array<G>{poly_terms_num};
 
     luint deriv_terms_num = static_cast<luint>(std::floor(1.0 * (order - 1) / 2.0) + 1);
-    this->beta = array::Array<G>{deriv_terms_num};
+    beta = array::Array<G>{deriv_terms_num};
 
     for(luint cur_ord = 0; cur_ord < poly_terms_num; cur_ord++)
     {
@@ -153,17 +153,17 @@ template <typename G>
 array::Array<G> LegendrePoly<G>::calculateRoots() const
 {
     luint order = static_cast<luint>(this->order);
-    array::Array<G> _roots(order);
+    array::Array<G> roots_(order);
     optimize::LegendrePolyInitPos<G> initial_pos_generator;
 
     for (luint root_idx = 1; root_idx <= order; root_idx++)
     {
         G position = initial_pos_generator(root_idx, order);
 
-        _roots.at(root_idx - 1) = optimize::newton_opt<G>(callable, deriv_callable, position);
+        roots_.at(root_idx - 1) = optimize::newton_opt<G>(callable, deriv_callable, position);
     }
     
-    return _roots;
+    return roots_;
 }
 
 template <typename G>

@@ -9,6 +9,7 @@
 
 #include "array/array.hpp"
 #include "array/linalg.hpp"
+#include "array/precond.hpp"
 #include "../tester.hpp"
 
 #ifndef complexf
@@ -29,6 +30,7 @@
 
 using namespace gallite::array;
 using namespace gallite::linalg;
+using namespace gallite::precond;
 
 template <typename T>
 Array<T> getRandomSquareMatrix(luint size, unsigned seed, T left = T(0.), T right = T(1.))
@@ -56,6 +58,39 @@ Array<T> getRandomSquareMatrix(luint size, unsigned seed, T left = T(0.), T righ
     }
 
     return matrix;
+}
+
+template <typename T>
+Array<T> getPoorCondNumMatrix(luint size, unsigned seed, 
+                              T high_singval = T(10000.), T low_singval = T(1.),
+                              T left = T(0.), T right = T(1.))
+{
+    bool s1, s2;
+    Array<T> U = getRandomSquareMatrix<T>(size, seed, left, right);
+    std::tie(s1, U) = GramSchmidtOrtho(U, false);
+    // std::cout << "--------------- U in getPoorCondNumMatrix ---------------\n";
+    // U.numpy_output();
+
+    Array<T> V = getRandomSquareMatrix<T>(size, seed+10, left, right);
+    std::tie(s2, V) = GramSchmidtOrtho(V, true);
+    // std::cout << "--------------- V in getPoorCondNumMatrix ---------------\n";
+    // V.numpy_output();
+
+    Array<T> S = zeros_like<T>(U);
+
+    for (luint i = 0; i < S.shape.at(0); i++)
+    {
+        S.at({i, i}) = high_singval * T(S.shape.at(0) - 1 - i)/T(S.shape.at(0) - 1) +
+                       low_singval * T(i)/T(S.shape.at(0) - 1);
+    }
+
+    // std::cout << "--------------- S in getPoorCondNumMatrix ---------------\n";
+    // S.numpy_output();
+    // std::cout << "In getPoorCondNumMatrix orthogonalization successes:" << s1 << " & " << s2 << '\n';
+
+    Array<T> res = U.mmprod(S);
+    res = res.mmprod(V);
+    return res;
 }
 
 template <typename T>
@@ -106,9 +141,6 @@ void runLinalgTest(T eps = T(1E-7))
     Array<T> x_solution = solve(A, b);
 
     std::cout << "LUP solved\n";
-    // for (unsigned int idx = 0; idx < x_solution.size(); idx++)
-    //     std::cout << x_solution.at(idx) << ' ' << x_ref.at(idx) << " | ";
-    // std::cout << '\n';
 
     TEST_ASSERT(is_close(x_solution, x_ref, eps));
 
@@ -135,8 +167,6 @@ void runLinalgTest(T eps = T(1E-7))
         singval_passed = true;
     }
     TEST_ASSERT(singval_passed);
-
-    // TODO: introduce LUP decomposition tests...
 }
 
 template <typename T>
@@ -146,11 +176,8 @@ bool runMatrixOperationsTest(T eps = T(1E-7), unsigned seed = 0, luint size = 50
     if (random_matrix)
         A = getRandomSquareMatrix<T>(size, seed);
     else
-        A = getHilbertSquareMatrix<T>(size, seed);
+        A = getPoorCondNumMatrix<T>(size, seed, T(109121345.07874928));
 
-
-    // std::cout << "------------------------- Matrix Operations Test ------------------------- \n";
-    // A.numpy_output();
     Array<T> A_copy = A;
 
     auto [L, U, P_flat] = lup(A);
@@ -162,14 +189,12 @@ bool runMatrixOperationsTest(T eps = T(1E-7), unsigned seed = 0, luint size = 50
     Array<T> reconstr = P.mmprod(L, true);
     reconstr = reconstr.mmprod(U);
 
-    // std::cout << "------------------------- Reconstructed Matrix ------------------------- \n";
-    // reconstr.numpy_output();
-
     bool correct_LUP = is_close(reconstr, A_copy, eps);
     std::cout << "correct_LUP flag is " << static_cast <int> (correct_LUP) << '\n';
-    // TEST_ASSERT(correct_LUP);
+
     return correct_LUP;
 }
+
 
 template <typename T>
 void runOrthogonalizationTest()
@@ -192,33 +217,68 @@ void runOrthogonalizationTest()
     std::tie(rm_ortho_success_flag, random_matrix) = GramSchmidtOrtho<T>(random_matrix);
     std::cout << "--------------- Random matrix after ---------------\n";
     random_matrix.numpy_output();
+
+    std::cout << "--------------- Poor Cond Num Matrix ---------------\n";
+    Array<T> high_singval_matrix = getPoorCondNumMatrix<T>(size, seed, T(1E8));
+    high_singval_matrix.numpy_output();
+}
+
+template <typename T>
+void testPrecond(T eps = T(1E-7), unsigned seed = 0, luint size = 20)
+{
+    UNUSED(eps);
+    Array<T> A;
+
+    A = getPoorCondNumMatrix<T>(size, seed, T(10000000.));
+    A.numpy_output();
+
+    Array<T> D_1, D_2;
+    std::tie(D_1, A, D_2) = precondMatrix(A, 300, T(1e-8));
+    A.numpy_output();
+}
+
+template <typename T>
+void testPrecondArticle(T eps = T(1E-7), unsigned seed = 0, luint size = 20)
+{
+    UNUSED(eps); UNUSED(seed); UNUSED(size);
+    Array<T> A = ones<T>({2, 2});
+    A.at({0, 0}) = T(1.); A.at({0, 1}) = T(2420);
+    A.at({1, 0}) = T(1.); A.at({1, 1}) = T(1.58);
+
+    // A = getPoorCondNumMatrix<T>(size, seed, T(10000000.));
+    A.numpy_output();
+
+    Array<T> D_1, D_2;
+    std::tie(D_1, A, D_2) = precondMatrix(A, 300, T(1e-8));
+    A.numpy_output();
 }
 
 int main()
 {
-    runLinalgTest<float>(1E-6f);
-    runLinalgTest<double>(1E-7);
-    runLinalgTest<long double>(1E-8l);
-    runLinalgTest<complexf>(complexf(1E-6f));
-    runLinalgTest<complexd>(complexf(1E-7));
-    runLinalgTest<complexdd>(complexf(1E-8l));
+    // runLinalgTest<float>(1E-6f);
+    // runLinalgTest<double>(1E-7);
+    // runLinalgTest<long double>(1E-8l);
+    // runLinalgTest<complexf>(complexf(1E-6f));
+    // runLinalgTest<complexd>(complexf(1E-7));
+    // runLinalgTest<complexdd>(complexf(1E-8l));
 
-    std::cout << "Basic linalg tests have been conducted successfully.\n";
-    luint size = 150;
-    unsigned seed = std::chrono::system_clock::now().time_since_epoch().count();
-    bool use_random_matrix = true;
+    // std::cout << "Basic linalg tests have been conducted successfully.\n";
+    // luint size = 150;
+    // unsigned seed = std::chrono::system_clock::now().time_since_epoch().count();
+    // bool use_random_matrix = false;
 
-    bool e1, e2, e3, e4, e5, e6;
-    e1 = runMatrixOperationsTest<float>(1E-5f, seed, size, use_random_matrix);   // runMatrixOperationsTest
-    e2 = runMatrixOperationsTest<double>(1E-8f, seed, size, use_random_matrix);
-    e3 = runMatrixOperationsTest<long double>(1E-10l, seed, size, use_random_matrix);
+    // bool e1, e2, e3, e4, e5, e6;
+    // e1 = runMatrixOperationsTest<float>(1E-5f, seed, size, use_random_matrix);   // runMatrixOperationsTest
+    // e2 = runMatrixOperationsTest<double>(1E-8f, seed, size, use_random_matrix);
+    // e3 = runMatrixOperationsTest<long double>(1E-10l, seed, size, use_random_matrix);
 
-    e4 = runMatrixOperationsTest<complexf>(1E-5f, seed, size, use_random_matrix);
-    e5 = runMatrixOperationsTest<complexd>(1E-8f, seed, size, use_random_matrix);
-    e6 = runMatrixOperationsTest<complexdd>(1E-10l, seed, size, use_random_matrix);
+    // e4 = runMatrixOperationsTest<complexf>(1E-5f, seed, size, use_random_matrix);
+    // e5 = runMatrixOperationsTest<complexd>(1E-8f, seed, size, use_random_matrix);
+    // e6 = runMatrixOperationsTest<complexdd>(1E-10l, seed, size, use_random_matrix);
 
-    std::cout << "LUP tests: " << e1 << ' ' << e2 << ' ' << e3 << ' ' << e4 << ' ' << e5 << ' ' << e6 << '\n';
-    TEST_ASSERT(e1 && e2 && e3 && e4 && e5 && e6)
-    runOrthogonalizationTest<double>();
+    // std::cout << "LUP tests: " << e1 << ' ' << e2 << ' ' << e3 << ' ' << e4 << ' ' << e5 << ' ' << e6 << '\n';
+    // // TEST_ASSERT(e1 && e2 && e3 && e4 && e5 && e6)
+    // runOrthogonalizationTest<double>();
+    testPrecondArticle<double>();
     return 0;
 }

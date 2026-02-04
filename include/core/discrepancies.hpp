@@ -150,6 +150,7 @@ class ConsistencyDiscrepancy : public Discrepancy<T, G>{
 
 template <typename T, typename G>
 class InitialCondDiscrepancy : public Discrepancy<T, G>{
+    // T equalizing_multiplier;
     unred_info_tuple(G) unred_part_info = std::make_tuple(0, 0, 0, std::make_pair(G(0.), G(0.)));
     equation::UnreducedPart<T, G> unreducible_parts = equation::UnreducedPart<T, G>();
     
@@ -157,8 +158,7 @@ class InitialCondDiscrepancy : public Discrepancy<T, G>{
     InitialCondDiscrepancy();
 
     InitialCondDiscrepancy(const std::map<uint, fourier::CorrectedFourierSeries<T, G>>& series,
-                           uint var, uint ord, G loc, T val
-                           );
+                           uint var, uint ord, G loc, T val); // , T equalizing_multiplier = T(50.)
 };
 
 
