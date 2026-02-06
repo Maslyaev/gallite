@@ -11,6 +11,8 @@
 #include "array/linalg.hpp"
 #include "array/optimize.hpp"
 
+#include "basisfunc/prod.hpp"
+
 #include "core/discrepancies.hpp"
 
 typedef long double ldouble;
@@ -124,8 +126,7 @@ array::Array<T> newton_opt(
         array::Array<T> param_increment;
         if (levenberg_marquardt_on)
         {
-            // T lambda_val(1E-2 * (epochs_max - epoch_idx - 1) / epochs_max);
-            T lambda_val = std::sqrt() 
+            T lambda_val(1E-2 * (epochs_max - epoch_idx - 1) / epochs_max);
 
             array::Array<T> lbd = array::eye<T>(f_size, lambda_val);
             array::Array<T> jTj = jacobian.mmprod(jacobian, true) - lbd;
@@ -171,6 +172,84 @@ array::Array<T> newton_opt(
     return position;
 }
 
+template <typename T, typename G, typename discrepancy_type, typename jacob_type>
+array::Array<T> adaptive_newton_opt(
+                                    discrepancies::NonlinearSolvable<T, G, discrepancy_type, jacob_type> solvable,
+                                    array::Array<T>& position,
+                                    T eps, uint epochs_max, bool levenberg_marquardt_on, bool armijo_on
+                                    )
+{
+    static const prod::LegendrePoly<G> integr_poly(5); 
+
+    uint stab_epochs = 0; const uint stab_max = 350;
+    T abs_val; T prev_abs_val = 1e8; // T stab_val;  Assert prev value to ludicrously large value
+    T h = T(1e1);
+    static const std::function<bool(T, T, T)> 
+        term_condition = std::function([](){});
+
+    luint f_size = luint(solvable.fsize); // TODO: rework array logic for ints
+    array::Array<T> discrep_val(f_size);
+    array::Array<T> jacobian({f_size, f_size});
+
+    std::cout << " Running solution with levenberg-marquardt mode activity flag = " << int(levenberg_marquardt_on) << ";\n"; 
+
+    solvable.update();
+    discrep_val = - solvable.recalcValues(discrep_val, position);
+
+
+    for (uint epoch_idx = 0; epoch_idx < epochs_max; epoch_idx++)
+    {
+        jacobian = solvable.recalcJacobian(jacobian, position);
+
+
+        array::Array<T> param_increment;
+        if (levenberg_marquardt_on)
+        {
+            T lambda_val(1E-2 * (epochs_max - epoch_idx - 1) / epochs_max);
+
+            array::Array<T> lbd = array::eye<T>(f_size, lambda_val);
+            array::Array<T> jTj = jacobian.mmprod(jacobian, true) - lbd;
+
+            param_increment = linalg::solve(jTj, array::mvprod(jacobian, discrep_val, true));
+        }
+        else
+        {
+            param_increment = linalg::solve(jacobian, discrep_val);
+        }
+
+        if (armijo_on)
+        {
+            T alpha = armijoBacktrackingLS<T, G, discrepancy_type, jacob_type>(solvable, discrep_val, jacobian,
+                                                                               position, param_increment, T(1.), 
+                                                                               T(0.5), T(1E-3), 15);
+            param_increment = alpha * param_increment;
+        }
+
+        position += param_increment;
+
+        solvable.update();
+        discrep_val = - solvable.recalcValues(discrep_val, position);
+        std::function<T(T)> abs = std::function<T(T)>([](T arg){return T(std::abs(arg));});
+        abs_val = discrep_val.apply(abs).sum();
+
+        std::cout << " Epoch " << epoch_idx << ' ' << abs_val << '\n';
+        if (std::all_of(discrep_val.begin(), discrep_val.end(),
+                        [eps](T p){return std::abs(p) < std::abs(eps);}))
+        {
+            break;
+        }
+
+        if (std::abs(abs_val - prev_abs_val) < std::abs(abs_val/T(100)))
+            stab_epochs += 1;
+        else
+            stab_epochs = 0;
+
+        if (stab_epochs >= stab_max)
+            break;
+        prev_abs_val = abs_val;
+    }
+    return position;
+}
 
 template <typename T, typename G, typename discrepancy_type, typename jacob_type>
 T armijoBacktrackingLS(discrepancies::NonlinearSolvable<T, G, discrepancy_type, jacob_type>& solvable,
