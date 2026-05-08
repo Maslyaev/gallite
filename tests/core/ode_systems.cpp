@@ -19,6 +19,8 @@
 #include "../tester.hpp"
 
 typedef std::complex<double> complexd;
+typedef std::complex<long double> complexdd;
+
 
 using namespace gallite::equation;
 using namespace gallite::integrate;
@@ -51,11 +53,11 @@ std::vector<gallite::operators::BoundaryCond<G, T>> getMockBC1Ord(G pos = static
 template <typename T, typename G>
 std::vector<gallite::operators::BoundaryCond<G, T>> getMockBC_LV(G pos = static_cast<G> (0.))
 {
-    gallite::operators::BoundaryCond<G, T> bcond1(0, pos, static_cast<T> (2.), 
+    gallite::operators::BoundaryCond<G, T> bcond1(0, pos, static_cast<T> (4.), 
                                                   gallite::operators::CondType::Dirichlet);
     TEST_ASSERT(bcond1.type() == gallite::operators::CondType::Dirichlet);
 
-    gallite::operators::BoundaryCond<G, T> bcond2(1, pos, static_cast<T> (1.), 
+    gallite::operators::BoundaryCond<G, T> bcond2(1, pos, static_cast<T> (2.), 
                                                   gallite::operators::CondType::Dirichlet);
     std::vector<gallite::operators::BoundaryCond<G, T>> bconds{bcond1, bcond2};
     return bconds;
@@ -520,9 +522,10 @@ void runIntegrateLVTest() // Testing Integrate class & its functionality, not th
 {
     int freq_count = 128;
     gallite::array::Array<G> grid = gallite::array::linspace<G>(0,
-                                                                2*gallite::basisfunc::getPI<G>(),
+                                                                0.1*gallite::basisfunc::getPI<G>(),
                                                                 freq_count);
-    gallite::prod::Domain1D<G> domain(grid, 2);
+    grid.numpy_output();
+    gallite::prod::Domain1D<G> domain(grid, 4);
 
     int n_freq = 32;
     G step = grid.at(1) - grid.at(0);
@@ -539,7 +542,7 @@ void runIntegrateLVTest() // Testing Integrate class & its functionality, not th
     for (unsigned long freq_idx = 0; freq_idx < domain.freqs.size(); freq_idx++)
         std::cout << freq_idx << ' ' << domain.freqs.at(freq_idx) << " | ";
     std::cout << '\n';
-    // Equation<T, G> eq = getMockEqLV<T, G>();
+
     std::vector<Equation<T, G>> system = getMockEqLV<T, G>();
 
     std::cout << "Before running test: domain size is " << domain.grid.size() << '\n';
@@ -547,21 +550,27 @@ void runIntegrateLVTest() // Testing Integrate class & its functionality, not th
     std::vector<int> vars{'u'}; std::vector<int> orders{2};
     Integrate<T, G> integrator(system, domain, bconds, n_freq, false); // vars, orders, 
 
-    integrator.solve(15, false);
+    integrator.solve(150, true, false);
     series = integrator.getSeries();
 
     // T leftval(1.);
     // T rightval(-0.010);
     T eps(0.005);
 
-    std::cout << "value at left: " << domain.left() << ' ' << series.at(0)(domain.left()) << '\n';
-    std::cout << (series.at(0)(domain.grid.at(1)) - series.at(0)(domain.grid.at(0)))/(domain.grid.at(1) - domain.grid.at(0)) << '\n';
-    std::cout << "value at right: " << domain.right() << ' ' << series.at(0)(domain.right()) << '\n'; 
-    std::cout << "Inside the domain: \n";
+    gallite::array::Array<G> solution(grid.size());
+    for (long unsigned int i = 0; i < grid.size(); i++)
+        solution.at(i) = series.at(0)(grid.at(i)).real();
+
+    solution.numpy_output();
+
+    // std::cout << "value at left: " << domain.left() << ' ' << series.at(0)(domain.left()) << '\n';
+    // std::cout << (series.at(0)(domain.grid.at(1)) - series.at(0)(domain.grid.at(0)))/(domain.grid.at(1) - domain.grid.at(0)) << '\n';
+    // std::cout << "value at right: " << domain.right() << ' ' << series.at(0)(domain.right()) << '\n'; 
+    // std::cout << "Inside the domain: \n";
     
-    for (auto const& point : domain.grid)
-        std::cout << series.at(0)(point) << " | ";
-    std::cout << '\n';
+    // for (auto const& point : domain.grid)
+    //     std::cout << series.at(0)(point) << " | ";
+    // std::cout << '\n';
     // TEST_ASSERT(std::abs(series.at(0)(domain.left()) - leftval) < std::abs(eps));
     // TEST_ASSERT(std::abs(series.at(0)(domain.right()) - rightval) < std::abs(eps));
     
@@ -625,11 +634,11 @@ void runIntegrateNonHomODETest() // Testing Integrate class & its functionality,
 template <typename T, typename G>
 void runIntegrateODESystemTest() // Testing Integrate class & its functionality, not the integration tests
 {
-    int freq_count = 64;
+    int freq_count = 128;
     gallite::array::Array<G> grid = gallite::array::linspace<G>(0,
-                                                                2*gallite::basisfunc::getPI<G>(),
+                                                                0.5*gallite::basisfunc::getPI<G>(),
                                                                 freq_count);
-    gallite::prod::Domain1D<G> domain(grid, 3);
+    gallite::prod::Domain1D<G> domain(grid, 4);
 
     int n_freq = 32;
     G step = grid.at(1) - grid.at(0);
@@ -653,7 +662,7 @@ void runIntegrateODESystemTest() // Testing Integrate class & its functionality,
     std::vector<int> vars{0, 1}; std::vector<int> orders{1, 1};
     Integrate<T, G> integrator(system, domain, bconds, n_freq, false); // vars, orders,
 
-    integrator.solve(20, true);
+    integrator.solve(20, true, true);
     series = integrator.getSeries();
 
     T leftval(1.);
@@ -664,26 +673,39 @@ void runIntegrateODESystemTest() // Testing Integrate class & its functionality,
     std::cout << (series.at(1)(domain.grid.at(1)) - series.at(1)(domain.grid.at(0)))/(domain.grid.at(1) - domain.grid.at(0)) << '\n';
     std::cout << "value at right: " << domain.right() << ' ' << series.at(1)(domain.right()) << '\n';
     std::cout << "Inside the domain: \n";
+
+    gallite::array::Array<G> solution(grid.size());
+    for (long unsigned int i = 0; i < grid.size(); i++)
+        solution.at(i) = series.at(0)(grid.at(i)).real();
+
+    solution.numpy_output();
+
+    // for (auto const& point : domain.grid)
+    //     std::cout << series.at(0)(point).real() << " | ";
+    // std::cout << '\n';    
     
-    std::cout << "A_n: np.array([";
-    for (auto const& coeff_fourier : series.at(0).A_n)
-        std::cout << "complex" << coeff_fourier.get() << ", ";
-    std::cout << "])\n";
+    // std::cout << "A_n: np.array([";
+    // for (auto const& coeff_fourier : series.at(0).A_n)
+    //     std::cout << "complex" << coeff_fourier.get() << ", ";
+    // std::cout << "])\n";
 
-    std::cout << "a_n: ";
-    for (auto const& coeff_fourier : series.at(0).a_n)
-        std::cout << coeff_fourier.get() << " | "; 
-    std::cout << "\n\n";
+    // std::cout << "a_n: ";
+    // for (auto const& coeff_fourier : series.at(0).a_n)
+    //     std::cout << coeff_fourier.get() << " | "; 
+    // std::cout << "\n\n";
 
-    std::cout << "x: np.array([";
-    for (auto const& point : domain.grid)
-        std::cout << series.at(0)(point).real() << ", ";
-    std::cout << "])\n\n";
+    // std::cout << "x: np.array([";
+    // for (auto const& point : domain.grid)
+    //     std::cout << series.at(0)(point).real() << ", ";
+    // std::cout << "])\n\n";
 
-    std::cout << "y: np.array([";
-    for (auto const& point : domain.grid)
-        std::cout << series.at(1)(point).real() << ", ";
-    std::cout << "])\n";
+    // std::cout << "y: np.array([";
+    // for (auto const& point : domain.grid)
+    //     std::cout << series.at(1)(point).real() << ", ";
+    // std::cout << "])\n";
+
+
+
 }
 
 
@@ -699,8 +721,8 @@ int main()
     // runIntegrateSimpleODETest<complexdd, long double>();
     // runIntegrateSimplestODETest<complexdd, long double>();
 
-    // runIntegrateNonHomODETest<complexdd, long double>();
-    runIntegrateLVTest<complexd, double>();
+    // runIntegrateODESystemTest<complexd, double>();
+    runIntegrateLVTest<complexdd, long double>();
 
     return 0;
 }

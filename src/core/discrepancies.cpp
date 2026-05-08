@@ -304,8 +304,6 @@ template <typename T, typename G>
 InitialCondDiscrepancy<T, G>::InitialCondDiscrepancy(const std::map<uint, fourier::CorrectedFourierSeries<T, G>>& series,
                                                      uint var, uint ord, G loc, T val) // TODO: implement arbitrary operator form
 {
-    // std::cout << "Constructed bcond at " << loc << " with val " << val << "and var - ord of " << var << ' ' << ord << '\n';
-
     luint condition_param_count = series.at(var).getParamCount();
     this->parameters_keys.reserve(condition_param_count);
     this->constructParamIdxs(series);
@@ -387,26 +385,16 @@ array::Array<T> NonlinearSolvable<T, G, discrepancy_type, jacob_type>::recalcJac
     luint discr_idx;
     luint j_size = jacobian.size();
 
-    // std::cout << "Discrepancy calc: \n";
-    // std::cout << "np.array([";
-
     for (luint var_idx = 0; var_idx < j_size; var_idx++)
     {
-        // std::cout << "[";
         // TODO: implement GIL ensurings and releases, if structure of the equation contains pythonic funcs-on-functions
         #pragma omp parallel for shared(prev_vals, var_idx, jacobian, params, j_size) private(discr_idx) 
         for (discr_idx = 0; discr_idx < j_size; discr_idx++)
         {
             T jval = jacobian.at(discr_idx).at(var_idx)(params);
-            // std::cout << "complex" << jval;
             prev_vals.at({discr_idx, var_idx}) = jval;
-            // if (discr_idx != j_size - 1)
-            //     std::cout << ", ";
         }
-        // if (var_idx != j_size - 1)
-        //     std::cout << "],\n";
     }
-    // std::cout << "]])\n";
 
     return prev_vals;
 }

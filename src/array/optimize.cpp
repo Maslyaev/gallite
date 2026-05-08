@@ -131,10 +131,14 @@ array::Array<T> newton_opt(
             array::Array<T> lbd = array::eye<T>(f_size, lambda_val);
             array::Array<T> jTj = jacobian.mmprod(jacobian, true) - lbd;
 
+            // jacobian.numpy_output();
+            // std::cout << "------------------------------------------\n";
+            // jTj.numpy_output();
             param_increment = linalg::solve(jTj, array::mvprod(jacobian, discrep_val, true));
         }
         else
         {
+            // jacobian.numpy_output();
             param_increment = linalg::solve(jacobian, discrep_val);
         }
 
@@ -142,10 +146,19 @@ array::Array<T> newton_opt(
         {
             T alpha = armijoBacktrackingLS<T, G, discrepancy_type, jacob_type>(solvable, discrep_val, jacobian,
                                                                                position, param_increment, T(1.), 
-                                                                               T(0.5), T(1E-3), 15);
+                                                                               T(0.5), T(1E-3), 12);
             param_increment = alpha * param_increment;
         }
+        else
+        {
+            T alpha = 1E-1;
+            param_increment = alpha * param_increment;
+        }        
 
+        std::cout << "-------------------------- INCREMENT --------------------------\n";
+        param_increment.numpy_output();
+        std::cout << "-------------------------- POSITION --------------------------\n";
+        position.numpy_output();
         position += param_increment;
 
         solvable.update();
@@ -181,7 +194,7 @@ array::Array<T> adaptive_newton_opt(
 {
     static const prod::LegendrePoly<G> integr_poly(5); 
 
-    uint stab_epochs = 0; const uint stab_max = 350;
+    uint stab_epochs = 0; const uint stab_max = 350000;
     T abs_val; T prev_abs_val = 1e8; // T stab_val;  Assert prev value to ludicrously large value
     T h = T(1e1);
     static const std::function<bool(T, T, T)> 
@@ -210,10 +223,14 @@ array::Array<T> adaptive_newton_opt(
             array::Array<T> lbd = array::eye<T>(f_size, lambda_val);
             array::Array<T> jTj = jacobian.mmprod(jacobian, true) - lbd;
 
+            jacobian.numpy_output();
+            std::cout << "------------------------------------------\n";
+            jTj.numpy_output();
             param_increment = linalg::solve(jTj, array::mvprod(jacobian, discrep_val, true));
         }
         else
         {
+            jacobian.numpy_output();
             param_increment = linalg::solve(jacobian, discrep_val);
         }
 
@@ -221,7 +238,12 @@ array::Array<T> adaptive_newton_opt(
         {
             T alpha = armijoBacktrackingLS<T, G, discrepancy_type, jacob_type>(solvable, discrep_val, jacobian,
                                                                                position, param_increment, T(1.), 
-                                                                               T(0.5), T(1E-3), 15);
+                                                                               T(0.5), T(1E-3), 4);
+            param_increment = alpha * param_increment;
+        }
+        else
+        {
+            T alpha = 1E-3;
             param_increment = alpha * param_increment;
         }
 
@@ -232,7 +254,7 @@ array::Array<T> adaptive_newton_opt(
         std::function<T(T)> abs = std::function<T(T)>([](T arg){return T(std::abs(arg));});
         abs_val = discrep_val.apply(abs).sum();
 
-        std::cout << " Epoch " << epoch_idx << ' ' << abs_val << '\n';
+        std::cout << " Epoch " << epoch_idx << ' ' << abs_val << " of max " << stab_max <<'\n';
         if (std::all_of(discrep_val.begin(), discrep_val.end(),
                         [eps](T p){return std::abs(p) < std::abs(eps);}))
         {

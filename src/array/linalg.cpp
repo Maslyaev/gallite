@@ -6,9 +6,6 @@
 #include <math.h>
 #include <iostream>
 
-// #include <quadmath.h>
-// typedef __float128 quad;
-
 #include "array/array.hpp"
 #include "array/linalg.hpp"
 
@@ -53,23 +50,6 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Arr
     T err_tol = static_cast <T> (1E-12);    
 
     array::Array<T> corr = array::zeros_like(A);
-
-    // std::cout << "------------------------ A ------------------------\n";
-    // A.numpy_output();
-    // std::cout << "------------------------ A ------------------------\n";
-
-    // if constexpr(std::is_same_v<T, float>)
-    //     std::cout << "Decomposing matrix of float";
-    // if constexpr(std::is_same_v<T, double>)
-    //     std::cout << "Decomposing matrix of double";    
-    // if constexpr(std::is_same_v<T, long double>)
-    //     std::cout << "Decomposing matrix of long double";                    
-    // else if constexpr(std::is_same_v<T, complexf>)
-    //     std::cout << "Decomposing matrix of std::complex<float>";
-    // else if constexpr(std::is_same_v<T, complexd>)
-    //     std::cout << "Decomposing matrix of std::complex<double>";
-    // else if constexpr(std::is_same_v<T, complexdd>)
-    //     std::cout << "Decomposing matrix of std::complex<long double>";
 
     auto err_tol_val = std::abs(err_tol);
     for (luint idx_k = 0; idx_k < n; idx_k++)
@@ -126,7 +106,6 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Arr
             } 
         }
     }
-    // std::cout << '\n';
 
     array::Array<T> L = eye_like(A);
 
@@ -251,7 +230,10 @@ array::Array<T> solve(array::Array<T> A, array::Array<T> b){
     // Solve system Ax = b, using lup-algorithm
 
     array::Array<T> D;
+    
+    // A.numpy_output();
     std::tie(A, b, D) = diagScaling<T>(A, b);
+    // A.numpy_output();
     auto [L, U, P] = lup<T>(A);
 
     if (L.shape[0] != b.size())
@@ -316,6 +298,7 @@ array::Array<T> solve(array::Array<T> A, array::Array<T> b){
     }
     // std::cout << "Reached mvprod\n";
     return array::mvprod(D, x);
+    // return x; // array::mvprod(D, x);
 }
 
 // template <typename T>

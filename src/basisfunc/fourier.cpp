@@ -450,6 +450,7 @@ void CorrectedFourierSeries<T, G>::setPolynomialComps(uint order, prod::Domain1D
             polynomial_terms.push_back(basisfunc::Monomial<T, G>(idx + 1, polynomial_callable));
         }
         polynomial_terms.shrink_to_fit();
+        
     }
     else
     {
@@ -486,6 +487,8 @@ void CorrectedFourierSeries<T, G>::setPolynomialComps(uint order, prod::Domain1D
             heaviside_terms = heaviside_comp;
         }
     }
+    
+    // std::cout << "Setting polynomial part with " << polynomial_comp.size() << " poly. terms and " << heaviside_comp.size() << " heaviside terms\n";
 }
 
 template <typename T, typename G>
@@ -564,6 +567,7 @@ void CorrectedFourierSeries<T, G>::setCoeffRef(PARAMREF(T)& parameters)
     A_n = std::vector<std::reference_wrapper<T>>(parameters.begin(), parameters.begin() + A_n_size);
     a_n = std::vector<std::reference_wrapper<T>>(parameters.begin() + A_n_size, parameters.begin() + A_n_size + a_n_size);
     b_n = std::vector<std::reference_wrapper<T>>(parameters.begin() + A_n_size + a_n_size, parameters.end());
+    std::cout << "A_n.size(): " << A_n.size() << ", a_n.size() " << a_n.size() << ", b_n.size() " << b_n.size() << '\n';
 }
 
 template <typename T, typename G>
