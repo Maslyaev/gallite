@@ -185,8 +185,12 @@ class NonlinearSolvable{
 
     array::Array<T> recalcValues(array::Array<T> prev_vals, const array::Array<T> params) const;
 
+    array::Array<T> recalcValues(array::Array<T> prev_vals, const array::Array<T> params, const std::vector<int> idxs) const;
+
     array::Array<T> recalcJacobian(array::Array<T> prev_vals, const array::Array<T> params) const;
 
+    array::Array<T> recalcJacobian(array::Array<T> prev_vals, const array::Array<T> params, 
+                                   const std::vector<int> discr_idxs, const std::vector<int> var_idxs) const;
 };
 
 }

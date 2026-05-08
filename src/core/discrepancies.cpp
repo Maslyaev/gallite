@@ -19,22 +19,6 @@ typedef std::complex<float> complexf;
 typedef std::complex<double> complexd;
 typedef std::complex<long double> complexdd;
 
-// #ifndef ldouble
-// #define ldouble long double
-// #endif
-
-// #ifndef complexf
-// #define complexf std::complex<float>
-// #endif
-
-// #ifndef complexd
-// #define complexd std::complex<double>
-// #endif
-
-// #ifndef complexdd
-// #define complexdd std::complex<ldouble>
-// #endif
-
 namespace gallite::discrepancies{
 
 #ifndef unred_info_tuple
@@ -48,8 +32,6 @@ namespace gallite::discrepancies{
 #ifndef PARAMARR
 #define PARAMARR(T) array::Array<T>
 #endif
-
-// equation::
 
 template <typename T, typename G>
 EvalFunc<T, G>::EvalFunc(){}
@@ -363,6 +345,25 @@ array::Array<T> NonlinearSolvable<T, G, discrepancy_type, jacob_type>::recalcVal
     return prev_vals;
 }
 
+template <typename T, typename G, typename discrepancy_type, typename jacob_type>
+array::Array<T> NonlinearSolvable<T, G, discrepancy_type, jacob_type>::recalcValues(array::Array<T> prev_vals,
+                                                                                    const array::Array<T> params,
+                                                                                    const std::vector<int> idxs) const
+{
+    luint p_size = prev_vals.size();
+    if (p_size != idxs.size())
+        throw std::runtime_error("prev_values array in NonlinearSolvable does not match length of indexes.");
+ 
+    luint comp_idx;
+
+    #pragma omp parallel for shared(prev_vals, func, params, p_size, idxs) private(comp_idx)    
+    for (comp_idx = 0; comp_idx < idxs.size(); comp_idx++)
+    {  
+        prev_vals.at(comp_idx) = func.at(idxs.at(comp_idx))(params);
+    }
+
+    return prev_vals;
+}
 
 template <typename T, typename G, typename discrepancy_type, typename jacob_type>
 array::Array<T> NonlinearSolvable<T, G, discrepancy_type, jacob_type>::recalcJacobian(array::Array<T> prev_vals,
@@ -399,22 +400,62 @@ array::Array<T> NonlinearSolvable<T, G, discrepancy_type, jacob_type>::recalcJac
     return prev_vals;
 }
 
+template <typename T, typename G, typename discrepancy_type, typename jacob_type>
+array::Array<T> NonlinearSolvable<T, G, discrepancy_type, jacob_type>::recalcJacobian(array::Array<T> prev_vals,
+                                                                                      const array::Array<T> params,
+                                                                                      const std::vector<int> discr_idxs,
+                                                                                      const std::vector<int> var_idxs) const
+{
+    if (prev_vals.ndim != 2 || params.ndim != 1)
+        throw std::runtime_error("Jacobian of discrepances has to be passed as 2d array::Array object \
+                                  and params must be passed as a 1D array::Array.");
+
+    if (discr_idxs.size() != eq_idxs.size())
+    {
+        std::cout << discr_idxs.size() << " vs " << eq_idxs.size() << '\n';
+        throw std::out_of_range("Lengths of vectors of equations and parameters indexes mismatch.");
+    }    
+
+    if (prev_vals.shape().at(0) != eq_idxs.size())
+    {
+        std::cout << prev_vals.shape().at(0) << " vs " << eq_idxs.size() << '\n';
+        throw std::out_of_range("Size of previously calculated jacobian at dim 0 and the passed eval functions idxs mismatch.");
+    }    
+
+    if (prev_vals.shape().at(1) != eq_idxs.size())
+    {
+        std::cout << prev_vals.shape().at(1) << " vs " << eq_idxs.size() << '\n';
+        throw std::out_of_range("Size of previously calculated jacobian at dim 1 and the passed eval functions idxs mismatch.");
+    }
+
+    luint discr_idx;
+    luint j_size = jacobian.size();
+
+    for (luint var_idx = 0; var_idx < eq_idxs.size(); var_idx++)
+    {
+        // TODO: implement GIL ensurings and releases, if structure of the equation contains pythonic funcs-on-functions
+        #pragma omp parallel for shared(prev_vals, var_idx, jacobian, params, j_size, var_idxs, eq_idxs) private(discr_idx) 
+        for (discr_idx = 0; discr_idx < discr_idxs.size(); discr_idx++)
+        {
+            T jval = jacobian.at(eq_idxs.at(discr_idx)).at(var_idxs.at(var_idx))(params);
+            prev_vals.at({discr_idx, var_idx}) = jval;
+        }
+    }
+
+    return prev_vals;
+}
+
+
 
 // EvalFunc
-
-// template class EvalFunc<float, float>;
 
 template class EvalFunc<complexf, float>;
 
 template class EvalFunc<complexf, complexf>;
 
-// template class EvalFunc<double, double>;
-
 template class EvalFunc<complexd, double>;
 
 template class EvalFunc<complexd, complexd>;
-
-// template class EvalFunc<ldouble, ldouble>;
 
 template class EvalFunc<complexdd, ldouble>;
 
@@ -422,19 +463,13 @@ template class EvalFunc<complexdd, complexdd>;
 
 // EvalJacob
 
-// template class EvalJacob<float, float>;
-
 template class EvalJacob<complexf, float>;
 
 template class EvalJacob<complexf, complexf>;
 
-// template class EvalJacob<double, double>;
-
 template class EvalJacob<complexd, double>;
 
 template class EvalJacob<complexd, complexd>;
-
-// template class EvalJacob<ldouble, ldouble>;
 
 template class EvalJacob<complexdd, ldouble>;
 
@@ -498,12 +533,6 @@ template class InitialCondDiscrepancy<complexdd, complexdd>;
 
 // NonlinearSolvable]
 
-// template class NonlinearSolvable<float, float, std::function<float(array::Array<float>)>, 
-//                                  std::function<float(array::Array<float>)>>;
-
-// template class NonlinearSolvable<float, float, discrepancies::EvalFunc<float, float>,
-//                                  discrepancies::EvalJacob<float, float>>;
-
 template class NonlinearSolvable<complexf, float, std::function<complexf(array::Array<complexf>)>, 
                                  std::function<complexf(array::Array<complexf>)>>;
 
@@ -515,12 +544,6 @@ template class NonlinearSolvable<complexf, complexf, std::function<complexf(arra
 
 template class NonlinearSolvable<complexf, complexf, discrepancies::EvalFunc<complexf, complexf>,
                                  discrepancies::EvalJacob<complexf, complexf>>;
-
-// template class NonlinearSolvable<double, double, std::function<double(array::Array<double>)>,
-//                                  std::function<double(array::Array<double>)>>;
-
-// template class NonlinearSolvable<double, double, discrepancies::EvalFunc<double, double>,
-//                                  discrepancies::EvalJacob<double, double>>;
 
 template class NonlinearSolvable<complexd, double, std::function<complexd(array::Array<complexd>)>,
                                  std::function<complexd(array::Array<complexd>)>>;
@@ -534,11 +557,6 @@ template class NonlinearSolvable<complexd, complexd, std::function<complexd(arra
 template class NonlinearSolvable<complexd, complexd, discrepancies::EvalFunc<complexd, complexd>,
                                  discrepancies::EvalJacob<complexd, complexd>>;
 
-// template class NonlinearSolvable<ldouble, ldouble, std::function<ldouble(array::Array<ldouble>)>, 
-//                                  std::function<ldouble(array::Array<ldouble>)>>;
-
-// template class NonlinearSolvable<ldouble, ldouble, discrepancies::EvalFunc<ldouble, ldouble>,
-//                                  discrepancies::EvalJacob<ldouble, ldouble>>;
 
 template class NonlinearSolvable<complexdd, ldouble, std::function<complexdd(array::Array<complexdd>)>,
                                  std::function<complexdd(array::Array<complexdd>)>>;
