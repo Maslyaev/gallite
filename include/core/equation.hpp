@@ -52,7 +52,7 @@ template <typename RangeType>
 std::vector<RangeType> cartesian_product(std::vector<RangeType> const &args);
 
 std::pair<std::set<uint>, std::map<uint, uint>> 
-    generic_aggregate_var_info(const std::vector<std::pair<std::set<uint>, std::map<uint, uint>>> args);
+    aggregateSystemVarInfo(const std::vector<std::pair<std::set<uint>, std::map<uint, uint>>> args); // R E F A C T O R !!!
 
 template <typename T, typename G>
 struct Factor 
@@ -273,6 +273,6 @@ class Equation
 };
 
 template <typename T, typename G>
-std::pair<std::vector<uint>, std::vector<uint>> aggregate_system_var_info(const std::vector<Equation<T, G>>& equations); 
+std::pair<std::vector<uint>, std::vector<uint>> aggregateSystemVarInfo(const std::vector<Equation<T, G>>& equations); 
 
 } // namespace gallite::equation

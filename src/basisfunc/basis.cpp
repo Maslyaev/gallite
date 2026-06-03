@@ -89,7 +89,7 @@ Monomial<T, G>::Monomial(uint power, std::function<T(G)> intrinsic_coeff, std::f
 : power(power), intrinsic_coeff(intrinsic_coeff), on_arg(on_arg)
 {
     // example of an on_arg function is [t_0](T arg){return arg - t_0}
-    // that is the linear function with slope = 1., thus its derivative is 1.
+    // that is the linear function with slope = 1., thus its derivative is constant and 1.
     callable = std::function<T(G, int)>([intrinsic_coeff, pow_from_base = this->power, func = this->on_arg]
                                         (G arg, int power = -1)
                                         {

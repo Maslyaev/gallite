@@ -169,6 +169,8 @@ class NonlinearSolvable{
 
     std::vector<equation::UnreducedPart<T, G>*> updatables;
 
+    std::function<array::Array<T>(int, int)> param_multipl_funcs; // std::vector<> But why is vector here?
+
     // ADD POINTER TO UPDATABLE OBJ, AFFECTING FUNC & JACOBIAN
 
     public:
@@ -178,19 +180,22 @@ class NonlinearSolvable{
     NonlinearSolvable();
 
     NonlinearSolvable(std::vector<discrepancy_type>& func,
-                      std::vector<std::vector<jacob_type>>& jacobian, 
+                      std::vector<std::vector<jacob_type>>& jacobian,
+                      std::function<array::Array<T>(int, int)> param_multipl_funcs, // std::vector<
                       std::vector<equation::UnreducedPart<T, G> *> updatable_objs = std::vector<equation::UnreducedPart<T, G> *>());
 
     void update();
 
-    array::Array<T> recalcValues(array::Array<T> prev_vals, const array::Array<T> params) const;
+    void recalcValues(array::Array<T>& prev_vals, const array::Array<T> params) const;
 
-    array::Array<T> recalcValues(array::Array<T> prev_vals, const array::Array<T> params, const std::vector<int> idxs) const;
+    void recalcValues(array::Array<T>& prev_vals, const array::Array<T> params, const std::vector<luint> idxs) const;
 
-    array::Array<T> recalcJacobian(array::Array<T> prev_vals, const array::Array<T> params) const;
+    void recalcJacobian(array::Array<T>& prev_vals, const array::Array<T> params) const;
 
-    array::Array<T> recalcJacobian(array::Array<T> prev_vals, const array::Array<T> params, 
-                                   const std::vector<int> discr_idxs, const std::vector<int> var_idxs) const;
+    void recalcJacobian(array::Array<T>& prev_vals, const array::Array<T> params, 
+                        const std::vector<luint> discr_idxs, const std::vector<luint> var_idxs) const;
+
+    array::Array<T> getParamMultipliers(const uint epoch, const uint epoch_max) const;
 };
 
 }

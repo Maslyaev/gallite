@@ -8,6 +8,8 @@
 #include <tuple>
 #include <functional>
 
+#include <iostream>
+
 // #ifndef uint
 // #define uint unsigned int
 // #endif
@@ -78,17 +80,13 @@ class Array{
 
     luint get_flat_idx(std::tuple<luint> idx) const;
 
-    // luint get_flat_idx(std::tuple<lint> idx) const; 
-
-    // luint get_flat_idx(uindex2d idx) const;
-
     luint get_flat_idx(index2d idx) const;
 
     void full(T fill_value);
 
-    // void from_initializer(std::initializer_list<T> input);
-
     void from_vector(std::vector<T>& input);
+
+    void from_vector_c(const std::vector<T> input);
 
     std::vector<T> to_vector();
 
@@ -99,8 +97,6 @@ class Array{
     void swap(lint first, lint second, uint axis = 0);
 
     Array<T> squeeze() const;
-
-    // bool operator==(Array<T>& arg);
 
     T sum() const;
 
@@ -140,10 +136,6 @@ class Array{
 
     T at(index2d index) const;
 
-    // T& at(uindex2d index);
-
-    // T at(uindex2d index) const;
-
     Array<T> get_slice(slice_1D indexes) const;
 
     Array<T> get_slice(slice_1D indexes_i, slice_1D indexes_j) const;
@@ -152,21 +144,17 @@ class Array{
 
     void set_slice(slice_1D indexes_i, slice_1D indexes_j, const Array<T>& values);
 
-    void append(Array<T> arg);
+    void append(const Array<T>& arg);
 
     void push_back(T elem);
 
-    void numpy_output();
+    void numpyOutput(std::ostream& stream = std::cout);  // std::ostream&  = std::ostream()
 
     T vvprod(const Array<T>& arg) const;
 
     Array<T> mmprod(const Array<T>& arg, bool transposed = false) const;
 
     T max() const;
-
-    // Array<T> max(const uint dim) const;
-
-    // Array<T> max(const std::vector<int> dim) const;
 };
 
 template <typename T, typename U>
@@ -209,7 +197,7 @@ template <typename T>
 Array<T> eye_like(const Array<T>& like, T value = static_cast<T> (1.));
 
 template <typename T>
-Array<T> diag(const Array<T>& input);
+Array<T> diag(const Array<T>& input, bool dense = true);
 
 template <typename T> 
 Array<T> ones_like(const Array<T>& like);
@@ -218,25 +206,25 @@ template <typename T>
 Array<T> linspace(T begin, T end, luint number, bool endpoint = false);
 
 template <typename T> 
-Array<T> operator+ (T a, Array<T>& b);
+Array<T> operator+(T a, Array<T>& b);
 
 template <typename T> 
-Array<T> operator* (T a, Array<T>& b);
+Array<T> operator*(T a, Array<T>& b);
 
 template <typename T> 
-Array<T> operator- (Array<T>& a, Array<T>& b);
+Array<T> operator-(Array<T>& a, Array<T>& b);
 
 template <typename T> 
-Array<T> operator- (T a, Array<T>& b);
+Array<T> operator-(T a, Array<T>& b);
 
 template <typename T> 
-Array<T> operator/ (Array<T>& a, Array<T>& b);
+Array<T> operator/(Array<T>& a, Array<T>& b);
 
 template <typename T> 
 Array<T> operator/(T a, Array<T>& b);
 
 template <typename T>
-bool is_close(const Array<T>& a, const Array<T>& b, T eps = static_cast<T>(1E-7)); // , T eps = static_cast <T> (1E-7)
+bool is_close(const Array<T>& a, const Array<T>& b, T eps = static_cast<T>(1E-7));
 
 template <typename T> 
 Array<T> mvprod(const Array<T>& matrix, const Array<T>& vector, bool transpose_m = false);

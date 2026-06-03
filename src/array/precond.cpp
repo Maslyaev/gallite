@@ -154,19 +154,19 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<T>> precondMatrix(cons
             break;
 
         // std::cout << "Before inversal:\n";
-        // D_R.numpy_output();
+        // D_R.numpyOutput();
         D_R = inverseDiagMatrix(D_R);
         // std::cout << "After inversal:\n";
-        // D_R.numpy_output();
+        // D_R.numpyOutput();
 
         D_C = inverseDiagMatrix(D_C);
 
 
         
-        // D_R.numpy_output();
+        // D_R.numpyOutput();
         res = D_R.mmprod(res); res = res.mmprod(D_C);
         // std::cout << "res: \n";
-        // res.numpy_output();
+        // res.numpyOutput();
 
         D_1 = D_1.mmprod(D_R); D_2 = D_2.mmprod(D_C);
     }

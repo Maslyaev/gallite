@@ -24,28 +24,22 @@ namespace gallite::fourier{
 
 #define PARAMREF(T) std::vector<std::reference_wrapper<T>>
 
-uint factorial_straight(uint n);
+uint factorialStraight(uint n);
 
 uint bitReverse(uint x, uint log2n);
-
-// template <typename T, typename G>
-// std::function<T(G)> constructExpPart(std::vector<std::function<T(G)>> intrinsic_coeffs,
-//                                       T exponential, int power);
 
 template <typename T, typename G>
 std::vector<basisfunc::TermExpEvalPart<T, G>>
     constructExpPart(std::vector<std::tuple<std::vector<std::function<T(G)>>, T, uint>> term_eval_components);
 
-// std::function<T(G)> 
-
 template <typename T>
 array::Array<T> fftfreq(luint n, T d);
 
 template <typename T>
-array::Array<T> fft(array::Array<T> f);
+array::Array<T> fft(const array::Array<T>& f);
 
 template <typename T>
-array::Array<T> ifft(array::Array<T> padded_arr, luint original_comp_count = 0);
+array::Array<T> ifft(const array::Array<T>& padded_arr, luint original_comp_count = 0);
 
 template<class T>
 void performFFT_bitwise(const array::Array<T>& a, array::Array<T>& b, uint log2n);
@@ -60,10 +54,10 @@ template <typename T>
 array::Array<T> performIFFT(array::Array<T> f, luint n_freq, luint s = 1);
 
 template <typename T, typename G>
-array::Array<T> fourierCoeffToIntegration(array::Array<T> fourier_coeffs, prod::Domain1D<G> domain);
+array::Array<T> fourierCoeffToIntegration(array::Array<T> fourier_coeffs, const prod::Domain1D<G>& domain);
 
 template <typename T, typename G>
-class CorrectedFourierSeries { // : basisfunc::BasisFunction
+class CorrectedFourierSeries {
     public:
     uint var;
     uint order; // "long" int taken to account for vector.size method!
@@ -75,36 +69,38 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
     PARAMREF(T) a_n;
 
     std::vector<basisfunc::Monomial<T, G>> heaviside_terms;
+    
     // array::Array<G*> discont_loc; // projected discontinuities location 
     PARAMREF(T) b_n;
 
-    void setPolynomialComps(uint order, prod::Domain1D<G> domain, bool include_heaviside,
+    void setPolynomialComps(uint order, const prod::Domain1D<G>& domain, bool include_heaviside,
                             std::vector<basisfunc::Monomial<T, G>> polynomial_comp = {},
                             std::vector<basisfunc::Monomial<T, G>> heaviside_comp = {});
 
     std::tuple<luint, luint, luint> comp_num;
 
+    // public:
     CorrectedFourierSeries();
 
-    CorrectedFourierSeries(uint var, uint order, prod::Domain1D<G> domain,
+    CorrectedFourierSeries(uint var, uint order, const prod::Domain1D<G>& domain,
                            luint fourier_trunk_num = 0, bool include_heaviside = true,
                            std::vector<basisfunc::Monomial<T, G>> polynomial_comp = {},
                            std::vector<basisfunc::Monomial<T, G>> heaviside_comp = {}
                            );
 
-    CorrectedFourierSeries(uint var, uint order, prod::Domain1D<G> domain,
+    CorrectedFourierSeries(uint var, uint order, const prod::Domain1D<G>& domain,
                            std::vector<G> freq, bool include_heaviside = true,
                            std::vector<basisfunc::Monomial<T, G>> polynomial_comp = {},
                            std::vector<basisfunc::Monomial<T, G>> heaviside_comp = {}
                            );
 
-    CorrectedFourierSeries(uint var, uint order, prod::Domain1D<G> domain,
+    CorrectedFourierSeries(uint var, uint order, const prod::Domain1D<G>& domain,
                            array::Array<G> freq, bool include_heaviside = true,
                            std::vector<basisfunc::Monomial<T, G>> polynomial_comp = {},
                            std::vector<basisfunc::Monomial<T, G>> heaviside_comp = {}
                            );
 
-    CorrectedFourierSeries(uint var, uint order, prod::Domain1D<G> domain,
+    CorrectedFourierSeries(uint var, uint order, const prod::Domain1D<G>& domain,
                            std::vector<basisfunc::Harmonic<T, G>> harmonic_comp,
                            bool include_heaviside = true,
                            std::vector<basisfunc::Monomial<T, G>> polynomial_comp = {},
@@ -113,11 +109,27 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
 
     luint getParamCount() const;
 
+    luint nfreq() const;
+
+    std::tuple<luint, luint, luint> getSplitParamCount() const; 
+
     std::function<T(G)> createCallable(uint d_ord) const;
+
+    std::function<T(G)> createFourierCallable(uint d_ord) const;
+
+    std::function<T(G)> createPolyCallable(uint d_ord) const;
 
     T operator()(G arg, uint d_ord = 0) const;
 
+    T callFourierPart(G arg, uint d_ord = 0) const;
+
+    T callPolyPart(G arg, uint d_ord = 0) const;
+
     array::Array<T> operator()(array::Array<G> arg, uint d_ord = 0) const;
+
+    array::Array<T> callFourierPart(array::Array<G> arg, uint d_ord = 0) const;
+
+    array::Array<T> callPolyPart(array::Array<G> arg, uint d_ord = 0) const;
 
     // array::Array<T> operator()(array::Array<std::complex<T>> arg) const;
 
@@ -132,6 +144,8 @@ class CorrectedFourierSeries { // : basisfunc::BasisFunction
     std::tuple<std::function<T(G)>, T, uint> getHeavisideFactor(luint index, uint diff_ord = 0) const;
 
     void logComponents() const;
+
+    std::pair<std::vector<T>, std::vector<T>> compareWithOtherCFS(const CorrectedFourierSeries<T, G>& other) const;
 };
 
 // template <typename T, typename G>

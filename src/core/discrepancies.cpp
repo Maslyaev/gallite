@@ -313,9 +313,10 @@ NonlinearSolvable<T, G, discrepancy_type, jacob_type>::NonlinearSolvable() {}
 
 template <typename T, typename G, typename discrepancy_type, typename jacob_type>
 NonlinearSolvable<T, G, discrepancy_type, jacob_type>::NonlinearSolvable(std::vector<discrepancy_type>& func,
-                                                                         std::vector<std::vector<jacob_type>>& deriv, 
+                                                                         std::vector<std::vector<jacob_type>>& deriv,
+                                                                         std::function<array::Array<T>(int, int)> param_multipl_funcs,
                                                                          std::vector<equation::UnreducedPart<T, G> *> updatable_objs)
-: func(func), jacobian(deriv), updatables(updatable_objs)
+: func(func), jacobian(deriv), updatables(updatable_objs), param_multipl_funcs(param_multipl_funcs)
 {
     this->fsize = func.size();
 }
@@ -330,25 +331,23 @@ void NonlinearSolvable<T, G, discrepancy_type, jacob_type>::update()
 
 
 template <typename T, typename G, typename discrepancy_type, typename jacob_type>
-array::Array<T> NonlinearSolvable<T, G, discrepancy_type, jacob_type>::recalcValues(array::Array<T> prev_vals,
-                                                                                    const array::Array<T> params) const
+void NonlinearSolvable<T, G, discrepancy_type, jacob_type>::recalcValues(array::Array<T>& prev_vals,
+                                                                         const array::Array<T> params) const
 {
     luint p_size = prev_vals.size();
     luint comp_idx;
 
-    #pragma omp parallel for shared(prev_vals, func, params, p_size) private(comp_idx)    
+    #pragma omp parallel for shared(prev_vals, func, params, p_size) private(comp_idx)
     for (comp_idx = 0; comp_idx < p_size; comp_idx++)
     {  
         prev_vals.at(comp_idx) = func.at(comp_idx)(params);
     }
-
-    return prev_vals;
 }
 
 template <typename T, typename G, typename discrepancy_type, typename jacob_type>
-array::Array<T> NonlinearSolvable<T, G, discrepancy_type, jacob_type>::recalcValues(array::Array<T> prev_vals,
-                                                                                    const array::Array<T> params,
-                                                                                    const std::vector<int> idxs) const
+void NonlinearSolvable<T, G, discrepancy_type, jacob_type>::recalcValues(array::Array<T>& prev_vals,
+                                                                         const array::Array<T> params,
+                                                                         const std::vector<luint> idxs) const
 {
     luint p_size = prev_vals.size();
     if (p_size != idxs.size())
@@ -361,13 +360,11 @@ array::Array<T> NonlinearSolvable<T, G, discrepancy_type, jacob_type>::recalcVal
     {  
         prev_vals.at(comp_idx) = func.at(idxs.at(comp_idx))(params);
     }
-
-    return prev_vals;
 }
 
 template <typename T, typename G, typename discrepancy_type, typename jacob_type>
-array::Array<T> NonlinearSolvable<T, G, discrepancy_type, jacob_type>::recalcJacobian(array::Array<T> prev_vals,
-                                                                                      const array::Array<T> params) const
+void NonlinearSolvable<T, G, discrepancy_type, jacob_type>::recalcJacobian(array::Array<T>& prev_vals,
+                                                                           const array::Array<T> params) const
 {
     if (prev_vals.ndim != 2 || params.ndim != 1)
         throw std::runtime_error("Jacobian of discrepances has to be passed as 2d array::Array object \
@@ -396,56 +393,56 @@ array::Array<T> NonlinearSolvable<T, G, discrepancy_type, jacob_type>::recalcJac
             prev_vals.at({discr_idx, var_idx}) = jval;
         }
     }
-
-    return prev_vals;
 }
 
 template <typename T, typename G, typename discrepancy_type, typename jacob_type>
-array::Array<T> NonlinearSolvable<T, G, discrepancy_type, jacob_type>::recalcJacobian(array::Array<T> prev_vals,
-                                                                                      const array::Array<T> params,
-                                                                                      const std::vector<int> discr_idxs,
-                                                                                      const std::vector<int> var_idxs) const
+void NonlinearSolvable<T, G, discrepancy_type, jacob_type>::recalcJacobian(array::Array<T>& prev_vals,
+                                                                           const array::Array<T> params,
+                                                                           const std::vector<luint> discr_idxs,
+                                                                           const std::vector<luint> var_idxs) const
 {
     if (prev_vals.ndim != 2 || params.ndim != 1)
         throw std::runtime_error("Jacobian of discrepances has to be passed as 2d array::Array object \
                                   and params must be passed as a 1D array::Array.");
 
-    if (discr_idxs.size() != eq_idxs.size())
+    if (discr_idxs.size() != var_idxs.size())
     {
-        std::cout << discr_idxs.size() << " vs " << eq_idxs.size() << '\n';
+        std::cout << discr_idxs.size() << " vs " << var_idxs.size() << '\n';
         throw std::out_of_range("Lengths of vectors of equations and parameters indexes mismatch.");
     }    
 
-    if (prev_vals.shape().at(0) != eq_idxs.size())
+    if (prev_vals.shape.at(0) != var_idxs.size())
     {
-        std::cout << prev_vals.shape().at(0) << " vs " << eq_idxs.size() << '\n';
+        std::cout << prev_vals.shape.at(0) << " vs " << var_idxs.size() << '\n';
         throw std::out_of_range("Size of previously calculated jacobian at dim 0 and the passed eval functions idxs mismatch.");
     }    
 
-    if (prev_vals.shape().at(1) != eq_idxs.size())
+    if (prev_vals.shape.at(1) != var_idxs.size())
     {
-        std::cout << prev_vals.shape().at(1) << " vs " << eq_idxs.size() << '\n';
+        std::cout << prev_vals.shape.at(1) << " vs " << var_idxs.size() << '\n';
         throw std::out_of_range("Size of previously calculated jacobian at dim 1 and the passed eval functions idxs mismatch.");
     }
 
     luint discr_idx;
-    luint j_size = jacobian.size();
 
-    for (luint var_idx = 0; var_idx < eq_idxs.size(); var_idx++)
+    for (luint var_idx = 0; var_idx < var_idxs.size(); var_idx++)
     {
         // TODO: implement GIL ensurings and releases, if structure of the equation contains pythonic funcs-on-functions
-        #pragma omp parallel for shared(prev_vals, var_idx, jacobian, params, j_size, var_idxs, eq_idxs) private(discr_idx) 
+        #pragma omp parallel for shared(prev_vals, var_idx, jacobian, params, var_idxs, discr_idxs) private(discr_idx) // j_size,  
         for (discr_idx = 0; discr_idx < discr_idxs.size(); discr_idx++)
         {
-            T jval = jacobian.at(eq_idxs.at(discr_idx)).at(var_idxs.at(var_idx))(params);
+            T jval = jacobian.at(discr_idxs.at(discr_idx)).at(var_idxs.at(var_idx))(params);
             prev_vals.at({discr_idx, var_idx}) = jval;
         }
     }
-
-    return prev_vals;
 }
 
-
+template <typename T, typename G, typename discrepancy_type, typename jacob_type>
+array::Array<T> NonlinearSolvable<T, G, discrepancy_type, jacob_type>::getParamMultipliers(const uint epoch, 
+                                                                                           const uint epoch_max) const
+{
+    return param_multipl_funcs(epoch, epoch_max);
+}
 
 // EvalFunc
 

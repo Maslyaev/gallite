@@ -7,6 +7,10 @@
 #include "array/array.hpp"
 #include "../tester.hpp"
 
+#ifndef UNUSED
+#define UNUSED(x) (void)(x)
+#endif
+
 #ifndef complexf
 #define complexf std::complex<float>
 #endif
@@ -159,7 +163,8 @@ void testArrayMult()
 
     Array<T> section = A.get_slice(std::make_tuple(0, 3, 1), std::make_tuple(1, 2, 1));
     std::cout << "Shape of the section is " << section.shape.at(0) << ' ' << section.shape.at(1) << '\n';
-    section.numpy_output();
+    section.numpyOutput(); // std::ostream& stream = 
+    // UNUSED(stream);
 }
 
 int main()

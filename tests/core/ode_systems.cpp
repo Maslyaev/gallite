@@ -524,7 +524,7 @@ void runIntegrateLVTest() // Testing Integrate class & its functionality, not th
     gallite::array::Array<G> grid = gallite::array::linspace<G>(0,
                                                                 0.1*gallite::basisfunc::getPI<G>(),
                                                                 freq_count);
-    grid.numpy_output();
+    grid.numpyOutput(); // std::ostream& stream = 
     gallite::prod::Domain1D<G> domain(grid, 4);
 
     int n_freq = 32;
@@ -561,7 +561,8 @@ void runIntegrateLVTest() // Testing Integrate class & its functionality, not th
     for (long unsigned int i = 0; i < grid.size(); i++)
         solution.at(i) = series.at(0)(grid.at(i)).real();
 
-    solution.numpy_output();
+    solution.numpyOutput(); // stream = 
+    // UNUSED(stream);
 
     // std::cout << "value at left: " << domain.left() << ' ' << series.at(0)(domain.left()) << '\n';
     // std::cout << (series.at(0)(domain.grid.at(1)) - series.at(0)(domain.grid.at(0)))/(domain.grid.at(1) - domain.grid.at(0)) << '\n';
@@ -678,7 +679,8 @@ void runIntegrateODESystemTest() // Testing Integrate class & its functionality,
     for (long unsigned int i = 0; i < grid.size(); i++)
         solution.at(i) = series.at(0)(grid.at(i)).real();
 
-    solution.numpy_output();
+    solution.numpyOutput(); // std::ostream& stream = 
+    // UNUSED(stream);
 
     // for (auto const& point : domain.grid)
     //     std::cout << series.at(0)(point).real() << " | ";
@@ -703,9 +705,6 @@ void runIntegrateODESystemTest() // Testing Integrate class & its functionality,
     // for (auto const& point : domain.grid)
     //     std::cout << series.at(1)(point).real() << ", ";
     // std::cout << "])\n";
-
-
-
 }
 
 

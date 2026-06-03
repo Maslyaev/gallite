@@ -76,7 +76,7 @@ uint factorial_stirling(uint n)
 }
 
 
-uint factorial_straight(uint n)
+uint factorialStraight(uint n)
 {
     // to-go method for low n (and factorials with high n are nonsensical anyways)
     uint res = 1;
@@ -89,8 +89,8 @@ uint factorial_straight(uint n)
 
 uint combnum(uint n, uint k)
 {
-    double combs = 1.0 * factorial_straight(n) /
-                   (factorial_straight(k) * factorial_straight(n-k));
+    double combs = 1.0 * factorialStraight(n) /
+                   (factorialStraight(k) * factorialStraight(n-k));
     uint res = static_cast <uint> (std::round(combs));
     return res;
 }
@@ -302,6 +302,26 @@ G Domain1D<G>::right() const
 }
 
 template <typename G>
+G Domain1D<G>::at(lint idx) const
+{
+    return grid.at(idx);
+}
+
+template <typename G>
+array::Array<G> Domain1D<G>::getGrid() const
+{
+    return grid;
+}
+
+template <typename G>
+G Domain1D<G>::getStep() const
+{
+    // If necessary, add checks on domain regularity, but it is assumed
+    // In spare time: check opportunities to replace occasional domain.grid.at(1) - domain.grid.at(0)  
+    return grid.at(1) - grid.at(0);
+}
+
+template <typename G>
 array::Array<G> Domain1D<G>::discontinuities() const
 {
     std::vector<G> dicont_loc_vector;
@@ -370,7 +390,8 @@ std::tuple<array::Array<G>, array::Array<G>, array::Array<G>>
 template <typename T, typename G>
 T integrate(const std::function<T(G)>& func, const Domain1D<G>& domain)
 {
-    T step(domain.grid.at(1) - domain.grid.at(0)); // We shall assume uniform steps
+    // Implement logic for integration on [0, 2*pi], not [0, 2*pi - delta]
+    G step(domain.grid.at(1) - domain.grid.at(0)); // We shall assume uniform steps
     luint subdomain_idx;
     luint gs = domain.grid.size();
     array::Array<T> temp_val(gs-1);
@@ -378,9 +399,11 @@ T integrate(const std::function<T(G)>& func, const Domain1D<G>& domain)
     // #pragma omp parallel for shared(domain, func, step, temp_val, gs) private(subdomain_idx)
     for (subdomain_idx = 0; subdomain_idx < gs - 1; subdomain_idx++)
     {
-        temp_val.at(subdomain_idx) = (func(domain.grid.at(subdomain_idx+1)) + func(domain.grid.at(subdomain_idx))) * step;
+        temp_val.at(subdomain_idx) = (func(domain.grid.at(subdomain_idx+1)) + func(domain.grid.at(subdomain_idx))) * T(step);
     }
     
+    temp_val += (func(domain.grid.at(-1) + step) + func(domain.grid.at(-1))) * T(step);
+
     T integral_value = static_cast<T>(0.5) * temp_val.sum();
     
     return integral_value;
@@ -389,6 +412,7 @@ T integrate(const std::function<T(G)>& func, const Domain1D<G>& domain)
 template <typename T, typename G>
 T integrate_GQ(const std::function<T(G)>& func, const Domain1D<G>& domain)
 {
+    G step = domain.getStep();
     luint subdomain_idx;    
     luint gs = domain.grid.size();
     array::Array<T> temp_val(gs-1);
@@ -399,7 +423,11 @@ T integrate_GQ(const std::function<T(G)>& func, const Domain1D<G>& domain)
                                                           domain.grid.at(subdomain_idx),
                                                           domain.grid.at(subdomain_idx + 1));
     }
+
     T integral_value = temp_val.sum();
+    integral_value += quad_integrate<T, G>(func, domain.interp_polynomial,
+                                           domain.grid.at(-1),
+                                           domain.grid.at(-1) + step);
     
     return integral_value;
 }
@@ -409,6 +437,9 @@ T integrate_GQ(const std::vector<basisfunc::TermExpEvalPart<T, G>>& func,
                const std::vector<std::pair<T, std::function<G(std::tuple<luint, luint>)>>>& grid_eval_part,
                const Domain1D<G>& domain)
 {
+    // G step = domain.getStep();
+
+    std::cout << "what a silly me, the most convoluted case!\n";
     luint subdomain_idx;    
     luint gs = domain.grid.size();
     array::Array<T> temp_val(gs-1);
@@ -423,6 +454,13 @@ T integrate_GQ(const std::vector<basisfunc::TermExpEvalPart<T, G>>& func,
                                                           domain.grid.at(subdomain_idx + 1));
     }
     T integral_value = temp_val.sum();
+
+    // integral_value += quad_integrate<T, G>(func,
+    //                                        grid_eval_part,
+    //                                        domain.interp_polynomial,
+    //                                        gs,
+    //                                        domain.grid.at(-1),
+    //                                        domain.grid.at(-1) + step);
 
     return integral_value;
 }

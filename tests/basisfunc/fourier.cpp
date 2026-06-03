@@ -38,7 +38,7 @@ void runFourierTest()
     // TODO: rethink testing approach here
   
     G eps = static_cast<G> (1E-4); // Low error threshold to account for float args  
-    TEST_ASSERT(factorial_straight(6) == 720);
+    TEST_ASSERT(factorialStraight(6) == 720);
 
     Array<G> freqs = fftfreq(128, static_cast<G> (0.5));
     TEST_ASSERT(std::abs(freqs.at(0) - static_cast<G>(0.))           < eps &&
@@ -72,7 +72,7 @@ void runFourierTest()
 
     Array<T> reverted_fft = ifft<T>(test_fft);
     reverted_fft = T(1.)/T(reverted_fft.size()) * reverted_fft;
-    // reverted_fft.numpy_output();
+    // reverted_fft.numpyOutput();
     TEST_ASSERT(is_close(reverted_fft, test_sine, static_cast <T> (eps)));
 }
 
@@ -99,7 +99,9 @@ void runCFSTest(G eps = G(1E-10))
     std::function<T(G)> sine([](G arg){return std::sin(static_cast<T>(arg));});
     Array<G> freqs = fftfreq(test_grid.size(), test_grid.at(1) - test_grid.at(0));
     
-    freqs.numpy_output();
+    freqs.numpyOutput(); // std::ostream& stream = 
+    // UNUSED(stream);
+
     // std::cout << std::fixed << std::setprecision(10);
     // for (auto const freq: freqs)
     //     std::cout << freq << ' '; 

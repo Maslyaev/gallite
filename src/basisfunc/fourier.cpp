@@ -77,7 +77,6 @@ uint bitReverse(uint x, uint log2n)
 template<class T>
 void performFFT_bitwise(const array::Array<T>& a, array::Array<T>& b, uint log2n)
 {
-    // typedef typename iterator_traits<iter_t>::value_type T;
     const T J(0, 1);
     uint n(1 << log2n);
     for (uint i = 0; i < n; ++i)
@@ -113,7 +112,6 @@ void performFFT_bitwise(const array::Array<T>& a, array::Array<T>& b, uint log2n
 template<class T>
 void performIFFT_bitwise(const array::Array<T>& a, array::Array<T>& b, uint log2n)
 {
-    // typedef typename iterator_traits<iter_t>::value_type T;
     const T J(0, 1);
     uint n(1 << log2n);
     for (uint i = 0; i < n; ++i)
@@ -147,7 +145,7 @@ void performIFFT_bitwise(const array::Array<T>& a, array::Array<T>& b, uint log2
 
 // static DEFFUNC SCOMPLEXIDENTITY = [](std::complex<double> arg){return arg;};
 
-uint factorial_straight(uint n){ // Remove into some file for better code usability?
+uint factorialStraight(uint n){ // Remove into some file for better code usability?
     // to-go method for low n (and factorials with high n are nonsensical anyways)
     uint res = 1; 
     for (uint i = n; i > 0; i--){
@@ -197,14 +195,13 @@ template <typename T>
 array::Array<T> fftfreq(luint n, T d)
 {
     array::Array<T> components(n);
+    std::cout << "in fftfreq d " << d << " n " << n << " to " ;//  '\n';
     d = d * static_cast <T> (n);
+    std::cout << "d' = " << d << '\n';
     if (n % 2 == 0)
     {
         for (luint i = 0; i <= n/2 - 1; i++)
             components.at(i) = static_cast <T> (i) / d;
-
-        // for (int i = static_cast <int> (- n/2 ); i <= -1; i++)
-        //     components.at(static_cast<luint> (components.size() + i)) = static_cast<T> (i) / d;
 
         for (luint i = static_cast <luint> (n/2); i != luint(0); i--)
             components.at(components.size() - i) = - static_cast <T> (i) / d;
@@ -214,19 +211,18 @@ array::Array<T> fftfreq(luint n, T d)
         for (luint i = 0; i <= (n-1)/2.; i++)
             components.at(i) = static_cast<T> (i) / d;
 
-        // for (int i = static_cast <int> (- (n - 1) / 2); i <= -1; i++)
-        //     components.at(static_cast<luint>(components.size() + i)) = static_cast<T> (i) / d;
-
         for (luint i = static_cast <luint> ((n-1)/2); i != luint(0); i--)
             components.at(components.size() - i) = - static_cast <T> (i) / d;
     }
-    // throw std::runtime_error("Booop!");
+
+    std::cout << "----------------- fftfreq -----------------\n";
+    components.numpyOutput();
     return components;
 }
 
 
 template <typename T>
-array::Array<T> fft(array::Array<T> f){
+array::Array<T> fft(const array::Array<T>& f){
     // zero-padding
     luint padded_size = std::pow(2, std::ceil(std::log2(f.size())));
     array::Array<T> padded_arr = f;
@@ -238,7 +234,7 @@ array::Array<T> fft(array::Array<T> f){
 }
 
 template <typename T>
-array::Array<T> ifft(array::Array<T> padded_arr, luint original_comp_count){
+array::Array<T> ifft(const array::Array<T>& padded_arr, luint original_comp_count){
     if (original_comp_count == 0)
         original_comp_count = padded_arr.size();
     
@@ -326,7 +322,7 @@ array::Array<T> performIFFT(array::Array<T> f, luint n_freq, luint s){ //  = 1
 }
 
 template <typename T, typename G>
-array::Array<T> fourierCoeffToIntegration(array::Array<T> fourier_coeffs, prod::Domain1D<G> domain)
+array::Array<T> fourierCoeffToIntegration(array::Array<T> fourier_coeffs, const prod::Domain1D<G>& domain)
 {
     return fourier_coeffs * static_cast<T> ((domain.right() - domain.left())/G(domain.size()));
 }
@@ -338,7 +334,7 @@ template <typename T, typename G>
 CorrectedFourierSeries<T, G>::CorrectedFourierSeries(){}
 
 template <typename T, typename G>
-CorrectedFourierSeries<T, G>::CorrectedFourierSeries(uint var, uint order, prod::Domain1D<G> domain,
+CorrectedFourierSeries<T, G>::CorrectedFourierSeries(uint var, uint order, const prod::Domain1D<G>& domain,
                                                      luint fourier_trunk_num, bool include_heaviside,
                                                      std::vector<basisfunc::Monomial<T, G>> polynomial_comp,
                                                      std::vector<basisfunc::Monomial<T, G>> heaviside_comp
@@ -364,7 +360,7 @@ CorrectedFourierSeries<T, G>::CorrectedFourierSeries(uint var, uint order, prod:
 
 
 template <typename T, typename G>
-CorrectedFourierSeries<T, G>::CorrectedFourierSeries(uint var, uint order, prod::Domain1D<G> domain,
+CorrectedFourierSeries<T, G>::CorrectedFourierSeries(uint var, uint order, const prod::Domain1D<G>& domain,
                                                      std::vector<G> freq, bool include_heaviside,
                                                      std::vector<basisfunc::Monomial<T, G>> polynomial_comp, // = {}
                                                      std::vector<basisfunc::Monomial<T, G>> heaviside_comp   // = {}
@@ -388,14 +384,13 @@ CorrectedFourierSeries<T, G>::CorrectedFourierSeries(uint var, uint order, prod:
 }
 
 template <typename T, typename G>
-CorrectedFourierSeries<T, G>::CorrectedFourierSeries(uint var, uint order, prod::Domain1D<G> domain,
+CorrectedFourierSeries<T, G>::CorrectedFourierSeries(uint var, uint order, const prod::Domain1D<G>& domain,
                                                      array::Array<G> freq, bool include_heaviside,
                                                      std::vector<basisfunc::Monomial<T, G>> polynomial_comp, // = {}
                                                      std::vector<basisfunc::Monomial<T, G>> heaviside_comp   // = {}
                                                     )
 : var(var), order(order)
 {
-    // A_n.reserve(freq.size());
     harmonic_terms.reserve(freq.size());
     for (auto const& frequency : freq)
     {
@@ -412,7 +407,7 @@ CorrectedFourierSeries<T, G>::CorrectedFourierSeries(uint var, uint order, prod:
 
 
 template <typename T, typename G>
-CorrectedFourierSeries<T, G>::CorrectedFourierSeries(uint var, uint order, prod::Domain1D<G> domain,
+CorrectedFourierSeries<T, G>::CorrectedFourierSeries(uint var, uint order, const prod::Domain1D<G>& domain,
                                                      std::vector<basisfunc::Harmonic<T, G>> harmonic_comp, 
                                                      bool include_heaviside,
                                                      std::vector<basisfunc::Monomial<T, G>> polynomial_comp,
@@ -434,7 +429,7 @@ CorrectedFourierSeries<T, G>::CorrectedFourierSeries(uint var, uint order, prod:
 }
 
 template <typename T, typename G>
-void CorrectedFourierSeries<T, G>::setPolynomialComps(uint order, prod::Domain1D<G> domain, bool include_heaviside,
+void CorrectedFourierSeries<T, G>::setPolynomialComps(uint order, const prod::Domain1D<G>& domain, bool include_heaviside,
                                                       std::vector<basisfunc::Monomial<T, G>> polynomial_comp,
                                                       std::vector<basisfunc::Monomial<T, G>> heaviside_comp
                                                       )
@@ -443,9 +438,13 @@ void CorrectedFourierSeries<T, G>::setPolynomialComps(uint order, prod::Domain1D
     if (polynomial_comp.empty())
     {
         polynomial_terms.reserve(this->order + 1);
+        std::cout << "In setPolynomialComps of CorrectedFourierSeries:\n"; 
+
         for (uint idx = 0; idx < this->order + 1; idx++)
         {
-            T val = T(1.)/static_cast <T> (factorial_straight(idx + 1));
+            T val = T(1.)/static_cast <T> (factorialStraight(idx + 1));
+            std::cout << idx << ' ' << val << '\n'; 
+
             function<T(G)> polynomial_callable = [val](G arg){UNUSED(arg); return val;};
             polynomial_terms.push_back(basisfunc::Monomial<T, G>(idx + 1, polynomial_callable));
         }
@@ -473,7 +472,7 @@ void CorrectedFourierSeries<T, G>::setPolynomialComps(uint order, prod::Domain1D
                                                        (G arg){return arg - loc;});
                 function<T(G)> 
                 heaviside_callable = function<T(G)>([order, loc = domain.discontinuities().at(idx)](G arg)
-                                                    {return static_cast <T> (factorial_straight(order)) *
+                                                    {return static_cast <T> (factorialStraight(order)) *
                                                             static_cast <T>(basisfunc::heaviside<G>(arg - loc));});
 
                 heaviside_terms.push_back(basisfunc::Monomial<T, G>(this->order, heaviside_callable, on_arg));
@@ -495,6 +494,18 @@ template <typename T, typename G>
 luint CorrectedFourierSeries<T, G>::getParamCount() const
 {
     return std::get<0>(comp_num) + std::get<1>(comp_num) + std::get<2>(comp_num);
+}
+
+template <typename T, typename G>
+luint CorrectedFourierSeries<T, G>::nfreq() const
+{
+    return harmonic_terms.size();
+}
+
+template <typename T, typename G>
+std::tuple<luint, luint, luint> CorrectedFourierSeries<T, G>::getSplitParamCount() const
+{
+    return std::make_tuple(std::get<0>(comp_num), std::get<1>(comp_num), std::get<2>(comp_num)); // <luint, luint, luint>
 }
 
 template <typename T, typename G>
@@ -522,6 +533,34 @@ function<T(G)> CorrectedFourierSeries<T, G>::createCallable(uint d_ord) const
 }
 
 template <typename T, typename G>
+function<T(G)> CorrectedFourierSeries<T, G>::createFourierCallable(uint d_ord) const 
+{
+    return function<T(G)>([this, d_ord](G arg)
+                          {
+                            array::Array<T> f_p_vals = array::zeros<T>(A_n.size());
+                            for (luint idx = 0; idx < this->A_n.size(); idx++)
+                                f_p_vals.at(idx) = (this->A_n[idx]).get() * this->harmonic_terms[idx](arg, d_ord);
+                            T f_part = f_p_vals.sum();
+
+                            return f_part;
+                        });
+}
+
+template <typename T, typename G>
+function<T(G)> CorrectedFourierSeries<T, G>::createPolyCallable(uint d_ord) const 
+{
+    return function<T(G)>([this, d_ord](G arg)
+                          {
+                            array::Array<T> p_p_vals = array::zeros<T>(a_n.size());
+                            for (luint idx = 0; idx < this->a_n.size(); idx++)
+                                p_p_vals.at(idx) = (this->a_n[idx]).get() * this->polynomial_terms[idx](arg, d_ord);
+                            T p_part = p_p_vals.sum();
+
+                            return p_part;
+                        });
+}
+
+template <typename T, typename G>
 T CorrectedFourierSeries<T, G>::operator()(G arg, uint d_ord) const
 {
     T f_part(0.);
@@ -544,9 +583,35 @@ T CorrectedFourierSeries<T, G>::operator()(G arg, uint d_ord) const
 }
 
 template <typename T, typename G>
+T CorrectedFourierSeries<T, G>::callFourierPart(G arg, uint d_ord) const
+{
+    T f_part(0.);
+    for (luint idx = 0; idx < this->A_n.size(); idx++)
+    {    
+        f_part += (this->A_n[idx]).get() * this->harmonic_terms[idx](arg, d_ord);
+    }
+
+    return f_part;    
+}
+
+template <typename T, typename G>
 array::Array<T> CorrectedFourierSeries<T, G>::operator()(array::Array<G> arg, uint d_ord) const
 {
     function<T(G)> callable_form = createCallable(d_ord);
+    return array::apply<T, G>(arg, callable_form);
+}
+
+template <typename T, typename G>
+array::Array<T> CorrectedFourierSeries<T, G>::callFourierPart(array::Array<G> arg, uint d_ord) const
+{
+    function<T(G)> callable_form = createFourierCallable(d_ord);
+    return array::apply<T, G>(arg, callable_form);
+}
+
+template <typename T, typename G>
+array::Array<T> CorrectedFourierSeries<T, G>::callPolyPart(array::Array<G> arg, uint d_ord) const
+{
+    function<T(G)> callable_form = createPolyCallable(d_ord);
     return array::apply<T, G>(arg, callable_form);
 }
 
@@ -657,6 +722,38 @@ void CorrectedFourierSeries<T, G>::logComponents() const
 }
 
 template <typename T, typename G>
+std::pair<std::vector<T>, std::vector<T>> 
+    CorrectedFourierSeries<T, G>::compareWithOtherCFS(const CorrectedFourierSeries<T, G>& other) const
+{
+    auto this_param_count  = getSplitParamCount();
+    auto other_param_count = other.getSplitParamCount();
+    
+    if (std::get<0>(this_param_count) != std::get<0>(other_param_count))
+        throw std::runtime_error("Mismatching lenghts of fourier comp. in CorrectedFourierSeries.compareWithOtherCFS()");
+
+    if (std::get<1>(this_param_count) != std::get<1>(other_param_count))
+        throw std::runtime_error("Mismatching lenghts of polynom. comp. of CorrectedFourierSeries.compareWithOtherCFS()");
+
+    std::vector<T> diff_fourier_comp(std::get<0>(this_param_count)), diff_poly_comp(std::get<1>(this_param_count));
+
+    for (luint idx = 0; idx < std::get<0>(this_param_count); idx++)
+    {
+        // diff_fourier_comp.at(idx) = A_n.at(idx) - other.A_n.at(idx);
+        
+        T l(A_n.at(idx)), r(other.A_n.at(idx));
+        diff_poly_comp.at(idx) = l - r;
+    }
+
+    for (luint idx = 0; idx < std::get<1>(this_param_count); idx++)
+    {
+        T l(a_n.at(idx)), r(other.a_n.at(idx));
+        diff_poly_comp.at(idx) = l - r;
+    }
+
+    return std::make_pair(diff_fourier_comp, diff_poly_comp);
+}
+
+template <typename T, typename G>
 T eval_term(std::vector<CorrectedFourierSeries<T, G>> terms, 
             std::tuple<PARAMREF(T), PARAMREF(T), PARAMREF(T)> params, T arg)
 {
@@ -699,43 +796,7 @@ template array::Array<complexd> fftfreq(luint n, complexd d);
 
 template array::Array<complexdd> fftfreq(luint n, complexdd d);
 
-// constructExpPart
-
-// template function<float(float)> 
-//     constructExpPart<float, float>(std::vector<function<float(float)>> intrinsic_coeffs,
-//                                    float exponential, int power);
-
-// template function<complexf(float)> 
-//     constructExpPart<complexf, float>(std::vector<function<complexf(float)>> intrinsic_coeffs,
-//                                       complexf exponential, int power);
-
-// template function<complexf(complexf)> 
-//     constructExpPart<complexf, complexf>(std::vector<function<complexf(complexf)>> intrinsic_coeffs,
-//                                          complexf exponential, int power);                                       
-
-// template function<double(double)> 
-//     constructExpPart<double, double>(std::vector<function<double(double)>> intrinsic_coeffs,
-//                                      double exponential, int power);
-
-// template function<complexd(double)> 
-//     constructExpPart<complexd, double>(std::vector<function<complexd(double)>> intrinsic_coeffs,
-//                                        complexd exponential, int power);
-
-// template function<complexd(complexd)> 
-//     constructExpPart<complexd, complexd>(std::vector<function<complexd(complexd)>> intrinsic_coeffs,
-//                                          complexd exponential, int power);    
-
-// template function<long double(long double)> 
-//     constructExpPart<long double, long double>(std::vector<function<long double(long double)>> intrinsic_coeffs,
-//                                                long double exponential, int power);
-
-// template function<complexdd(long double)> 
-//     constructExpPart<complexdd, long double>(std::vector<function<complexdd(long double)>> intrinsic_coeffs,
-//                                              complexdd exponential, int power);
-
-// template function<complexdd(complexdd)> 
-//     constructExpPart<complexdd, complexdd>(std::vector<function<complexdd(complexdd)>> intrinsic_coeffs,
-//                                            complexdd exponential, int power);                                              
+// constructExpPart                                             
 
 // constructExpPart for std::vector of arguments
 
@@ -774,19 +835,19 @@ template std::vector<basisfunc::TermExpEvalPart<complexdd, long double>>
 
 // FFT interface
 
-template array::Array<complexf> fft<complexf>(array::Array<complexf> f);
+template array::Array<complexf> fft<complexf>(const array::Array<complexf>& f);
 
-template array::Array<complexd> fft<complexd>(array::Array<complexd> f);
+template array::Array<complexd> fft<complexd>(const array::Array<complexd>& f);
 
-template array::Array<complexdd> fft<complexdd>(array::Array<complexdd> f);
+template array::Array<complexdd> fft<complexdd>(const array::Array<complexdd>& f);
 
 // IFFT interface
 
-template array::Array<complexf> ifft<complexf>(array::Array<complexf> padded_arr, luint original_comp_count);
+template array::Array<complexf> ifft<complexf>(const array::Array<complexf>& padded_arr, luint original_comp_count);
 
-template array::Array<complexd> ifft<complexd>(array::Array<complexd> padded_arr, luint original_comp_count);
+template array::Array<complexd> ifft<complexd>(const array::Array<complexd>& padded_arr, luint original_comp_count);
 
-template array::Array<complexdd> ifft<complexdd>(array::Array<complexdd> padded_arr, luint original_comp_count);
+template array::Array<complexdd> ifft<complexdd>(const array::Array<complexdd>& padded_arr, luint original_comp_count);
 
 // Main Fast Fourier Transform
 
@@ -815,22 +876,22 @@ template void performIFFT_bitwise<complexdd>(const array::Array<complexdd>& a, a
 // fourierCoeffToIntegration
 
 template array::Array<complexf> fourierCoeffToIntegration<complexf, float>(array::Array<complexf> fourier_coeffs,
-                                                                           prod::Domain1D<float> domain);
+                                                                           const prod::Domain1D<float>& domain);
 
 template array::Array<complexf> fourierCoeffToIntegration<complexf, complexf>(array::Array<complexf> fourier_coeffs,
-                                                                              prod::Domain1D<complexf> domain);
+                                                                              const prod::Domain1D<complexf>& domain);
 
 template array::Array<complexd> fourierCoeffToIntegration<complexd, double>(array::Array<complexd> fourier_coeffs,
-                                                                            prod::Domain1D<double> domain);
+                                                                            const prod::Domain1D<double>& domain);
 
 template array::Array<complexd> fourierCoeffToIntegration<complexd, complexd>(array::Array<complexd> fourier_coeffs,
-                                                                              prod::Domain1D<complexd> domain);
+                                                                              const prod::Domain1D<complexd>& domain);
 
 template array::Array<complexdd> fourierCoeffToIntegration<complexdd, long double>(array::Array<complexdd> fourier_coeffs,
-                                                                                   prod::Domain1D<long double> domain);
+                                                                                   const prod::Domain1D<long double>& domain);
 
 template array::Array<complexdd> fourierCoeffToIntegration<complexdd, complexdd>(array::Array<complexdd> fourier_coeffs,
-                                                                                 prod::Domain1D<complexdd> domain);
+                                                                                 const prod::Domain1D<complexdd>& domain);
 
 // Object explicit declarations
 

@@ -188,6 +188,14 @@ void Array<T>::from_vector(std::vector<T>& input)
 }
 
 template <typename T>
+void Array<T>::from_vector_c(const std::vector<T> input)
+{
+    vals = input;
+    size_ = input.size(); ndim = 1;
+    shape = std::vector<luint>{size_};
+}
+
+template <typename T>
 std::vector<T> Array<T>::to_vector()
 {
     return vals;
@@ -745,7 +753,7 @@ void Array<T>::set_slice(slice_1D indexes_i, slice_1D indexes_j, const Array<T>&
 }
 
 template <typename T>
-void Array<T>::append(Array<T> arg)
+void Array<T>::append(const Array<T>& arg)
 {
     shape[0] += arg.shape.at(0);
     size_ += arg.size_;
@@ -769,15 +777,14 @@ void Array<T>::push_back(T elem)
 }
 
 template <typename T>
-void Array<T>::numpy_output()
+void Array<T>::numpyOutput(std::ostream& stream) // std::ostream& std::optional<std::ofstream>&
 {
-    // Implement separate logic for float, double, long double arrays to avoid "complex" marker
-    std::cout << std::fixed << std::setprecision(15);
-    std::cout << "np.array([";
+    stream << std::fixed << std::setprecision(15);
+    stream << "np.array([";
 
     if (this->shape.size() > 2)
     {
-        std::cout << "Warning: Array<T>::numpy_output() is implemented only for 1D and 2D arrays. \n";
+        stream << "]) \n Warning: Array<T>::numpyOutput() is implemented only for 1D and 2D arrays. \n";
         return;
     }
 
@@ -789,51 +796,104 @@ void Array<T>::numpy_output()
     else
         is_complex = false;
 
-    // std::cout << "Output is_complex: " << static_cast <int> (is_complex) << '\n';
-
     switch (this->shape.size())
     {
     case 1:
         for (luint idx = 0; idx < this->shape.at(0); idx++)
         {
                 if (is_complex)
-                    std::cout << "complex";
-                std::cout << this->at(idx);
-                // else
-                //     std::cout << this->at(idx);
+                    stream << "complex";
+                stream << this->at(idx);
 
                 if (idx != this->shape.at(0) - 1)
-                    std::cout << ", ";
+                    stream << ", ";
         }
-        std::cout << "])\n";
+        stream << "])\n";
         return;
 
     case 2:
         for (luint idx_i = 0; idx_i < this->shape.at(0); idx_i++)
         {
-            std::cout << "[";
-            // TODO: implement GIL ensurings and releases, if structure of the equation contains pythonic funcs-on-functions
-            // #pragma omp parallel for shared(prev_vals, var_idx, jacobian, params, j_size) private(discr_idx) 
+            stream << "[";
             for (luint idx_j = 0; idx_j < this->shape.at(1); idx_j++)
             {
-                // std::tuple<luint, luint> idxs = std::make_tuple(idx_i, idx_j);
-
                 if (is_complex)
-                    std::cout << "complex";
-                std::cout << this->at({idx_i, idx_j}); //  idxs
+                    stream << "complex";
+                stream << this->at({idx_i, idx_j});
                 if (idx_j != this->shape.at(1) - 1)
-                    std::cout << ", ";
+                    stream << ", ";
             }
             if (idx_i != shape.at(0) - 1)
-                std::cout << "],\n";
+                stream << "],\n";
         }
-        std::cout << "]])\n";
+        stream << "]])\n";
         return;
 
     default:
         return;
     }
 }
+
+// template <typename T>
+// void Array<T>::numpyOutput()
+// {
+//     // Implement separate logic for float, double, long double arrays to avoid "complex" marker
+//     std::cout << std::fixed << std::setprecision(15);
+//     std::cout << "np.array([";
+
+//     if (this->shape.size() > 2)
+//     {
+//         std::cout << "Warning: Array<T>::numpyOutput() is implemented only for 1D and 2D arrays. \n";
+//         return;
+//     }
+
+//     bool is_complex;
+//     if constexpr(std::is_same_v<T, complexf> || 
+//                  std::is_same_v<T, complexd> ||
+//                  std::is_same_v<T, complexdd>)
+//         is_complex = true;
+//     else
+//         is_complex = false;
+
+//     switch (this->shape.size())
+//     {
+//     case 1:
+//         for (luint idx = 0; idx < this->shape.at(0); idx++)
+//         {
+//                 if (is_complex)
+//                     std::cout << "complex";
+//                 std::cout << this->at(idx);
+//                 // else
+//                 //     std::cout << this->at(idx);
+
+//                 if (idx != this->shape.at(0) - 1)
+//                     std::cout << ", ";
+//         }
+//         std::cout << "])\n";
+//         return;
+
+//     case 2:
+//         for (luint idx_i = 0; idx_i < this->shape.at(0); idx_i++)
+//         {
+//             std::cout << "[";
+//             for (luint idx_j = 0; idx_j < this->shape.at(1); idx_j++)
+//             {
+//                 if (is_complex)
+//                     std::cout << "complex";
+//                 std::cout << this->at({idx_i, idx_j}); //  idxs
+//                 if (idx_j != this->shape.at(1) - 1)
+//                     std::cout << ", ";
+//             }
+//             if (idx_i != shape.at(0) - 1)
+//                 std::cout << "],\n";
+//         }
+//         std::cout << "]])\n";
+//         return;
+
+//     default:
+//         return;
+//     }
+// }
 
 template <typename T>
 T Array<T>::vvprod(const Array<T>& arg) const
@@ -1094,7 +1154,7 @@ Array<T> zeros_like(const Array<T>& like)
 }
 
 template <typename T>
-Array<T> diag(const Array<T>& input)
+Array<T> diag(const Array<T>& input, bool dense)
 {
     Array<T> output;
     switch (input.shape.size())
@@ -1112,10 +1172,21 @@ Array<T> diag(const Array<T>& input)
             if (input.shape.at(0) != input.shape.at(1))
                 throw std::runtime_error("diag function implemented only for square matrices.");
             
-            luint shape_1D = input.shape.at(0);
-            output = zeros<T>(shape_1D);
-            for (luint idx = 0; idx < shape_1D; idx++)
-                output.at(idx) = input.at(std::make_tuple(idx, idx));
+            std::vector<luint> shape_res;
+            if (dense)
+                shape_res = {input.shape.at(0)};
+            else
+                shape_res = {input.shape.at(0), input.shape.at(0)};
+
+            output = zeros<T>(shape_res);
+            for (luint idx = 0; idx < shape_res.at(0); idx++)
+            {
+                if (dense)
+                    output.at(idx) = input.at(std::make_tuple(idx, idx));
+                else
+                    output.at(std::make_tuple(idx, idx)) = input.at(std::make_tuple(idx, idx));
+            }
+
             return output;
 
         }
@@ -1520,17 +1591,17 @@ template Array<complexdd> eye_like(const Array<complexdd>& like, complexdd value
 
 // diag
 
-template Array<float> diag<float>(const Array<float>& input);
+template Array<float> diag<float>(const Array<float>& input, bool dense);
 
-template Array<double> diag<double>(const Array<double>& input);
+template Array<double> diag<double>(const Array<double>& input, bool dense);
 
-template Array<long double> diag<long double>(const Array<long double>& input);
+template Array<long double> diag<long double>(const Array<long double>& input, bool dense);
 
-template Array<complexf> diag<complexf>(const Array<complexf>& input);
+template Array<complexf> diag<complexf>(const Array<complexf>& input, bool dense);
 
-template Array<complexd> diag<complexd>(const Array<complexd>& input);
+template Array<complexd> diag<complexd>(const Array<complexd>& input, bool dense);
 
-template Array<complexdd> diag<complexdd>(const Array<complexdd>& input);
+template Array<complexdd> diag<complexdd>(const Array<complexdd>& input, bool dense );
 
 // ones from int
 

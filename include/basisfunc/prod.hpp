@@ -24,7 +24,7 @@ bool complexCloseToInt(T value, T eps);
 
 uint factorial_stirling(uint n);
 
-uint factorial_straight(uint n);
+uint factorialStraight(uint n);
 
 uint combnum(uint n, uint k);
 
@@ -81,7 +81,7 @@ struct Domain1D{
 
     Domain1D();
 
-    Domain1D(G left, G right, 
+    Domain1D(G left, G right,
              array::Array<G>& discontinuities,
              uint legendre_poly_order = 5);
 
@@ -98,7 +98,13 @@ struct Domain1D{
 
     G right() const;
 
+    G at(lint idx) const;
+
     array::Array<G> discontinuities() const;
+
+    array::Array<G> getGrid() const;
+
+    G getStep() const;
 
     std::tuple<array::Array<G>, array::Array<G>, array::Array<G>>
         valsFromFunc(std::function<G(G)> func, bool include_discont, G eps) const;

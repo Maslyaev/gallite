@@ -43,63 +43,57 @@ template <typename T, typename G>
 std::pair<uint, std::vector<equation::Equation<T, G>>> prepareEquations(PyObject* system_pylist,
                                                                        PyObject* numpy,
                                                                        PyObject* torch,
-                                                                       prod::Domain1D<G>& domain);
+                                                                       const prod::Domain1D<G>& domain);
 
 template <typename T, typename G>
-std::pair<uint, array::Array<T>> errorGridCreation(); // static 
+std::pair<uint, array::Array<T>> errorArrCreation(); // static 
 
 template <typename T>
-std::pair<uint, array::Array<T>> prepareGrid(PyObject* pygrid, PyObject* numpy, PyObject* torch);
+std::pair<uint, array::Array<T>> prepareArr(PyObject* pyarr, PyObject* numpy, PyObject* torch);
 
 template <typename T, typename G>
 std::pair<uint, std::vector<operators::BoundaryCond<G, T>>> errorCondCreation(); // static 
 
 template <typename G, typename T>
 std::pair<uint, std::vector<operators::BoundaryCond<G, T>>> prepareCond(PyObject* cond_pylist, 
-                                                                       PyObject* numpy,
-                                                                       PyObject* torch, 
-                                                                       prod::Domain1D<G>& domain);
+                                                                        PyObject* numpy,
+                                                                        PyObject* torch, 
+                                                                        const prod::Domain1D<G>& domain);
 
 template <typename T, typename G>
 void termsToStandardInterval(std::vector<equation::Term<T, G>>& terms, 
-                             prod::Domain1D<G>& domain);
+                             const prod::Domain1D<G>& domain);
+
+template <typename T, typename G>
+T getFDDerivative(const array::Array<T>& funcvals, const prod::Domain1D<G>& domain, const bool on_left, const uint order);
+
+template <typename T, typename G>
+std::pair<uint, std::vector<T>> getParamsFromSolution(const array::Array<T>& values,
+                                                      const uint eq_order,
+                                                      luint freq_num,
+                                                      const prod::Domain1D<G>& domain);
+
+template <typename T, typename G>
+std::pair<uint, std::vector<T>> parseAprioriSolution(PyObject* apriori_sol, 
+                                                     const luint& freq, 
+                                                     const prod::Domain1D<G>& domain,
+                                                     const std::vector<equation::Equation<T, G>>& equations,
+                                                     PyObject* numpy,
+                                                     PyObject* torch);
+
 
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-PyObject* gallite_solve(PyObject *pyequation, PyObject*pygrid, PyObject *pyconditions, PyObject *parameter_dict); // static PyListObject* equation, PyObject* grid, PyObject* conditions
+PyObject* galliteSolve(PyObject *pyequation, PyObject *pygrid, PyObject *pyconditions, 
+                       PyObject *parameter_dict, PyObject *apriori_solution_info); // static PyListObject* equation, PyObject* grid, PyObject* conditions
 
-PyObject* test_add_numbers(PyObject* self, PyObject* args);
+// extern PyMethodDef GalliteMethods[];
 
-// static PyMethodDef GalliteMethods;
+// extern struct PyModuleDef gallite_pymodule;
 
-// static PyMethodDef GalliteMethods[] = {
-//     {"solve", gallite_solve, METH_VARARGS, "Solve ODE/ODE system with spectral method."},
-//     {NULL, NULL, 0, NULL}
-// };
-
-
-// static struct PyModuleDef gallite_pymodule = {
-//     PyModuleDef_HEAD_INIT,
-//     "gallite",   /* name of module */
-//     NULL,        /* module documentation, may be NULL */
-//     -1,          /* size of per-interpreter state of the module,
-//                    or -1 if the module keeps state in global variables. */
-//     GalliteMethods
-// };
-
-// PyMODINIT_FUNC
-// PyInit_gallite(void)static PyMethodDef GalliteMethods[] = {
-//     {"solve", gallite_solve, METH_VARARGS, "Solve ODE/ODE system with spectral method."},
-//     {NULL, NULL, 0, NULL}
-// };
-
-extern PyMethodDef GalliteMethods[];
-
-extern struct PyModuleDef gallite_pymodule;
-
-PyMODINIT_FUNC PyInit_gallite(void);
+// PyMODINIT_FUNC PyInit_gallite(void);
 
 #ifdef __cplusplus
 }

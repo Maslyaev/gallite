@@ -9,6 +9,10 @@
 #include "array/array.hpp"
 #include "array/linalg.hpp"
 
+#ifndef UNUSED
+#define UNUSED(x) (void)(x)
+#endif
+
 typedef long unsigned int luint;
 
 typedef std::complex<float> complexf;
@@ -68,6 +72,8 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Arr
         
         if (std::abs(p) < err_tol_val)
         {
+            A.numpyOutput(); // std::ostream& stream = 
+            // UNUSED(stream);
             std::cout << "Singular matrix: p = " << p << " at " << idx_k << " less than tolearble error.\n";
             throw linalg_exception{"Singular matrix detected"};
         }
@@ -138,53 +144,53 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Arr
     }
 
 
-    array::Array<T> P_full = array::zeros_like(A);
-    for (luint i = 0; i < P.size(); i++)
-        P_full.at({i, P.at(i)}) = T(1.);
+    // array::Array<T> P_full = array::zeros_like(A);
+    // for (luint i = 0; i < P.size(); i++)
+    //     P_full.at({i, P.at(i)}) = T(1.);
 
-    array::Array<T> temp = P_full.mmprod(L, true);
-    temp = temp.mmprod(U);
+    // array::Array<T> temp = P_full.mmprod(L, true);
+    // temp = temp.mmprod(U);
     // std::cout << "A_copy.at({0, 0})" << A_copy.at({0, 0}) << " and rec. " << temp.at({0, 0}) << '\n';
 
-    temp = A_copy - temp;
-    long double max_err(0.); //, correction(0.);
+    // temp = A_copy - temp;
+    // long double max_err(0.); //, correction(0.);
 
-    for (luint i = 0; i < temp.shape.at(0); i++)
-        for (luint j = 0; j < temp.shape.at(1); j++)
-        {
-            // T y = T(std::abs(temp.at({i, j}))) / (A_copy.at({i, j}) + T(1E-9)); // - correction;
-            // // T t = avg_err + y;
-            // // T z = t - avg_err;
-            // // correction = z - y;
-            // avg_err = t;
-            T local_error = temp.at({i, j});
+    // for (luint i = 0; i < temp.shape.at(0); i++)
+    //     for (luint j = 0; j < temp.shape.at(1); j++)
+    //     {
+    //         // T y = T(std::abs(temp.at({i, j}))) / (A_copy.at({i, j}) + T(1E-9)); // - correction;
+    //         // // T t = avg_err + y;
+    //         // // T z = t - avg_err;
+    //         // // correction = z - y;
+    //         // avg_err = t;
+    //         T local_error = temp.at({i, j});
 
-            if constexpr(std::is_same_v<T, complexf> || std::is_same_v<T, complexd> || std::is_same_v<T, complexdd>)
-            {
-                if (max_err < static_cast<long double>(std::abs(local_error)))
-                    max_err = static_cast<long double>(std::abs(local_error));
-            }
-            else
-            {
-                if (max_err < static_cast<long double>(std::abs(local_error)))
-                    max_err = static_cast<long double>(std::abs(local_error));
-            }
-            // (T(std::abs(temp.at({i, j}))))
-        }
+    //         if constexpr(std::is_same_v<T, complexf> || std::is_same_v<T, complexd> || std::is_same_v<T, complexdd>)
+    //         {
+    //             if (max_err < static_cast<long double>(std::abs(local_error)))
+    //                 max_err = static_cast<long double>(std::abs(local_error));
+    //         }
+    //         else
+    //         {
+    //             if (max_err < static_cast<long double>(std::abs(local_error)))
+    //                 max_err = static_cast<long double>(std::abs(local_error));
+    //         }
+    //         // (T(std::abs(temp.at({i, j}))))
+    //     }
     
-    std::cout << "Reconstructed A with max error: " << max_err << '\n'; // avg_err / T(temp.size())
+    // std::cout << "Reconstructed A with max error: " << max_err << '\n'; // avg_err / T(temp.size())
 
     // std::cout << "after decomposition L: \n";
-    // L.numpy_output();
+    // L.numpyOutput();
 
     // std::cout << "after decomposition U: \n";
-    // U.numpy_output();
+    // U.numpyOutput();
 
     // std::cout << "after decomposition P: \n";
-    // P_full.numpy_output();
+    // P_full.numpyOutput();
 
     // std::cout << "Just to double-check: P_flattened \n";
-    // P.numpy_output();
+    // P.numpyOutput();
 
     return std::make_tuple(L, U, P);
 }
@@ -200,7 +206,8 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<T>> diagScaling(array:
 
     array::Array<T> D = array::diag<T>(A);
     D = D.apply(abs).apply(sqrt);
-    D = T(1.0) / D + T(1e-15);
+    D = D + T(1e-12);
+    D = T(1.0) / D;
     D = array::diag(D);
 
     A = (D.mmprod(A)).mmprod(D);
@@ -231,9 +238,9 @@ array::Array<T> solve(array::Array<T> A, array::Array<T> b){
 
     array::Array<T> D;
     
-    // A.numpy_output();
+    // A.numpyOutput();
     std::tie(A, b, D) = diagScaling<T>(A, b);
-    // A.numpy_output();
+    // A.numpyOutput();
     auto [L, U, P] = lup<T>(A);
 
     if (L.shape[0] != b.size())

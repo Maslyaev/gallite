@@ -175,7 +175,7 @@ PARAMARR(T)& ParamInitializer<T, G>::getParams()
 
 
 pair<std::set<uint>, map<uint, uint>> 
-    generic_aggregate_var_info(const std::vector<pair<std::set<uint>, map<uint, uint>>> args)
+    aggregateSystemVarInfo(const std::vector<pair<std::set<uint>, map<uint, uint>>> args)
 {
     std::set<uint> aggregated_vars;
     map<uint, uint> aggr_associated_ords;
@@ -362,7 +362,7 @@ pair<std::set<uint>, map<uint, uint>> Term<T, G>::aggregate_var_info() const
     for (uint factor_idx = 0; factor_idx < factors.size(); factor_idx++)
         factors_info.push_back(factors.at(factor_idx).aggregate_var_info());
 
-    return generic_aggregate_var_info(factors_info);
+    return aggregateSystemVarInfo(factors_info);
 }
 
 template <typename T, typename G>
@@ -745,7 +745,7 @@ pair<std::set<uint>, map<uint, uint>> Equation<T, G>::aggregate_var_info() const
     for (uint term_idx = 0; term_idx < terms.size(); term_idx++)
         terms_info.push_back(terms.at(term_idx).aggregate_var_info());
 
-    return generic_aggregate_var_info(terms_info);
+    return aggregateSystemVarInfo(terms_info);
 }
 
 template <typename T, typename G>
@@ -1078,13 +1078,13 @@ pair<T, std::vector<T>>
 }
 
 template <typename T, typename G>
-pair<std::vector<uint>, std::vector<uint>> aggregate_system_var_info(const std::vector<Equation<T, G>>& equations)
+pair<std::vector<uint>, std::vector<uint>> aggregateSystemVarInfo(const std::vector<Equation<T, G>>& equations)
 {
     std::vector<pair<std::set<uint>, map<uint, uint>>> equations_info;
     equations_info.reserve(equations.size());
     for (uint equation_idx = 0; equation_idx < equations.size(); equation_idx++)// (Equation<T, G> const& eq : equations)
         equations_info.push_back(equations.at(equation_idx).aggregate_var_info());
-    pair<std::set<uint>, map<uint, uint>> info = generic_aggregate_var_info(equations_info);
+    pair<std::set<uint>, map<uint, uint>> info = aggregateSystemVarInfo(equations_info);
 
     std::vector<uint> variables(info.first.size());
     std::vector<uint> deriv_ords(info.first.size(), 0);
@@ -1236,25 +1236,25 @@ template std::function<complexdd(long double)>
 template std::function<complexdd(complexdd)> 
     getElementaryCallable<complexdd, complexdd>(const Term<complexdd, complexdd>& term);
 
-// aggregate_system_var_info
+// aggregateSystemVarInfo
 
 template pair<std::vector<uint>, std::vector<uint>>
-    aggregate_system_var_info<complexf, float>(const std::vector<Equation<complexf, float>>& equations);
+    aggregateSystemVarInfo<complexf, float>(const std::vector<Equation<complexf, float>>& equations);
 
 template pair<std::vector<uint>, std::vector<uint>>
-    aggregate_system_var_info<complexf, complexf>(const std::vector<Equation<complexf, complexf>>& equations);
+    aggregateSystemVarInfo<complexf, complexf>(const std::vector<Equation<complexf, complexf>>& equations);
 
 template pair<std::vector<uint>, std::vector<uint>>
-    aggregate_system_var_info<complexd, double>(const std::vector<Equation<complexd, double>>& equations);
+    aggregateSystemVarInfo<complexd, double>(const std::vector<Equation<complexd, double>>& equations);
 
 template pair<std::vector<uint>, std::vector<uint>>
-    aggregate_system_var_info<complexd, complexd>(const std::vector<Equation<complexd, complexd>>& equations);
+    aggregateSystemVarInfo<complexd, complexd>(const std::vector<Equation<complexd, complexd>>& equations);
 
 template pair<std::vector<uint>, std::vector<uint>>
-    aggregate_system_var_info<complexdd, long double>(const std::vector<Equation<complexdd, long double>>& equations);
+    aggregateSystemVarInfo<complexdd, long double>(const std::vector<Equation<complexdd, long double>>& equations);
 
 template pair<std::vector<uint>, std::vector<uint>>
-    aggregate_system_var_info<complexdd, complexdd>(const std::vector<Equation<complexdd, complexdd>>& equations); 
+    aggregateSystemVarInfo<complexdd, complexdd>(const std::vector<Equation<complexdd, complexdd>>& equations); 
 
 
 } // namespace gallite::equation

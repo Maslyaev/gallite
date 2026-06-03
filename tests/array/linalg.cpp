@@ -69,12 +69,12 @@ Array<T> getPoorCondNumMatrix(luint size, unsigned seed,
     Array<T> U = getRandomSquareMatrix<T>(size, seed, left, right);
     std::tie(s1, U) = GramSchmidtOrtho(U, false);
     // std::cout << "--------------- U in getPoorCondNumMatrix ---------------\n";
-    // U.numpy_output();
+    // U.numpyOutput();
 
     Array<T> V = getRandomSquareMatrix<T>(size, seed+10, left, right);
     std::tie(s2, V) = GramSchmidtOrtho(V, true);
     // std::cout << "--------------- V in getPoorCondNumMatrix ---------------\n";
-    // V.numpy_output();
+    // V.numpyOutput();
 
     Array<T> S = zeros_like<T>(U);
 
@@ -85,7 +85,7 @@ Array<T> getPoorCondNumMatrix(luint size, unsigned seed,
     }
 
     // std::cout << "--------------- S in getPoorCondNumMatrix ---------------\n";
-    // S.numpy_output();
+    // S.numpyOutput();
     // std::cout << "In getPoorCondNumMatrix orthogonalization successes:" << s1 << " & " << s2 << '\n';
 
     Array<T> res = U.mmprod(S);
@@ -113,7 +113,8 @@ Array<T> getHilbertSquareMatrix(luint size, unsigned seed, T left = T(0.), T rig
         }
     }
 
-    matrix.numpy_output();
+    matrix.numpyOutput(); // std::ostream& stream = 
+    // UNUSED(stream);
     return matrix;
 }
 
@@ -203,7 +204,8 @@ void runOrthogonalizationTest()
     Array<T> eye_matrix = eye<T>(3);
     std::tie(ortho_success_flag, eye_matrix) = GramSchmidtOrtho<T>(eye_matrix);
     std::cout << "Orthogonalization success flag: " << ortho_success_flag << '\n';
-    eye_matrix.numpy_output();
+    eye_matrix.numpyOutput(); // std::ostream& stream = 
+    // UNUSED(stream);
 
     luint size = 10;
     unsigned seed = std::chrono::system_clock::now().time_since_epoch().count();
@@ -212,15 +214,15 @@ void runOrthogonalizationTest()
     Array<T> random_matrix = getRandomSquareMatrix<T>(size, seed);
 
     std::cout << "--------------- Random matrix before ---------------\n";
-    random_matrix.numpy_output();
+    random_matrix.numpyOutput(); // stream =
 
     std::tie(rm_ortho_success_flag, random_matrix) = GramSchmidtOrtho<T>(random_matrix);
     std::cout << "--------------- Random matrix after ---------------\n";
-    random_matrix.numpy_output();
+    random_matrix.numpyOutput(); // stream =
 
     std::cout << "--------------- Poor Cond Num Matrix ---------------\n";
     Array<T> high_singval_matrix = getPoorCondNumMatrix<T>(size, seed, T(1E8));
-    high_singval_matrix.numpy_output();
+    high_singval_matrix.numpyOutput(); // stream =
 }
 
 template <typename T>
@@ -230,11 +232,12 @@ void testPrecond(T eps = T(1E-7), unsigned seed = 0, luint size = 20)
     Array<T> A;
 
     A = getPoorCondNumMatrix<T>(size, seed, T(10000000.));
-    A.numpy_output();
+    A.numpyOutput(); // std::ostream& stream = 
 
     Array<T> D_1, D_2;
     std::tie(D_1, A, D_2) = precondMatrix(A, 300, T(1e-8));
-    A.numpy_output();
+    A.numpyOutput(); // stream =
+    // UNUSED(stream);
 }
 
 template <typename T>
@@ -246,11 +249,12 @@ void testPrecondArticle(T eps = T(1E-7), unsigned seed = 0, luint size = 20)
     A.at({1, 0}) = T(1.); A.at({1, 1}) = T(1.58);
 
     // A = getPoorCondNumMatrix<T>(size, seed, T(10000000.));
-    A.numpy_output();
+    A.numpyOutput(); // std::ostream& stream = 
 
     Array<T> D_1, D_2;
     std::tie(D_1, A, D_2) = precondMatrix(A, 300, T(1e-8));
-    A.numpy_output();
+    A.numpyOutput(); // stream = 
+    // UNUSED(stream);
 }
 
 int main()
