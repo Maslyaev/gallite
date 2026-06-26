@@ -86,28 +86,28 @@ struct Domain1D{
              uint legendre_poly_order = 5);
 
     Domain1D(array::Array<G>& grid, // Implement optional integration method?
-             uint legendre_poly_order = 5);              
+             uint legendre_poly_order = 5, bool preserve_grid = false);
     
     void setFreqs(array::Array<G>& freqs);
 
     array::Array<G>& getFreqs();
 
-    luint size() const;
+    luint size(bool for_fft = false) const;
 
     G left() const;
 
-    G right() const;
+    G right(const bool for_fft = false) const;
 
     G at(lint idx) const;
 
     array::Array<G> discontinuities() const;
 
-    array::Array<G> getGrid() const;
+    array::Array<G> getGrid(const bool for_fft = false) const;
 
     G getStep() const;
 
     std::tuple<array::Array<G>, array::Array<G>, array::Array<G>>
-        valsFromFunc(std::function<G(G)> func, bool include_discont, G eps) const;
+        valsFromFunc(std::function<G(G)> func, bool include_discont, G eps, bool for_fft = false) const;
 };
 
 

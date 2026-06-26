@@ -165,7 +165,7 @@ luint Array<T>::get_flat_idx(index2d idx) const // TODO: rework logic!
     
     if (idx_1 >= this->shape[1])
     {
-        std::cout << idx_0 << " of " << this->shape[0] << " in array of size " << this->size_ << '\n';
+        std::cout << idx_1 << " of " << this->shape[1] << " in array of size " << this->size_ << '\n';
         throw std::runtime_error("Accessing element out of allocated range.");  
     }
     
@@ -602,7 +602,8 @@ Array<T> Array<T>::get_slice(slice_1D indexes) const
 
     lint end = std::get<1>(indexes);
     if (sgn(end) == -1 || sgn(end) == 0)
-        end = this->size() + end;
+        end = this->size() + end + 1;
+        
     lint step = std::abs(std::get<2>(indexes));
     lint begin = std::get<0>(indexes);
 
@@ -647,10 +648,10 @@ Array<T> Array<T>::get_slice(slice_1D indexes_i, slice_1D indexes_j) const
     lint end_j = std::get<1>(indexes_j);
 
     if (sgn(end_i) == -1 || sgn(end_i) == 0)
-        end_i = this->shape.at(0) + end_i;
+        end_i = this->shape.at(0) + end_i + 1;
 
     if (sgn(end_j) == -1 || sgn(end_j) == 0)
-        end_j = this->shape.at(0) + end_j;
+        end_j = this->shape.at(1) + end_j + 1;
 
     lint step_i = std::abs(std::get<2>(indexes_i));
     lint begin_i = std::get<0>(indexes_i);
@@ -668,6 +669,8 @@ Array<T> Array<T>::get_slice(slice_1D indexes_i, slice_1D indexes_j) const
     std::vector<luint> shape = {slice_size_i, slice_size_j};
     Array<T> res = zeros<T>(shape);
 
+    std::cout << slice_size_i << " - slice_size_i, slice_size_j - " << slice_size_j << '\n';
+
     for (luint i = 0; i < slice_size_i; i++)
     {
         for (luint j = 0; j < slice_size_j; j++)
@@ -676,7 +679,7 @@ Array<T> Array<T>::get_slice(slice_1D indexes_i, slice_1D indexes_j) const
                            static_cast <int> (std::get<2>(indexes_i) < 0) * (end_i   - i * step_i);
             luint j_full = static_cast <int> (std::get<2>(indexes_j) > 0) * (begin_j + j * step_j) +
                            static_cast <int> (std::get<2>(indexes_j) < 0) * (end_j   - j * step_j);
-
+            // std::cout << i_full << " " << j_full << " of " << slice_size_j << '\n'; 
             res.at({i, j}) = this->at({i_full, j_full});
         }
     }

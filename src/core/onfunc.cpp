@@ -92,9 +92,16 @@ T AbstractCoeff<T>::operator()(const T arg) const
 }
 
 template <typename T>
-array::Array<T>& AbstractCoeff<T>::getGridVals()
+array::Array<T> AbstractCoeff<T>::getGridVals(bool for_fft)
 {
-    return this->grid_points_val;
+    if (for_fft)
+    {
+        array::Array<T> temp = this->grid_points_val;
+        return temp.get_slice(std::make_tuple(0, -2, 1), std::make_tuple(0, -1, 1));
+
+    }
+    else
+        return this->grid_points_val;
 }
 
 template <typename T>
@@ -107,7 +114,7 @@ template <typename T>
 void AbstractCoeff<T>::setValuesOnDomain(const prod::Domain1D<T>& domain, bool include_discont, T eps)
 {
     std::tie(this->quad_points_val, this->grid_points_val, this->discont_based_val) = 
-        domain.valsFromFunc(this->func, include_discont, eps);
+        domain.valsFromFunc(this->func, include_discont, eps); // Check, of the values are really to be called for fft
 
     this->coeff_quad_points = 
         std::function<T(std::tuple<luint, luint>)>([arg_arr = &(this->quad_points_val)](std::tuple<luint, luint> arg)
@@ -115,7 +122,7 @@ void AbstractCoeff<T>::setValuesOnDomain(const prod::Domain1D<T>& domain, bool i
                                                        return (*arg_arr).at(arg);
                                                    });
 
-    this->coeff_init_end = 
+    this->coeff_main_nodes = 
         std::function<T(std::tuple<luint, luint>)>([arg_arr = &(this->grid_points_val)](std::tuple<luint, luint> arg)
                                                    {
                                                        return (*arg_arr).at(arg);
@@ -130,14 +137,17 @@ void AbstractCoeff<T>::setValuesOnDomain(const prod::Domain1D<T>& domain, bool i
 
 
 template <typename T>
-std::function<T(std::tuple<luint, luint>)> AbstractCoeff<T>::callOnDomain(int mode)
+std::function<T(std::tuple<luint, luint>)> AbstractCoeff<T>::callOnDomain(int mode, bool for_fft)
 {
+    if (for_fft && (mode == 0 || mode == 2))
+        throw std::runtime_error("CallOnDomain is called for fft, while requiring other, than on grid vals");
+
     switch (mode)
     {
     case 0:
         return this->coeff_quad_points;
     case 1:
-        return this->coeff_init_end;
+        return this->coeff_main_nodes;
     case 2:
         return this->coeff_discont_based;        
     default:

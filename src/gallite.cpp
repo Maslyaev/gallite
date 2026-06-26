@@ -684,32 +684,27 @@ std::pair<uint, std::vector<T>> getParamsFromSolution(const array::Array<T>& val
     array::Array<T> temp_params, parameters(0), values_periodized = values; 
     array::Array<T> tmatched_grid = array::matchTypes<T, G>(domain.getGrid());
     
-    luint dsize = domain.size();
+    luint dsize = domain.size(true);
     if (freq_num <= 0 || freq_num > dsize)
         freq_num = domain.size();
 
     if (freq_num % 2 == 1)
         freq_num += 1;
 
-    std::cout << "Calculating params from apriori solution: on " << domain.left() << " to " << domain.right() << '\n';
-
     std::vector<T> poly_coeffs_inv_order(eq_order + 1);
     for (uint pidx = 0; pidx < eq_order + 1; pidx++)
     {
-        std::cout << pidx << ": calc. of a_" << eq_order - pidx << "\n"; // << " : "
-
         poly_coeffs_inv_order.at(pidx) = (getFDDerivative(values, domain, false, eq_order - pidx) -
                                           getFDDerivative(values, domain, true,  eq_order - pidx)) /
                                         (domain.right() - domain.left());
 
         for (uint subidx = 0; subidx < pidx; subidx++)
         {
-            std::cout << subidx << ": pow " << pidx - subidx << " factor. " << pidx - subidx + 1 << "! \n"; // << " : "
-
             poly_coeffs_inv_order.at(pidx) -= poly_coeffs_inv_order.at(subidx) * 
-                                             T(std::pow(domain.right() - domain.left(), pidx - subidx)) /
+                                             T(std::pow(domain.right() - domain.left(), pidx - subidx)) / // True
                                              T(fourier::factorialStraight(pidx - subidx + 1));
         }
+
         array::Array<T> tmp_arr = tmatched_grid.power(eq_order + 1 - pidx);
         T tmp = poly_coeffs_inv_order.at(pidx);
         tmp_arr = tmp * tmp_arr / T(fourier::factorialStraight(eq_order + 1 - pidx));
@@ -719,9 +714,7 @@ std::pair<uint, std::vector<T>> getParamsFromSolution(const array::Array<T>& val
     std::reverse(poly_coeffs_inv_order.begin(), poly_coeffs_inv_order.end());
     temp_params.from_vector(poly_coeffs_inv_order);
 
-    std::cout << "-------------------------------- values_period --------------------------------\n";
-    values_periodized.numpyOutput();
-    array::Array<T> fftcomp = fourier::fft<T>(values_periodized) / T(dsize); // Check types & misc info
+    array::Array<T> fftcomp = fourier::fft<T>(values_periodized.get_slice(std::make_tuple(0, -2, 1))) / T(dsize); // Check types & misc info
 
     parameters.append(fftcomp.get_slice(std::make_tuple(0, luint(freq_num/2), 1)));
     parameters.append(fftcomp.get_slice(std::make_tuple(dsize - luint(freq_num/2), dsize, -1)));
@@ -830,7 +823,7 @@ PyObject* galliteSolve(PyObject *pyequation, PyObject *pygrid, PyObject *pycondi
         return NULL;
     }
 
-    gallite::prod::Domain1D<G> domain(grid.second, legendre_poly_ord);
+    gallite::prod::Domain1D<G> domain(grid.second, legendre_poly_ord, true);
 
     std::cout << "Grid initialized\n";
 
@@ -858,13 +851,14 @@ PyObject* galliteSolve(PyObject *pyequation, PyObject *pygrid, PyObject *pycondi
 
     std::cout << "Condidtions initialized!\n";
 
-    G cappa_coeff = G(2.) * equation::getPI<G>() / (domain.right() + domain.getStep() - domain.left());
+    G cappa_coeff = G(2.) * equation::getPI<G>() / (domain.right() - domain.left()); // + domain.getStep()
     array::Array<G> corr_grid = (domain.grid - domain.grid.at(0)) * cappa_coeff;
-    domain = prod::Domain1D<G>(corr_grid, legendre_poly_ord);
+    domain = prod::Domain1D<G>(corr_grid, legendre_poly_ord, true);
     std::cout << "Corrected domain: from " << domain.left() << " to " << domain.right() << '\n';
-    
-    gallite::array::Array<G> freqs_init = fourier::fftfreq<G>(domain.size(),  
-                                                             (domain.right() - domain.left()) / domain.size());
+    std::cout << "Diff: " << domain.getStep() << " vs " << (domain.right(true) - domain.left()) / G(domain.size(true)) << '\n';
+
+    gallite::array::Array<G> freqs_init = fourier::fftfreq<G>(domain.size(true),  
+                                                              domain.getStep());
 
     domain.setFreqs(freqs_init);
 
@@ -891,10 +885,10 @@ PyObject* galliteSolve(PyObject *pyequation, PyObject *pygrid, PyObject *pycondi
                                                                                     equations.second,
                                                                                     numpy,
                                                                                     torch);
-        std::cout << "State in general interface: \n";
-        for (auto const& val : apriori_params.second)
-            std::cout << val << ' ';
-        std::cout << '\n';
+        // std::cout << "State in general interface: \n";
+        // for (auto const& val : apriori_params.second)
+        //     std::cout << val << ' ';
+        // std::cout << '\n';
         integrator.setAproriSolution(equations.second, apriori_params.second, apriori_used_as_initials);
     }
     else

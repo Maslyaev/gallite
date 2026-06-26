@@ -195,9 +195,9 @@ template <typename T>
 array::Array<T> fftfreq(luint n, T d)
 {
     array::Array<T> components(n);
-    std::cout << "in fftfreq d " << d << " n " << n << " to " ;//  '\n';
+    // std::cout << "in fftfreq d " << d << " n " << n << " to " ;//  '\n';
     d = d * static_cast <T> (n);
-    std::cout << "d' = " << d << '\n';
+    // std::cout << "d' = " << d << '\n';
     if (n % 2 == 0)
     {
         for (luint i = 0; i <= n/2 - 1; i++)
@@ -215,8 +215,8 @@ array::Array<T> fftfreq(luint n, T d)
             components.at(components.size() - i) = - static_cast <T> (i) / d;
     }
 
-    std::cout << "----------------- fftfreq -----------------\n";
-    components.numpyOutput();
+    // std::cout << "----------------- fftfreq -----------------\n";
+    // components.numpyOutput();
     return components;
 }
 
@@ -434,22 +434,18 @@ void CorrectedFourierSeries<T, G>::setPolynomialComps(uint order, const prod::Do
                                                       std::vector<basisfunc::Monomial<T, G>> heaviside_comp
                                                       )
 {
-    // a_n.reserve(this->order + 1);
     if (polynomial_comp.empty())
     {
         polynomial_terms.reserve(this->order + 1);
-        std::cout << "In setPolynomialComps of CorrectedFourierSeries:\n"; 
 
         for (uint idx = 0; idx < this->order + 1; idx++)
         {
             T val = T(1.)/static_cast <T> (factorialStraight(idx + 1));
-            std::cout << idx << ' ' << val << '\n'; 
 
             function<T(G)> polynomial_callable = [val](G arg){UNUSED(arg); return val;};
             polynomial_terms.push_back(basisfunc::Monomial<T, G>(idx + 1, polynomial_callable));
         }
         polynomial_terms.shrink_to_fit();
-        
     }
     else
     {
@@ -486,8 +482,6 @@ void CorrectedFourierSeries<T, G>::setPolynomialComps(uint order, const prod::Do
             heaviside_terms = heaviside_comp;
         }
     }
-    
-    // std::cout << "Setting polynomial part with " << polynomial_comp.size() << " poly. terms and " << heaviside_comp.size() << " heaviside terms\n";
 }
 
 template <typename T, typename G>
@@ -659,7 +653,7 @@ std::tuple<function<T(G)>, T, uint> CorrectedFourierSeries<T, G>::getHarmonicFac
         return std::make_tuple(harmonic_terms[index].intrinsic_coeff, harmonic_terms[index].exponent, uint(0));
     else
         return std::make_tuple(function<T(G)>([diff_ord, exp=harmonic_terms[index].exponent, 
-                                               coeff=harmonic_terms[index].intrinsic_coeff]
+                                               coeff=harmonic_terms[index].intrinsic_coeff] // std::cout << "gGF: " << coeff(arg) << ' ' << std::pow(exp, T(diff_ord)) << '\n'; 
                                               (G arg){return coeff(arg) * std::pow(exp, T(diff_ord));}),
                                harmonic_terms[index].exponent, uint(0));
 }

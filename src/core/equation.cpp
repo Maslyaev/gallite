@@ -95,9 +95,9 @@ ParamInitializer<T, G>::ParamInitializer(luint param_count, uint var_name, const
                                          const std::vector<operators::BoundaryCond<G, T>>& operators, luint n_freq)
 : param_count(param_count), domain(domain)
 {
-    luint dsize = domain.size();
+    luint dsize = domain.size(true);
     if (n_freq <= 0 || n_freq > dsize)
-        n_freq = domain.size();
+        n_freq = domain.size(true);
     
     for (operators::BoundaryCond<G, T> const& bc : operators)
     {
@@ -111,7 +111,7 @@ ParamInitializer<T, G>::ParamInitializer(luint param_count, uint var_name, const
     {
         if (dirichlet_bc.size() == 1)
         {    
-            Array<T> fparams = fourier::fft<T>(array::full_like<T, G>(domain.grid, dirichlet_bc.at(0).value))/T(dsize);
+            Array<T> fparams = fourier::fft<T>(array::full_like<T, G>(domain.getGrid(true), dirichlet_bc.at(0).value))/T(dsize);
                          
             parameters.append(fparams.get_slice(std::make_tuple(luint(0), luint(n_freq/2), 1)));
             parameters.append(fparams.get_slice(std::make_tuple(dsize - luint(n_freq/2), dsize, -1)));
@@ -144,9 +144,9 @@ ParamInitializer<T, G>::ParamInitializer(luint param_count, uint var_name, const
     {
         if (dirichlet_bc.size() == 1)
         {
-            Array<G> grid = domain.grid;
+            Array<G> grid = domain.getGrid(true);
             Array<T> interp_vals = array::matchTypes<T, G>(grid);
-            interp_vals = interp_vals.apply([b = dirichlet_bc.at(0).value, k = neumann_bc.at(0).value, pos = domain.grid.at(0)]
+            interp_vals = interp_vals.apply([b = dirichlet_bc.at(0).value, k = neumann_bc.at(0).value, pos = domain.left()]
                                             (T arg)
                                             {return (arg - pos) * k + b;});
             
@@ -284,7 +284,7 @@ template <typename T, typename G>
 T Factor<T, G>::operator()(G arg, map<uint, fourier::CorrectedFourierSeries<T, G>> *series,
                            uint d_ord, luint param_idx, uint d_var) const
 {
-    if (d_ord > 0)
+    if (d_ord == 1)
     {
         if (std::find(vars.begin(), vars.end(), d_var) != vars.end())
         {
@@ -297,7 +297,7 @@ T Factor<T, G>::operator()(G arg, map<uint, fourier::CorrectedFourierSeries<T, G
                 T fval = func_on_factor->getDeriv(createFuncArgs(arg, series),
                                                   vars[arg_idx], deriv_orders[arg_idx]);
 
-                std::tuple<std::function<T(G)>, T, uint> temp = series->at(vars.at(arg_idx)).getFactor(param_idx, d_ord);
+                std::tuple<std::function<T(G)>, T, uint> temp = series->at(vars.at(arg_idx)).getFactor(param_idx, 0); // FIX ME!!! d_ord -> 0
 
                 T pow_factor;
                 if (this->pow > 1)
@@ -329,7 +329,11 @@ T Factor<T, G>::operator()(G arg, map<uint, fourier::CorrectedFourierSeries<T, G
         return std::pow((*func_on_factor)(createFuncArgs(arg, series)), T(this->pow));
     }
     else
-        throw std::runtime_error("Negative derivatives orders are not supported, and method call can be made only by error");
+    {
+        std::cout << "Got d_ord = " << d_ord << '\n';
+        throw std::runtime_error("Factor<T, G>::operator() must be called only with d_ord == 0 or 1, ");
+    }
+        // throw std::runtime_error("Derivatives of orders, other than  are not supported, and method call can be made only by error");
 }
 
 
@@ -402,6 +406,8 @@ T Term<T, G>::operator()(G arg, map<uint, fourier::CorrectedFourierSeries<T, G>>
 {
     if (d_ord > 0)
     {
+        // std::cout << "Processing Term<T, G>::operator(): " << d_ord << " param_idx " << param_idx << " at " << arg << " - ";
+
         if (std::any_of(factors.begin(), factors.end(), [d_var](const Factor<T, G>& arg){return arg.checkVarPresence(d_var);}))
         {
             T non_dep_part(1.);
@@ -428,7 +434,8 @@ T Term<T, G>::operator()(G arg, map<uint, fourier::CorrectedFourierSeries<T, G>>
                 val += fval;
             }
 
-            val *= non_dep_part;            
+            val *= non_dep_part;
+
             return val * coeff_const_part * T((*coeff_eval_part)(arg));
         }
         else
@@ -471,7 +478,7 @@ template <typename T, typename G>
 EquationIndepPart<T, G>::EquationIndepPart(std::vector<Term<T, G>*> terms, const prod::Domain1D<G>& domain, luint n_freq)
 {
     if (n_freq == 0 || n_freq > domain.size())
-        n_freq = domain.size();
+        n_freq = domain.size(true);
 
     elementary_callables.reserve(terms.size());
 
@@ -481,13 +488,12 @@ EquationIndepPart<T, G>::EquationIndepPart(std::vector<Term<T, G>*> terms, const
         elementary_callables.push_back(std::move(temp_func));
     }
 
-    luint dsize = domain.grid.size();
+    luint dsize = domain.size(true);
     array::Array<T> partsum = array::zeros<T>(dsize), tempvals;
     array::Array<G> gridvals;
     for (Term<T, G>* const& term : terms)
     {
-        gridvals = term->coeff_eval_part->getGridVals();
-
+        gridvals = term->coeff_eval_part->getGridVals(true);
         tempvals = array::matchTypes<T, G>(gridvals.squeeze());
 
         partsum = term->coeff_const_part * tempvals + partsum; 
@@ -552,7 +558,7 @@ T UnreducedPartEval<T, G>::operator()(G arg) const // volatile
         val += term->operator()(arg, this->series, this->d_ord, this->p_idx, this->key);
     }
 
-    return val;    
+    return val;
 }
 
 template <typename T, typename G>
@@ -585,10 +591,13 @@ UnreducedPart<T, G>::UnreducedPart(std::vector<Term<T, G>> terms,
     {
         empty = false;
 
-        if (n_freq == 0 || n_freq > domain.size())
+        if (n_freq == 0 || n_freq > domain.size(true))
             n_freq = domain.freqs.size();
 
+        // this->n_
         fft_comp = Array<T>(n_freq);
+        std::cout << "In UnreducedPart<T, G>::UnreducedPart constr: " << n_freq << " and " << domain.size() << '\n';
+        std::cout << "fft_comp.size() " << fft_comp.size() << '\n';
 
         this->series = series;
     }
@@ -633,15 +642,23 @@ void UnreducedPart<T, G>::update() // Recalculate FFT, based on the new paramete
 {
     if (!empty)
     {
-        Array<T> fft_comp_full = this->eval_func.apply(domain.grid);
-            
+        luint n_freq = this->nFreq();
+        Array<T> fft_comp_full = this->eval_func.apply(domain.getGrid(true));
+
+        // std::cout << "------------------------ UnreducedPart equation part vals ------------------------\n";
+        // fft_comp_full.numpyOutput();
+
+
         fft_comp_full = fourier::fft(fft_comp_full);
 
         fft_comp = Array<T>(0);
-        fft_comp.append(fft_comp_full.get_slice(std::make_tuple(0, luint(this->nFreq()/2), 1)));
-        fft_comp.append(fft_comp_full.get_slice(std::make_tuple(fft_comp_full.size() - luint(this->nFreq()/2),
+        fft_comp.append(fft_comp_full.get_slice(std::make_tuple(0, luint(n_freq/2), 1)));
+        fft_comp.append(fft_comp_full.get_slice(std::make_tuple(fft_comp_full.size() - luint(n_freq/2),
                                                                 fft_comp_full.size(), -1)));
 
+        // std::cout << "------------------------ fft_comp ------------------------\n";
+        // fft_comp.numpyOutput();
+                                                                
         // Calculate discrepancy of the operator's partial derivatives & its fft
         grad_fft_comp = std::vector<Array<T>>();
 
@@ -651,12 +668,16 @@ void UnreducedPart<T, G>::update() // Recalculate FFT, based on the new paramete
         {
             fft_comp_full = this->grad_funcs.at(p_idx).apply(domain.grid);
 
+            // std::cout << "------------------------ grad_fft_comp before fft at " << p_idx << " ------------------------\n";
+            // fft_comp_full.numpyOutput();       
+
             fft_comp_full = fourier::fft(fft_comp_full);
 
             Array<T> temp(0);
-            temp.append(fft_comp_full.get_slice(std::make_tuple(0, luint(this->nFreq()/2), 1)));
-            temp.append(fft_comp_full.get_slice(std::make_tuple(fft_comp_full.size() - luint(this->nFreq()/2),
+            temp.append(fft_comp_full.get_slice(std::make_tuple(0, luint(n_freq/2), 1)));
+            temp.append(fft_comp_full.get_slice(std::make_tuple(fft_comp_full.size() - luint(n_freq/2),
                                                                 fft_comp_full.size(), -1)));
+                                                         
             grad_fft_comp.push_back(temp);
         }
     }
@@ -762,8 +783,6 @@ void Equation<T, G>::setSeries(map<uint, fourier::CorrectedFourierSeries<T, G>> 
     unreduced_part = UnreducedPart<T, G>(unreduced_part_terms, solution_series, domain, n_freq);
     unreduced_part.setEvalFunc();
     unreduced_part_terms.clear();
-
-    // unreduced_part.setSeries(solution_series, n_freq);
 }
 
 template <typename T, typename G>
@@ -914,9 +933,6 @@ pair<T, std::vector<T>>
 
         multiplier_idx = std::find(keys.begin(), keys.end(), calc_term->first) - keys.begin();
 
-        // if (python_exec)
-        //     state = PyGILState_Ensure();
-
         eval_func_exp_part = fourier::constructExpPart<T, G>(calc_term->second);
 
         eval_func_coeff_part = calc_coeff->second;
@@ -1024,8 +1040,6 @@ pair<T, std::vector<T>>
     auto calc_term = multipl_calc_terms.begin();
     auto calc_coeff = multipl_calc_grid_coeffs.begin();    
 
-    // TODO: rework in a manner, similar to getODParamMultipliers
-
     PyThreadState *_save = NULL; bool python_exec = Py_IsInitialized();
     std::vector<basisfunc::TermExpEvalPart<T, G>> eval_func_exp_part;
     std::vector<std::pair<T, std::function<G(std::tuple<luint, luint>)>>> eval_func_coeff_part;    
@@ -1059,10 +1073,10 @@ pair<T, std::vector<T>>
 
         for (term_idx = 0; term_idx < eval_func_exp_part.size(); term_idx++)
         {
-            right_sum += eval_func_coeff_part.at(term_idx).first*eval_func_exp_part.at(term_idx)(right)*
+            right_sum += eval_func_coeff_part.at(term_idx).first * eval_func_exp_part.at(term_idx)(right)*
                          eval_func_coeff_part.at(term_idx).second(std::make_pair(1, 0));
 
-            left_sum += eval_func_coeff_part.at(term_idx).first*eval_func_exp_part.at(term_idx)(left)*
+            left_sum += eval_func_coeff_part.at(term_idx).first * eval_func_exp_part.at(term_idx)(left)*
                         eval_func_coeff_part.at(term_idx).second(std::make_pair(0, 0));
         }
         

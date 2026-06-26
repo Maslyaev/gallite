@@ -43,7 +43,7 @@ std::tuple<Array<G>, Array<T>> getDummySeries(gallite::prod::Domain1D<T> domain,
                                               int series_nonzero_elem_idx = 0,
                                               T series_nonzero_elem_val = T(1.))
 {
-    Array<G> freqs = gallite::fourier::fftfreq(domain.grid.size(), domain.grid.at(1) - domain.grid.at(0));
+    Array<G> freqs = gallite::fourier::fftfreq(domain.size(true), domain.grid.at(1) - domain.grid.at(0));
     Array<T> fft_comps = zeros_like(freqs);
     fft_comps.at(series_nonzero_elem_idx) = series_nonzero_elem_val;
 
@@ -84,7 +84,7 @@ void runCalculationsTest()
     // Construct series and pass it to the factor in order to evaluate the factor's values
 
     CorrectedFourierSeries<T, G> series('u', 1, domain, freqs.vals, false);
-    PARAMARR(T) params = fft_comps/T(domain.size());
+    PARAMARR(T) params = fft_comps/T(domain.size(true));
     std::cout << "Series parameters: ";
     for (long unsigned int idx = 0; idx < params.size(); idx++)
         std::cout << freqs.at(idx) << ' ' << fft_comps.at(idx) << " | ";
@@ -170,7 +170,7 @@ void runEquationTest()
 
     CorrectedFourierSeries<T, G> series('u', 1, domain, freqs.vals, false);
 
-    PARAMARR(T) params = fft_comps/T(domain.size()); params.append(zeros<T>(2));
+    PARAMARR(T) params = fft_comps/T(domain.size(true)); params.append(zeros<T>(2));
     PARAMREF(T) ref(params.begin(), params.end());
 
     series.setCoeffRef(ref); 

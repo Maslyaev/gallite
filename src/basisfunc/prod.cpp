@@ -255,6 +255,10 @@ Domain1D<G>::Domain1D(G left, G right,
                       uint legendre_poly_order) //  = 5
 {
     grid = array::Array<G>(discontinuities.size() + 2);
+
+    // G grid_step = discontinuities.at(1) - discontinuities.at(0); 
+    // implement grid regularity check
+
     grid.at(0) = left; 
     grid.at(grid.size() - 1) = right;
     for (luint discont_idx = 0; discont_idx < discontinuities.size(); discont_idx++)
@@ -265,15 +269,27 @@ Domain1D<G>::Domain1D(G left, G right,
 
 template <typename G>
 Domain1D<G>::Domain1D(array::Array<G>& grid,
-                      uint legendre_poly_order) //  = 5
+                      uint legendre_poly_order, bool preserve_grid) //  = 5
 : grid(grid)
 {
+    if (!preserve_grid)
+    {
+        G step = grid.at(1) - grid.at(0);
+        array::Array<G> final_node(1);
+        final_node.at(0) = grid.at(-1) + step;
+        
+        this->grid.append(final_node);
+    }
+    std::cout << "Initialized domain with size: " << this->grid.size() << " and right point " << this->grid.at(-1) << '\n';
     interp_polynomial = LegendrePoly<G>(legendre_poly_order);
 }
 
 template <typename G>
 void Domain1D<G>::setFreqs(array::Array<G>& freqs)
 {
+    if (freqs.size() != this->size(true))
+        throw std::runtime_error("Mismatching number of fourier frequencies and nodes.");
+
     this->freqs = freqs;
 }
 
@@ -284,9 +300,12 @@ array::Array<G>& Domain1D<G>::getFreqs()
 }
     
 template <typename G>
-luint Domain1D<G>::size() const
+luint Domain1D<G>::size(bool for_fft) const
 {
-    return grid.size();
+    if (for_fft)
+        return grid.size() - 1;
+    else
+        return grid.size();
 }
 
 template <typename G>
@@ -296,9 +315,12 @@ G Domain1D<G>::left() const
 }
 
 template <typename G>
-G Domain1D<G>::right() const
+G Domain1D<G>::right(const bool for_fft) const
 {
-    return grid.at(grid.size()-1);
+    if (for_fft)
+        return grid.at(grid.size()-2);
+    else
+        return grid.at(grid.size()-1);
 }
 
 template <typename G>
@@ -308,9 +330,12 @@ G Domain1D<G>::at(lint idx) const
 }
 
 template <typename G>
-array::Array<G> Domain1D<G>::getGrid() const
+array::Array<G> Domain1D<G>::getGrid(const bool for_fft) const
 {
-    return grid;
+    if (for_fft)
+        return grid.get_slice(std::make_tuple(0, -2, 1)); // WEAK SPOT grid.size()
+    else
+        return grid;
 }
 
 template <typename G>
@@ -339,24 +364,33 @@ array::Array<G> Domain1D<G>::discontinuities() const
 
 template <typename G>
 std::tuple<array::Array<G>, array::Array<G>, array::Array<G>> 
-    Domain1D<G>::valsFromFunc(const std::function<G(G)> func, bool include_discont, G eps) const
+    Domain1D<G>::valsFromFunc(const std::function<G(G)> func, bool include_discont,
+                              G eps, bool for_fft) const
 {
     if (include_discont && (std::abs(eps) > std::abs((this->grid.at(1) - this->grid.at(0))/G(2.))))
         throw std::runtime_error("EPS exceeds grid step, calculations terminated due to high expected error.");
 
-    std::vector<luint> shape = {this->size() - 1, this->interp_polynomial.order};
+    std::vector<luint> shape = {this->size() - 1 - (1 * int(for_fft)), this->interp_polynomial.order};
     array::Array<G> coeff_vals_legendre = array::zeros<G>(shape);
     array::Array<G> point_based_diffs;
 
-    shape = {this->size(), 1};
+    shape = {this->size() - (1 * int(for_fft)), 1};
     array::Array<G> grid_points_val = array::zeros<G>(shape);
     
     for (luint loc_idx = 0; loc_idx < this->size(); loc_idx++)
+    {
+        if (for_fft && (this->size() - 1 == loc_idx))
+            break;
+
         grid_points_val.at(std::make_tuple(loc_idx, 0)) = func(this->grid.at(loc_idx));
+    }
 
     // TODO: consider implementing vectorized calls via PyObject_Vectorcall(...)
     for (luint subdomain_idx = 0; subdomain_idx < this->size() - 1; subdomain_idx++)
     {
+        if (for_fft && (this->size() - 2 == subdomain_idx))
+            break;
+
         G v_plus((this->grid.at(subdomain_idx+1) + this->grid.at(subdomain_idx))/G(2.));
         G v_minus((this->grid.at(subdomain_idx+1) - this->grid.at(subdomain_idx))/G(2.));
         
@@ -370,10 +404,13 @@ std::tuple<array::Array<G>, array::Array<G>, array::Array<G>>
 
     if (include_discont)
     {
-        shape = {this->size() - 2, 2};
+        shape = {this->size() - 2  - (1 * int(for_fft)), 2};
         point_based_diffs = array::zeros<G>(shape);
         for (luint discont_loc_idx = 0; discont_loc_idx < this->size() - 2; discont_loc_idx++)
         {
+            if (for_fft && (discont_loc_idx == this->size() - 3))
+                break;
+
             point_based_diffs.at(std::make_tuple(discont_loc_idx, 0)) = func(this->grid.at(discont_loc_idx + 1) - eps);
             point_based_diffs.at(std::make_tuple(discont_loc_idx, 1)) = func(this->grid.at(discont_loc_idx + 1) + eps);
         }
@@ -391,10 +428,10 @@ template <typename T, typename G>
 T integrate(const std::function<T(G)>& func, const Domain1D<G>& domain)
 {
     // Implement logic for integration on [0, 2*pi], not [0, 2*pi - delta]
-    G step(domain.grid.at(1) - domain.grid.at(0)); // We shall assume uniform steps
     luint subdomain_idx;
     luint gs = domain.grid.size();
     array::Array<T> temp_val(gs-1);
+    G step = domain.getStep();
 
     // #pragma omp parallel for shared(domain, func, step, temp_val, gs) private(subdomain_idx)
     for (subdomain_idx = 0; subdomain_idx < gs - 1; subdomain_idx++)
@@ -402,7 +439,6 @@ T integrate(const std::function<T(G)>& func, const Domain1D<G>& domain)
         temp_val.at(subdomain_idx) = (func(domain.grid.at(subdomain_idx+1)) + func(domain.grid.at(subdomain_idx))) * T(step);
     }
     
-    temp_val += (func(domain.grid.at(-1) + step) + func(domain.grid.at(-1))) * T(step);
 
     T integral_value = static_cast<T>(0.5) * temp_val.sum();
     
@@ -412,7 +448,6 @@ T integrate(const std::function<T(G)>& func, const Domain1D<G>& domain)
 template <typename T, typename G>
 T integrate_GQ(const std::function<T(G)>& func, const Domain1D<G>& domain)
 {
-    G step = domain.getStep();
     luint subdomain_idx;    
     luint gs = domain.grid.size();
     array::Array<T> temp_val(gs-1);
@@ -425,9 +460,6 @@ T integrate_GQ(const std::function<T(G)>& func, const Domain1D<G>& domain)
     }
 
     T integral_value = temp_val.sum();
-    integral_value += quad_integrate<T, G>(func, domain.interp_polynomial,
-                                           domain.grid.at(-1),
-                                           domain.grid.at(-1) + step);
     
     return integral_value;
 }
@@ -437,9 +469,6 @@ T integrate_GQ(const std::vector<basisfunc::TermExpEvalPart<T, G>>& func,
                const std::vector<std::pair<T, std::function<G(std::tuple<luint, luint>)>>>& grid_eval_part,
                const Domain1D<G>& domain)
 {
-    // G step = domain.getStep();
-
-    std::cout << "what a silly me, the most convoluted case!\n";
     luint subdomain_idx;    
     luint gs = domain.grid.size();
     array::Array<T> temp_val(gs-1);
@@ -454,13 +483,6 @@ T integrate_GQ(const std::vector<basisfunc::TermExpEvalPart<T, G>>& func,
                                                           domain.grid.at(subdomain_idx + 1));
     }
     T integral_value = temp_val.sum();
-
-    // integral_value += quad_integrate<T, G>(func,
-    //                                        grid_eval_part,
-    //                                        domain.interp_polynomial,
-    //                                        gs,
-    //                                        domain.grid.at(-1),
-    //                                        domain.grid.at(-1) + step);
 
     return integral_value;
 }

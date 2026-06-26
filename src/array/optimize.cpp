@@ -121,22 +121,15 @@ array::Array<T> newton_opt(
     {
         solvable.recalcJacobian(jacobian, position);
 
-        // if (epoch_idx == 0)
-        // {
-        //     std::cout << "------------- initial jacobian: -------------\n";
-        //     jacobian.numpyOutput();
-        // }
-
         if (levenberg_marquardt_on)
         {
-            T lambda_val(1E-3 * (epochs_max - epoch_idx - 1) / epochs_max);
+            T lambda_val(T(1E-4) * (T(epochs_max - epoch_idx - 1)) / T(epochs_max));
 
             jTj = jacobian.mmprod(jacobian, true);
             lbd = array::diag(jTj, false) * lambda_val; //  array::eye<T>(f_size, lambda_val);
-
+            
             jTj = jTj - lbd;
             
-
             param_increment = linalg::solve(jTj, array::mvprod(jacobian, discrep_val, true));
         }
         else
@@ -149,6 +142,7 @@ array::Array<T> newton_opt(
             param_multipl = solvable.getParamMultipliers(epoch_idx, epochs_max);
             param_increment = param_increment * param_multipl;
         }
+
         if (armijo_on)
         {
             T alpha = armijoBacktrackingLS<T, G, discrepancy_type, jacob_type>(solvable, discrep_val, jacobian,
@@ -158,7 +152,7 @@ array::Array<T> newton_opt(
         }
         else
         {
-            T alpha = 5E-1;
+            T alpha = 5E-1; // 5E-1;
             param_increment = alpha * param_increment;
         }        
 

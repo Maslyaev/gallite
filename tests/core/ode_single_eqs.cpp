@@ -417,8 +417,8 @@ void runIntegrateNonHomoODETestSimple() // Testing Integrate class & its functio
     unsigned int n_freq = 32;
     G step = grid.at(1) - grid.at(0);
     std::cout << "Grid with step " << step << " between " << grid.at(1) << " and " << grid.at(0) << '\n';  
-    gallite::array::Array<G> freqs_init = gallite::fourier::fftfreq<G>(domain.size(), 
-                                                                       (domain.right() - domain.left()) / domain.size());
+    gallite::array::Array<G> freqs_init = gallite::fourier::fftfreq<G>(domain.size(true), 
+                                                                       (domain.right(true) - domain.left()) / domain.size(true));
 
     std::map<unsigned int, gallite::fourier::CorrectedFourierSeries<T, G>> series;
 
@@ -433,7 +433,7 @@ void runIntegrateNonHomoODETestSimple() // Testing Integrate class & its functio
     Equation<T, G> eq = getMockEq3<T, G>();
     std::vector<Equation<T, G>> system{eq};
 
-    std::cout << "Before running test: domain size is " << domain.grid.size() << '\n';
+    std::cout << "Before running test: domain size is " << domain.size(true) << '\n';
 
     std::vector<unsigned int> vars{0}; std::vector<unsigned int> orders{2};
     Integrate<T, G> integrator(system, domain, bconds, n_freq, false); // vars, orders, 
@@ -447,7 +447,7 @@ void runIntegrateNonHomoODETestSimple() // Testing Integrate class & its functio
 
     std::cout << "value at left: " << domain.left() << ' ' << series.at(0)(domain.left()) << '\n';
     std::cout << (series.at(0)(domain.grid.at(1)) - series.at(0)(domain.grid.at(0)))/(domain.grid.at(1) - domain.grid.at(0)) << '\n';
-    std::cout << "value at right: " << domain.right() << ' ' << series.at(0)(domain.right()) << '\n';
+    std::cout << "value at right: " << domain.right(true) << ' ' << series.at(0)(domain.right(true)) << '\n';
     std::cout << "Inside the domain: \n";
     
     for (auto const& point : domain.grid)
@@ -469,8 +469,8 @@ void runIntegrateSimpleODETest() // Testing Integrate class & its functionality,
     unsigned int n_freq = 64;
     G step = grid.at(1) - grid.at(0);
     std::cout << "Grid with step " << step << " between " << grid.at(1) << " and " << grid.at(0) << '\n';  
-    gallite::array::Array<G> freqs_init = gallite::fourier::fftfreq<G>(domain.size(), 
-                                                                       (domain.right() - domain.left()) / domain.size());
+    gallite::array::Array<G> freqs_init = gallite::fourier::fftfreq<G>(domain.size(true), 
+                                                                       (domain.right(true) - domain.left()) / domain.size(true));
 
     std::map<unsigned int, gallite::fourier::CorrectedFourierSeries<T, G>> series;
 
@@ -532,8 +532,8 @@ void runZeroingCoeffODETest() // Testing Integrate class & its functionality, no
     unsigned int n_freq = 32;
     G step = grid.at(1) - grid.at(0);
     std::cout << "Grid with step " << step << " between " << grid.at(1) << " and " << grid.at(0) << '\n';  
-    gallite::array::Array<G> freqs_init = gallite::fourier::fftfreq<G>(domain.size(), 
-                                                                       (domain.right() - domain.left()) / domain.size());
+    gallite::array::Array<G> freqs_init = gallite::fourier::fftfreq<G>(domain.size(true), 
+                                                                       (domain.right(true) - domain.left()) / domain.size(true));
 
     std::map<unsigned int, gallite::fourier::CorrectedFourierSeries<T, G>> series;
 
@@ -595,8 +595,8 @@ void runIntegrateNonHomODETest() // Testing Integrate class & its functionality,
     unsigned int n_freq = 64;
     G step = grid.at(1) - grid.at(0);
     std::cout << "Grid with step " << step << " between " << domain.left() << " and " << domain.right() << '\n';  
-    gallite::array::Array<G> freqs_init = gallite::fourier::fftfreq<G>(domain.size(), 
-                                                                       (domain.right() - domain.left()) / domain.size());
+    gallite::array::Array<G> freqs_init = gallite::fourier::fftfreq<G>(domain.size(true), 
+                                                                       (domain.right(true) - domain.left()) / domain.size(true));
 
 
     std::cout << "Grid with step " << step << " between " << domain.left() << " and " << domain.right() << '\n';  

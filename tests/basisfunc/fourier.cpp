@@ -95,7 +95,7 @@ void runCFSTest(G eps = G(1E-10))
                                       gallite::basisfunc::getPI<G>(),
                                       internal_nodes, 4);
 
-    Array<G> test_grid = domain.grid;
+    Array<G> test_grid = domain.getGrid(true);
     std::function<T(G)> sine([](G arg){return std::sin(static_cast<T>(arg));});
     Array<G> freqs = fftfreq(test_grid.size(), test_grid.at(1) - test_grid.at(0));
     

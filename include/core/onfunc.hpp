@@ -37,14 +37,14 @@ class AbstractCoeff
 
     protected:
     array::Array<T> quad_points_val, grid_points_val, discont_based_val;
-    std::function<T(std::tuple<luint, luint>)> coeff_quad_points, coeff_init_end, coeff_discont_based;
+    std::function<T(std::tuple<luint, luint>)> coeff_quad_points, coeff_main_nodes, coeff_discont_based;
 
     std::function<T(const T)> func;
 
     public:
     AbstractCoeff();
 
-    array::Array<T>& getGridVals();
+    array::Array<T> getGridVals(bool for_fft);
 
     virtual std::function<T(const T)>& getEvalFunc();
 
@@ -54,7 +54,7 @@ class AbstractCoeff
 
     void setValuesOnDomain(const prod::Domain1D<T>& domain, bool include_discont = false, T eps = T(1E-7)); // virtual 
 
-    std::function<T(std::tuple<luint, luint>)> callOnDomain(int mode);
+    std::function<T(std::tuple<luint, luint>)> callOnDomain(int mode, bool for_fft = false);
 };
 
 template <typename T>
