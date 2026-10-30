@@ -5,6 +5,7 @@
 #include <stdexcept>
 #include <math.h>
 #include <iostream>
+#include <functional>
 
 #include "array/array.hpp"
 #include "array/linalg.hpp"
@@ -13,6 +14,7 @@
 #define UNUSED(x) (void)(x)
 #endif
 
+typedef long int lint;
 typedef long unsigned int luint;
 
 typedef std::complex<float> complexf;
@@ -37,25 +39,31 @@ const char* linalg_exception::what() const throw()
 // __attribute__((optimize("O0")))
 // Implement LUP with full pivoting
 #pragma GCC push_options
-#pragma GCC optimize ("O0")
+#pragma GCC optimize ("no-fast-math")  // Used to be ("O0")
 template <typename T>
 std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Array<T>& A, bool det_check){
+    UNUSED(det_check);
     luint n = A.shape[0];
     int permute_pow = 1;
     array::Array<luint> P = array::Array<luint>(n);
-
-    array::Array<T> A_copy;
-    A_copy = A;
 
     for (luint idx = 0; idx < n; idx++)
     {
         P.at(idx) = idx;
     }
-    T err_tol = static_cast <T> (1E-12);    
+
+    T err_tol;
+    if constexpr (std::is_same_v<T, complexf>)
+        err_tol = static_cast <T> (std::numeric_limits<float>::epsilon());
+    else if constexpr (std::is_same_v<T, complexd>)
+        err_tol = static_cast <T> (std::numeric_limits<double>::epsilon());
+    else if constexpr (std::is_same_v<T, complexdd>)
+        err_tol = static_cast <T> (std::numeric_limits<long double>::epsilon());
+    else
+        err_tol = std::numeric_limits<T>::epsilon();
 
     array::Array<T> corr = array::zeros_like(A);
 
-    auto err_tol_val = std::abs(err_tol);
     for (luint idx_k = 0; idx_k < n; idx_k++)
     {
         T p(0.);
@@ -70,10 +78,9 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Arr
             }
         }
         
-        if (std::abs(p) < err_tol_val)
+        if (std::abs(p) < std::abs(err_tol)) // err_tol_val)
         {
-            A.numpyOutput(); // std::ostream& stream = 
-            // UNUSED(stream);
+            A.numpyOutput(); 
             std::cout << "Singular matrix: p = " << p << " at " << idx_k << " less than tolearble error.\n";
             throw linalg_exception{"Singular matrix detected"};
         }
@@ -92,10 +99,7 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Arr
 
         for (luint idx_i = idx_k+1; idx_i < n; idx_i++)
         {
-            // A.at({idx_i, idx_k}) *= static_cast<T> (1.)/A.at({idx_k, idx_k});
-            // std::cout << "Dividing " << A.at({idx_i, idx_k});
             A.at({idx_i, idx_k}) = A.at({idx_i, idx_k}) / A.at({idx_k, idx_k});
-            // std::cout << " by " <<  A.at({idx_k, idx_k}) << " got " << A.at({idx_i, idx_k}) << '\n';
 
             for (luint idx_j = idx_k+1; idx_j < n; idx_j++)
             {
@@ -104,11 +108,7 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Arr
                 T z = t - A.at({idx_i, idx_j}); // Validate
 
                 corr.at({idx_i, idx_j}) = z - y;
-                // std::cout << z - y << ' ';
                 A.at({idx_i, idx_j}) = t;
-
-                // Introduce matrix of corrections and sums, examine inverse LU factorization
-                // A.at({idx_i, idx_j}) -= A.at({idx_i, idx_k}) * A.at({idx_k, idx_j});
             } 
         }
     }
@@ -119,7 +119,6 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Arr
 
     for (luint idx_i = 0; idx_i < n; idx_i++)
     {
-        // #pragma omp parallel for // pragma
         for (luint idx_j = 0; idx_j < n; idx_j++)
         {
             if (idx_i > idx_j)
@@ -133,72 +132,13 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Arr
         }
     }
 
-    if (det_check)
-    {
-        T det(permute_pow);
-        for (luint idx_i = 0; idx_i < n; idx_i++)
-            det *= U.at({idx_i, idx_i});
-
-        // if (std::abs(det) < std::abs(T(1e-4)))
-            // std::cout << "In LUP decompoition, input matrix has det(A) = " << det << '\n';
-    }
-
-
-    // array::Array<T> P_full = array::zeros_like(A);
-    // for (luint i = 0; i < P.size(); i++)
-    //     P_full.at({i, P.at(i)}) = T(1.);
-
-    // array::Array<T> temp = P_full.mmprod(L, true);
-    // temp = temp.mmprod(U);
-    // std::cout << "A_copy.at({0, 0})" << A_copy.at({0, 0}) << " and rec. " << temp.at({0, 0}) << '\n';
-
-    // temp = A_copy - temp;
-    // long double max_err(0.); //, correction(0.);
-
-    // for (luint i = 0; i < temp.shape.at(0); i++)
-    //     for (luint j = 0; j < temp.shape.at(1); j++)
-    //     {
-    //         // T y = T(std::abs(temp.at({i, j}))) / (A_copy.at({i, j}) + T(1E-9)); // - correction;
-    //         // // T t = avg_err + y;
-    //         // // T z = t - avg_err;
-    //         // // correction = z - y;
-    //         // avg_err = t;
-    //         T local_error = temp.at({i, j});
-
-    //         if constexpr(std::is_same_v<T, complexf> || std::is_same_v<T, complexd> || std::is_same_v<T, complexdd>)
-    //         {
-    //             if (max_err < static_cast<long double>(std::abs(local_error)))
-    //                 max_err = static_cast<long double>(std::abs(local_error));
-    //         }
-    //         else
-    //         {
-    //             if (max_err < static_cast<long double>(std::abs(local_error)))
-    //                 max_err = static_cast<long double>(std::abs(local_error));
-    //         }
-    //         // (T(std::abs(temp.at({i, j}))))
-    //     }
-    
-    // std::cout << "Reconstructed A with max error: " << max_err << '\n'; // avg_err / T(temp.size())
-
-    // std::cout << "after decomposition L: \n";
-    // L.numpyOutput();
-
-    // std::cout << "after decomposition U: \n";
-    // U.numpyOutput();
-
-    // std::cout << "after decomposition P: \n";
-    // P_full.numpyOutput();
-
-    // std::cout << "Just to double-check: P_flattened \n";
-    // P.numpyOutput();
-
     return std::make_tuple(L, U, P);
 }
 #pragma GCC pop_options
 
 
 template <typename T>
-std::tuple<array::Array<T>, array::Array<T>, array::Array<T>> diagScaling(array::Array<T>& A, array::Array<T>& b)
+array::Array<T> diagScaling(array::Array<T>& A, array::Array<T>& b) // , array::Array<T>, array::Array<T>>
 {
     /// Returning values and in-place modification just in case,,,
     std::function<T(T)> sqrt = [](T input){return std::sqrt(input);};
@@ -212,7 +152,7 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<T>> diagScaling(array:
 
     A = (D.mmprod(A)).mmprod(D);
     b = array::mvprod(D, b);
-    return std::make_tuple(A, b, D);
+    return D; //std::make_tuple(A, b, );
 }
 
 // template <typename T>
@@ -236,10 +176,9 @@ template <typename T>
 array::Array<T> solve(array::Array<T> A, array::Array<T> b){
     // Solve system Ax = b, using lup-algorithm
 
-    array::Array<T> D;
-    
     // A.numpyOutput();
-    std::tie(A, b, D) = diagScaling<T>(A, b);
+    array::Array<T> D = diagScaling<T>(A, b); // std::tie(A, b, D)
+
     // A.numpyOutput();
     auto [L, U, P] = lup<T>(A);
 
@@ -425,22 +364,22 @@ template std::tuple<array::Array<complexdd>, array::Array<complexdd>, array::Arr
 
 //
 
-template std::tuple<array::Array<float>, array::Array<float>, array::Array<float>>
+template array::Array<float> // std::tuple<array::Array<float>, array::Array<float>, >
     diagScaling(array::Array<float>& A, array::Array<float>& b);
 
-template std::tuple<array::Array<double>, array::Array<double>, array::Array<double>>
+template array::Array<double> // std::tuple<array::Array<double>, array::Array<double>, >
     diagScaling(array::Array<double>& A, array::Array<double>& b);
 
-template std::tuple<array::Array<long double>, array::Array<long double>, array::Array<long double>>
+template array::Array<long double> // std::tuple<array::Array<long double>, array::Array<long double>, >
     diagScaling(array::Array<long double>& A, array::Array<long double>& b);
 
-template std::tuple<array::Array<complexf>, array::Array<complexf>, array::Array<complexf>>
+template array::Array<complexf> // std::tuple<array::Array<complexf>, array::Array<complexf>, >
     diagScaling(array::Array<complexf>& A, array::Array<complexf>& b);
 
-template std::tuple<array::Array<complexd>, array::Array<complexd>, array::Array<complexd>> 
+template array::Array<complexd> // std::tuple<array::Array<complexd>, array::Array<complexd>, > 
     diagScaling(array::Array<complexd>& A, array::Array<complexd>& b);
 
-template std::tuple<array::Array<complexdd>, array::Array<complexdd>, array::Array<complexdd>>
+template array::Array<complexdd> // std::tuple<array::Array<complexdd>, , array::Array<complexdd>>
     diagScaling(array::Array<complexdd>& A, array::Array<complexdd>& b);
 
 

@@ -38,7 +38,9 @@ template <typename T>
 std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Array<T>& A, bool det_check = true);
 
 template <typename T>
-std::tuple<array::Array<T>, array::Array<T>, array::Array<T>> diagScaling(array::Array<T>& A, array::Array<T>& b);
+array::Array<T> diagScaling(array::Array<T>& A, array::Array<T>& b);
+
+// std::tuple<array::Array<T>, array::Array<T>, array::Array<T>> diagScaling(array::Array<T>& A, array::Array<T>& b);
 
 template <typename T>
 array::Array<T> solve(array::Array<T> A, array::Array<T> b);

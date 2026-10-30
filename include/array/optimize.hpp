@@ -50,8 +50,8 @@ array::Array<T> newton_opt(discrepancies::NonlinearSolvable<T, G, discrepancy_ty
 
 template <typename T, typename G, typename discrepancy_type, typename jacob_type>
 T armijoBacktrackingLS(discrepancies::NonlinearSolvable<T, G, discrepancy_type, jacob_type>& solvable,
-                       array::Array<T> func_vals, array::Array<T> jacobian,
-                       array::Array<T> init_params, array::Array<T> increment,
+                       array::Array<T>& func_vals, array::Array<T>& jacobian,
+                       array::Array<T>& init_params, array::Array<T>& increment,
                        T alpha, T rho, T c, uint iter_max = 4); // 1E1
 
 } // namespace gallite::optimize

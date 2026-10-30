@@ -3,7 +3,7 @@
 #include <iostream>
 
 #include <complex>
-#include <numeric>
+#include <algorithm>
 #include <functional>
 #include <math.h>
 
@@ -47,7 +47,7 @@ typedef std::complex<long double> complexdd;
 
 namespace gallite::optimize{
 
-constexpr ldouble PI = 3.14159265358979323846;
+constexpr ldouble PI = 3.14159265358979323846264338327950288L;
 
 template <typename T>
 T getPI()
@@ -79,7 +79,7 @@ T newton_opt(const std::function<T(T)>& func,
 {
     for (uint epoch_idx = 0; epoch_idx < epochs_max; epoch_idx++)
     {
-        if (std::abs(position) < std::abs(eps))
+        if (std::abs(func(position)) < std::abs(eps))
         {
             break;
         }
@@ -98,11 +98,11 @@ array::Array<T> newton_opt(
                            bool use_reference, array::Array<T> reference_position
                            )
 {
-    T abs_val; T prev_abs_val = 1e8; // Assert prev value to ludicrously large value
+    T abs_val; T prev_abs_val(1e8); // Assert prev value to ludicrously large value
 
     luint f_size = luint(solvable.fsize); // TODO: rework array logic for ints
     array::Array<T> discrep_val(f_size);
-    array::Array<T> jacobian({f_size, f_size});
+    array::Array<T> jacobian({f_size, f_size}); // Number of parameters and residuals is equal in solved problems.
 
     std::cout << "Running solution with levenberg-marquardt mode activ. flag: " << int(levenberg_marquardt_on) << ";\n"; 
 
@@ -115,20 +115,20 @@ array::Array<T> newton_opt(
 
     array::Array<T> lbd, jTj;
     array::Array<T> param_multipl, param_increment;
-    array::Array<T> ref_deviation;
+    // array::Array<T> ref_deviation;
+
+    T lambda_val(T(1E-2)); //  * (T(epochs_max - epoch_idx - 1)) / T(epochs_max));
 
     for (uint epoch_idx = 0; epoch_idx < epochs_max; epoch_idx++)
     {
         solvable.recalcJacobian(jacobian, position);
 
         if (levenberg_marquardt_on)
-        {
-            T lambda_val(T(1E-4) * (T(epochs_max - epoch_idx - 1)) / T(epochs_max));
-
+        {   
             jTj = jacobian.mmprod(jacobian, true);
             lbd = array::diag(jTj, false) * lambda_val; //  array::eye<T>(f_size, lambda_val);
             
-            jTj = jTj - lbd;
+            jTj = jTj + lbd; // TODO: check, if '-' here is correct, or not 
             
             param_increment = linalg::solve(jTj, array::mvprod(jacobian, discrep_val, true));
         }
@@ -147,7 +147,7 @@ array::Array<T> newton_opt(
         {
             T alpha = armijoBacktrackingLS<T, G, discrepancy_type, jacob_type>(solvable, discrep_val, jacobian,
                                                                                position, param_increment, T(1.), 
-                                                                               T(0.5), T(1E-3), 6);
+                                                                               T(0.5), T(1E-3), 7);
             param_increment = alpha * param_increment;
         }
         else
@@ -174,6 +174,10 @@ array::Array<T> newton_opt(
         
         std::function<T(T)> abs = std::function<T(T)>([](T arg){return T(std::abs(arg));});
         abs_val = discrep_val.apply(abs).sum();
+        if (std::abs(abs_val) < std::abs(prev_abs_val))
+            lambda_val *= 0.5;
+        else
+            lambda_val *= 2.0;                 
 
         std::cout << " Epoch " << epoch_idx << ' ' << abs_val << '\n';
         if (std::all_of(discrep_val.begin(), discrep_val.end(),
@@ -197,33 +201,29 @@ array::Array<T> newton_opt(
 
 template <typename T, typename G, typename discrepancy_type, typename jacob_type>
 T armijoBacktrackingLS(discrepancies::NonlinearSolvable<T, G, discrepancy_type, jacob_type>& solvable,
-                       array::Array<T> func_vals, array::Array<T> jacobian,
-                       array::Array<T> init_params, array::Array<T> increment,
+                       array::Array<T>& func_vals, array::Array<T>& jacobian,
+                       array::Array<T>& init_params, array::Array<T>& increment,
                        T alpha, T rho, T c, uint iter_max)
 {
     array::Array<T> params_new = (alpha * increment) + init_params;
-    array::Array<T> func_vals_incremented = func_vals;
-
-    // std::cout << "-------------- init_params vector -------------- \n";
-    // init_params.numpyOutput();
-    // std::cout << "-------------- params_new vector -------------- \n";
-    // params_new.numpyOutput();
+    array::Array<T> func_vals_neg = - func_vals;
+    array::Array<T> func_vals_incremented = - func_vals;
 
     solvable.update();
 
-    solvable.recalcValues(func_vals_incremented, params_new); // func_vals_incremented = 
+    solvable.recalcValues(func_vals_incremented, params_new);
 
-    array::Array<T> linear_shift = array::mvprod(jacobian, increment, true);
+    array::Array<T> linear_shift = array::mvprod(jacobian, increment, false);
 
-    uint reached_iter;
+    uint reached_iter = 0;
     for (uint iter_idx = 0; iter_idx < iter_max; iter_idx++)
     {
         array::Array<T> temp_shift = (c * alpha) * linear_shift;
 
         bool conv = true;
-        for (luint discr_idx = 0; discr_idx < func_vals.size(); discr_idx++)
+        for (luint discr_idx = 0; discr_idx < func_vals_neg.size(); discr_idx++)
         {
-            if (std::abs(func_vals_incremented.at(discr_idx)) >= std::abs(func_vals.at(discr_idx) + temp_shift.at(discr_idx)))
+            if (std::abs(func_vals_incremented.at(discr_idx)) >= std::abs(func_vals_neg.at(discr_idx) + temp_shift.at(discr_idx)))
             {
                 conv = false;
             }
@@ -238,7 +238,7 @@ T armijoBacktrackingLS(discrepancies::NonlinearSolvable<T, G, discrepancy_type, 
         params_new = (alpha * increment) + init_params;
 
         solvable.update();
-        solvable.recalcValues(func_vals_incremented, params_new); // func_vals_incremented = 
+        solvable.recalcValues(func_vals_incremented, params_new);
     }
     std::cout << "In armijo search: selected alpha = " << alpha << ", selected after iters: " << reached_iter << '\n'; 
     return alpha;
@@ -477,48 +477,48 @@ template complexf
     armijoBacktrackingLS<complexf, float, std::function<complexf(array::Array<complexf>)>, std::function<complexf(array::Array<complexf>)>>(
         discrepancies::NonlinearSolvable<complexf, float, std::function<complexf(array::Array<complexf>)>,
                                                std::function<complexf(array::Array<complexf>)>>& solvable,
-        array::Array<complexf> func_vals, array::Array<complexf> jacobian,
-        array::Array<complexf> init_params, array::Array<complexf> increment,
+        array::Array<complexf>& func_vals, array::Array<complexf>& jacobian,
+        array::Array<complexf>& init_params, array::Array<complexf>& increment,
         complexf alpha, complexf rho, complexf c, uint iter_max);    
 
 template complexf
     armijoBacktrackingLS<complexf, float, discrepancies::EvalFunc<complexf, float>, discrepancies::EvalJacob<complexf, float>>(
         discrepancies::NonlinearSolvable<complexf, float, discrepancies::EvalFunc<complexf, float>,
                                                discrepancies::EvalJacob<complexf, float>>& solvable,
-        array::Array<complexf> func_vals, array::Array<complexf> jacobian,
-        array::Array<complexf> init_params, array::Array<complexf> increment,
+        array::Array<complexf>& func_vals, array::Array<complexf>& jacobian,
+        array::Array<complexf>& init_params, array::Array<complexf>& increment,
         complexf alpha, complexf rho, complexf c, uint iter_max);    
 
 template complexd
     armijoBacktrackingLS<complexd, double, std::function<complexd(array::Array<complexd>)>, std::function<complexd(array::Array<complexd>)>>(
         discrepancies::NonlinearSolvable<complexd, double, std::function<complexd(array::Array<complexd>)>,
                                                std::function<complexd(array::Array<complexd>)>>& solvable,
-        array::Array<complexd> func_vals, array::Array<complexd> jacobian,
-        array::Array<complexd> init_params, array::Array<complexd> increment,
+        array::Array<complexd>& func_vals, array::Array<complexd>& jacobian,
+        array::Array<complexd>& init_params, array::Array<complexd>& increment,
         complexd alpha, complexd rho, complexd c, uint iter_max);    
 
 template complexd
     armijoBacktrackingLS<complexd, double, discrepancies::EvalFunc<complexd, double>, discrepancies::EvalJacob<complexd, double>>(
         discrepancies::NonlinearSolvable<complexd, double, discrepancies::EvalFunc<complexd, double>,
                                                discrepancies::EvalJacob<complexd, double>>& solvable,
-        array::Array<complexd> func_vals, array::Array<complexd> jacobian,
-        array::Array<complexd> init_params, array::Array<complexd> increment,
+        array::Array<complexd>& func_vals, array::Array<complexd>& jacobian,
+        array::Array<complexd>& init_params, array::Array<complexd>& increment,
         complexd alpha, complexd rho, complexd c, uint iter_max);    
 
 template complexdd
     armijoBacktrackingLS<complexdd, ldouble, std::function<complexdd(array::Array<complexdd>)>, std::function<complexdd(array::Array<complexdd>)>>(
         discrepancies::NonlinearSolvable<complexdd, ldouble, std::function<complexdd(array::Array<complexdd>)>,
                                                std::function<complexdd(array::Array<complexdd>)>>& solvable,
-        array::Array<complexdd> func_vals, array::Array<complexdd> jacobian,
-        array::Array<complexdd> init_params, array::Array<complexdd> increment,
+        array::Array<complexdd>& func_vals, array::Array<complexdd>& jacobian,
+        array::Array<complexdd>& init_params, array::Array<complexdd>& increment,
         complexdd alpha, complexdd rho, complexdd c, uint iter_max);    
 
 template complexdd
     armijoBacktrackingLS<complexdd, ldouble, discrepancies::EvalFunc<complexdd, ldouble>, discrepancies::EvalJacob<complexdd, ldouble>>(
         discrepancies::NonlinearSolvable<complexdd, ldouble, discrepancies::EvalFunc<complexdd, ldouble>, 
                                                discrepancies::EvalJacob<complexdd, ldouble>>& solvable,
-        array::Array<complexdd> func_vals, array::Array<complexdd> jacobian,
-        array::Array<complexdd> init_params, array::Array<complexdd> increment,
+        array::Array<complexdd>& func_vals, array::Array<complexdd>& jacobian,
+        array::Array<complexdd>& init_params, array::Array<complexdd>& increment,
         complexdd alpha, complexdd rho, complexdd c, uint iter_max);    
 
 } // namespace gallite::optimize
