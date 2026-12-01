@@ -47,9 +47,9 @@ inline std::complex<T> complexPow(const std::complex<T>& base, const uint& expon
 
 template <typename T> 
 class Array{
-    std::size_t dsize;
+    // std::size_t dsize;
     luint size_;
-    bool transposed_ = false;
+    // bool transposed_ = false;
 
     public:
     uint ndim;

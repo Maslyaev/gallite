@@ -91,7 +91,11 @@ inline std::complex<T> complexPow(const std::complex<T>& base, const uint& expon
 // Play with references vs. objects
 
 template <typename T> // Play with pointers vs object in template & corresponding
-Array<T>::Array(){}
+Array<T>::Array()
+{
+    luint size_ = 0;
+    uint ndim = 0;
+}
 
 template <typename T>
 Array<T>::Array(const Array<T>& other)
@@ -127,7 +131,6 @@ Array<T> Array<T>::copy() const
 template <typename T>
 Array<T> Array<T>::operator=(const Array<T>& other)
 {
-    this->dsize = other.dsize;
     this->size_ = other.size_;
 
     this->ndim = other.ndim;
@@ -339,7 +342,7 @@ Array<T> Array<T>::operator-()
 template <typename T>
 Array<T> Array<T>::operator*(Array<T>& arg)
 {
-    if (arg.ndim != this->ndim || arg.shape[0] != shape[0])
+    if (arg.ndim != this->ndim || this->shape != arg.shape)
     {
         throw std::invalid_argument{"Mismatching shapes of arrays are unsupported in elemwise multiplication operator."};
     }
@@ -370,7 +373,7 @@ Array<T> Array<T>::operator*(T arg)
 template <typename T>
 Array<T> Array<T>::operator/(Array<T>& arg)
 {
-    if (arg.shape[0] != shape[0])
+    if (this->shape != arg.shape)
     {
         std::cout << arg.shape[0] << " vs " << shape[0] << '\n';        
         throw std::invalid_argument{"Mismatching shapes of arrays are unsupported in summation operator."};
@@ -394,7 +397,7 @@ Array<T> Array<T>::operator/(T arg)
     Array<T> result = this->copy();
 
 
-    for (luint idx = 0; idx < shape[0]; idx++)
+    for (luint idx = 0; idx < size_; idx++) // shape[0]
     {
         result.vals[idx] /= arg;
     }
@@ -434,7 +437,7 @@ Array<T> Array<T>::power(uint exp)
 
 template <typename T>
 Array<T> Array<T>::operator+(Array<T>& arg){
-    if (arg.shape[0] != shape[0])
+    if (this->shape != arg.shape)
     {
         std::cout << arg.shape[0] << " vs " << shape[0] << '\n';        
         throw std::invalid_argument{"Mismatching shapes of arrays are unsupported in summation operator."};
@@ -457,7 +460,7 @@ Array<T> Array<T>::operator+(Array<T>& arg){
 template <typename T>
 Array<T> Array<T>::operator-(Array<T>& arg)
 {
-    if (arg.shape[0] != shape[0])
+    if (this->shape != arg.shape)
     {
         std::cout << arg.shape[0] << " vs " << shape[0] << '\n';
         throw std::invalid_argument{"Mismatching shapes of arrays are unsupported in summation operator."};
@@ -478,7 +481,7 @@ Array<T> Array<T>::operator-(Array<T>& arg)
 template <typename T>
 Array<T>& Array<T>::operator+=(Array<T>& arg)
 {
-    if (arg.shape[0] != shape[0])
+    if (this->shape != arg.shape)
     {
         std::cout << arg.shape[0] << " vs " << shape[0] << '\n';        
         throw std::invalid_argument{"Mismatching shapes of arrays are unsupported in summation operator."};
@@ -511,7 +514,7 @@ Array<T> Array<T>::operator+(T arg)
 template <typename T>
 Array<T>& Array<T>::operator+=(T arg)
 {
-    for (luint idx = 0; idx < shape[0]; idx++)
+    for (luint idx = 0; idx < size_; idx++)
     {
         this->vals[idx] += arg;
     }
@@ -526,7 +529,7 @@ Array<T> Array<T>::operator-(T arg)
 
     Array<T> result = this->copy();
 
-    for (luint idx = 0; idx < shape[0]; idx++)
+    for (luint idx = 0; idx < size_; idx++)
     {
         result.vals[idx] -= arg;
     }
@@ -537,7 +540,7 @@ Array<T> Array<T>::operator-(T arg)
 template <typename T>
 Array<T>& Array<T>::operator-=(T arg)
 {
-    for (luint idx = 0; idx < shape[0]; idx++)
+    for (luint idx = 0; idx < size_; idx++)
     {
         this->vals[idx]-= arg;
     }
