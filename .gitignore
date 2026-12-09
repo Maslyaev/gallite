@@ -30,3 +30,25 @@
 *.exe
 *.out
 *.app
+
+# Associated with VSCode and builds
+build/
+out/
+
+.vscode/
+*CMakeFiles/
+cmake_modules/
+*.cmake_modules
+*.tcl
+*.cmake
+*.make
+*.ts
+*.log
+*Makefile
+
+*CMakeCache.txt
+*CMakePresets.json
+
+*compile_commands.json
+
+Testing/Temporary/

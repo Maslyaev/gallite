@@ -1,0 +1,10 @@
+tests_interface 213 1.03893e-05
+tests_array_array 179 1.40703e-05
+tests_array_linalg 209 8.55713e-06
+tests_basisfunc_basis 209 1.24328e-05
+tests_basisfunc_fourier 165 4.46137e-05
+tests_basisfunc_prod 209 0.0246084
+tests_core_equation 213 1.12506e-05
+tests_core_operator 213 8.28256e-06
+tests_array_optimize 149 0.00161016
+---

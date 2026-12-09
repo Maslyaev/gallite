@@ -1,0 +1,154 @@
+Start testing: Feb 25 17:09 MSK
+----------------------------------------------------------
+1/9 Testing: tests_interface
+1/9 Test: tests_interface
+Command: "/home/mikemaslyaev/Documents/gallite/tests/tests_interface"
+Directory: /home/mikemaslyaev/Documents/gallite/tests
+"tests_interface" start time: Feb 25 17:09 MSK
+Output:
+----------------------------------------------------------
+Dazdingo! 1
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"tests_interface" end time: Feb 25 17:09 MSK
+"tests_interface" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/9 Testing: tests_array_array
+2/9 Test: tests_array_array
+Command: "/home/mikemaslyaev/Documents/gallite/tests/array/test_array"
+Directory: /home/mikemaslyaev/Documents/gallite/tests/array
+"tests_array_array" start time: Feb 25 17:09 MSK
+Output:
+----------------------------------------------------------
+Running test of array structures
+Running test of array structures
+Running test of array structures
+Running test of array structures
+Running test of array structures
+Running test of array structures
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"tests_array_array" end time: Feb 25 17:09 MSK
+"tests_array_array" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/9 Testing: tests_array_linalg
+3/9 Test: tests_array_linalg
+Command: "/home/mikemaslyaev/Documents/gallite/tests/array/test_linalg"
+Directory: /home/mikemaslyaev/Documents/gallite/tests/array
+"tests_array_linalg" start time: Feb 25 17:09 MSK
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"tests_array_linalg" end time: Feb 25 17:09 MSK
+"tests_array_linalg" time elapsed: 00:00:00
+----------------------------------------------------------
+
+4/9 Testing: tests_array_optimize
+4/9 Test: tests_array_optimize
+Command: "/home/mikemaslyaev/Documents/gallite/tests/array/test_optimize"
+Directory: /home/mikemaslyaev/Documents/gallite/tests/array
+"tests_array_optimize" start time: Feb 25 17:09 MSK
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.24 sec
+----------------------------------------------------------
+Test Passed.
+"tests_array_optimize" end time: Feb 25 17:09 MSK
+"tests_array_optimize" time elapsed: 00:00:00
+----------------------------------------------------------
+
+5/9 Testing: tests_basisfunc_basis
+5/9 Test: tests_basisfunc_basis
+Command: "/home/mikemaslyaev/Documents/gallite/tests/basisfunc/test_basis"
+Directory: /home/mikemaslyaev/Documents/gallite/tests/basisfunc
+"tests_basisfunc_basis" start time: Feb 25 17:09 MSK
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"tests_basisfunc_basis" end time: Feb 25 17:09 MSK
+"tests_basisfunc_basis" time elapsed: 00:00:00
+----------------------------------------------------------
+
+6/9 Testing: tests_basisfunc_fourier
+6/9 Test: tests_basisfunc_fourier
+Command: "/home/mikemaslyaev/Documents/gallite/tests/basisfunc/test_fourier"
+Directory: /home/mikemaslyaev/Documents/gallite/tests/basisfunc
+"tests_basisfunc_fourier" start time: Feb 25 17:09 MSK
+Output:
+----------------------------------------------------------
+.at(0)3.62396e-05
+.at(5)1.61228e-05
+.at(10)7.54893e-06
+.at(0)2.1819e-07
+.at(5)7.69715e-07
+.at(10)7.66632e-07
+.at(0)2.1819e-07
+.at(5)7.69715e-07
+.at(10)7.66632e-07
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"tests_basisfunc_fourier" end time: Feb 25 17:09 MSK
+"tests_basisfunc_fourier" time elapsed: 00:00:00
+----------------------------------------------------------
+
+7/9 Testing: tests_basisfunc_prod
+7/9 Test: tests_basisfunc_prod
+Command: "/home/mikemaslyaev/Documents/gallite/tests/basisfunc/test_prod"
+Directory: /home/mikemaslyaev/Documents/gallite/tests/basisfunc
+"tests_basisfunc_prod" start time: Feb 25 17:09 MSK
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   5.14 sec
+----------------------------------------------------------
+Test Passed.
+"tests_basisfunc_prod" end time: Feb 25 17:09 MSK
+"tests_basisfunc_prod" time elapsed: 00:00:05
+----------------------------------------------------------
+
+8/9 Testing: tests_core_equation
+8/9 Test: tests_core_equation
+Command: "/home/mikemaslyaev/Documents/gallite/tests/core/test_equation"
+Directory: /home/mikemaslyaev/Documents/gallite/tests/core
+"tests_core_equation" start time: Feb 25 17:09 MSK
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"tests_core_equation" end time: Feb 25 17:09 MSK
+"tests_core_equation" time elapsed: 00:00:00
+----------------------------------------------------------
+
+9/9 Testing: tests_core_operator
+9/9 Test: tests_core_operator
+Command: "/home/mikemaslyaev/Documents/gallite/tests/core/test_operator"
+Directory: /home/mikemaslyaev/Documents/gallite/tests/core
+"tests_core_operator" start time: Feb 25 17:09 MSK
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.00 sec
+----------------------------------------------------------
+Test Passed.
+"tests_core_operator" end time: Feb 25 17:09 MSK
+"tests_core_operator" time elapsed: 00:00:00
+----------------------------------------------------------
+
+End testing: Feb 25 17:09 MSK

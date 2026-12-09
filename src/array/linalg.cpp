@@ -1,0 +1,415 @@
+#include <vector>
+#include <map>
+#include <string>
+#include <tuple>
+#include <stdexcept>
+#include <math.h>
+#include <iostream>
+#include <functional>
+
+#include "types.hpp"
+
+#include "array/array.hpp"
+#include "array/linalg.hpp"
+
+
+namespace gallite::linalg{
+
+using namespace gallite::types;
+
+linalg_exception::linalg_exception(const std::string& msg)
+    : std::runtime_error(msg)
+{}
+
+linalg_exception::~linalg_exception() throw() {}
+
+const char* linalg_exception::what() const throw()
+{
+    return msg_.c_str();
+}
+
+// Possibly, delegate unoptimized logic into a separate function
+
+// __attribute__((optimize("O0")))
+// Implement LUP with full pivoting
+#pragma GCC push_options
+#pragma GCC optimize ("no-fast-math")  // Used to be ("O0")
+template <typename T>
+std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Array<T>& A, bool det_check){
+    UNUSED(det_check);
+    luint n = A.shape[0];
+    int permute_pow = 1;
+    array::Array<luint> P = array::Array<luint>(n);
+
+    for (luint idx = 0; idx < n; idx++)
+    {
+        P.at(idx) = idx;
+    }
+
+    T err_tol;
+    if constexpr (std::is_same_v<T, complexf>)
+        err_tol = static_cast <T> (std::numeric_limits<float>::epsilon());
+    else if constexpr (std::is_same_v<T, complexd>)
+        err_tol = static_cast <T> (std::numeric_limits<double>::epsilon());
+    else if constexpr (std::is_same_v<T, complexdd>)
+        err_tol = static_cast <T> (std::numeric_limits<long double>::epsilon());
+    else
+        err_tol = std::numeric_limits<T>::epsilon();
+
+    array::Array<T> corr = array::zeros_like(A);
+
+    for (luint idx_k = 0; idx_k < n; idx_k++)
+    {
+        T p(0.);
+        lint permute_k = -1;
+        
+        for (luint idx_i = idx_k; idx_i < n; idx_i++)
+        {
+            if (std::abs(A.at({idx_i, idx_k})) > std::abs(p))
+            {
+                p = A.at({idx_i, idx_k});
+                permute_k = static_cast<lint>(idx_i);
+            }
+        }
+        
+        if (std::abs(p) < std::abs(err_tol)) // err_tol_val)
+        {
+            A.numpyOutput(); 
+            std::cout << "Singular matrix: p = " << p << " at " << idx_k << " less than tolearble error.\n";
+            throw linalg_exception{"Singular matrix detected"};
+        }
+
+        if (permute_k >= 0)
+        {
+            // Check, if permute_pow *= -1 is really neccessary here, if permute_k == idx_k
+            permute_pow *= -1;
+
+            if (permute_k != static_cast<lint>(idx_k))
+            {
+                corr.swap(permute_k, idx_k, 0);
+                P.swap(permute_k, idx_k, 0);
+                A.swap(permute_k, idx_k, 0);
+            }
+        }
+        else
+        {
+            throw std::runtime_error("permute_k somehow is less, than 0");
+        }
+
+        for (luint idx_i = idx_k+1; idx_i < n; idx_i++)
+        {
+            A.at({idx_i, idx_k}) = A.at({idx_i, idx_k}) / A.at({idx_k, idx_k});
+
+            for (luint idx_j = idx_k+1; idx_j < n; idx_j++)
+            {
+                T y = - A.at({idx_i, idx_k}) * A.at({idx_k, idx_j}) - corr.at({idx_i, idx_j});
+                T t = A.at({idx_i, idx_j}) + y;
+                T z = t - A.at({idx_i, idx_j}); // Validate
+
+                corr.at({idx_i, idx_j}) = z - y;
+                A.at({idx_i, idx_j}) = t;
+            } 
+        }
+    }
+
+    array::Array<T> L = eye_like(A);
+
+    array::Array<T> U = zeros_like(A);
+
+    for (luint idx_i = 0; idx_i < n; idx_i++)
+    {
+        for (luint idx_j = 0; idx_j < n; idx_j++)
+        {
+            if (idx_i > idx_j)
+            {
+                L.at({idx_i, idx_j}) = A.at({idx_i, idx_j});
+            }
+            else
+            {
+                U.at({idx_i, idx_j}) = A.at({idx_i, idx_j});
+            }
+        }
+    }
+
+    return std::make_tuple(L, U, P);
+}
+#pragma GCC pop_options
+
+
+template <typename T>
+array::Array<T> diagScaling(array::Array<T>& A, array::Array<T>& b)
+{
+    if (A.ndim != 2)
+        throw std::runtime_error("Only a square matrix can be scaled here, got non-2D array.");
+    if (A.shape[0] != A.shape[1])
+        throw std::runtime_error("Only a square matrix can be scaled here. NRows and NCols mismatch.");
+
+    const luint n = A.shape[0];
+    if (b.size() != n)
+        throw std::runtime_error("Dimension mismatch between A and b in diagScaling.");
+
+    array::Array<T> d(n);
+    for (luint i = 0; i < n; i++)
+    {
+        auto diag_mag = std::sqrt(std::abs(A.vals[i * n + i]));
+        d.vals[i] = T(1.0) / (T(diag_mag) + T(1e-12));
+    }
+
+    for (luint i = 0; i < n; i++)
+    {
+        const T d_i = d.vals[i];
+        b.vals[i] *= d_i;
+
+        T* row = A.vals.data() + i * n;
+        for (luint j = 0; j < n; j++)
+        {
+            row[j] *= d_i * d.vals[j];
+        }
+    }
+
+    return d;
+}
+
+
+template <typename T>
+array::Array<T> solve(array::Array<T> A, array::Array<T> b){
+    // Solve system Ax = b, using lup-algorithm
+
+    array::Array<T> D = diagScaling<T>(A, b);
+
+    auto [L, U, P] = lup<T>(A);
+
+    if (L.shape[0] != b.size())
+        throw linalg_exception("Dims of matrix A and b mismatch, no solution can be produced.");
+
+    luint n = L.shape[0];
+    array::Array<T> x{n};
+    array::Array<T> y{n};
+
+    // forward substitution phase
+    for (luint idx_i = 0; idx_i < n; idx_i++)
+    {
+        if (idx_i == 0)
+        {
+            y.at(idx_i) = b.at(P.at(idx_i)); 
+        }
+        else
+        {
+            T subst_sum(0);
+            luint idx_j;
+                  
+            for (idx_j = 0; idx_j < idx_i; idx_j++)
+            {
+                subst_sum += y.at(idx_j) * L.at({idx_i, idx_j});
+            }
+            y.at(idx_i) = b.at(P.at(idx_i)) - subst_sum;
+        }
+    }
+
+    // backward substitution phase
+    for (luint idx_i = n-1; idx_i != static_cast<long unsigned>(-1); idx_i--)
+    {
+         if (idx_i == n-1)
+        {
+            x.at(idx_i) = y.at(idx_i) / U.at({idx_i, idx_i});
+        }        
+        else
+        {
+            T subst_sum(0.);
+            T subst_part(0.); 
+
+            for (luint idx_j = idx_i+1; idx_j < n; idx_j++)
+            {
+                subst_part += U.at({idx_i, idx_j}) * x.at(idx_j);
+            } 
+
+            {
+                subst_sum += subst_part;
+            }
+            x.at(idx_i) = (y.at(idx_i) - subst_sum) / U.at({idx_i, idx_i});
+
+        }
+    }
+    return D * x;
+    // return x; // array::mvprod(D, x);
+}
+
+// template <typename T>
+// array::Array<T> (array::Array<T> u, array::Array<T> v)
+
+template <typename T>
+array::Array<T> projection(const array::Array<T>& u, const array::Array<T>& v, const bool rows)
+{
+    if (rows)
+    {
+        if (u.shape.at(0) != 1 || v.shape.at(0) != 1)
+            throw std::runtime_error("Inputs to projection must be vectors, passed as 2D-arrays with 2nd unsqueezed dimension.");     
+    }
+    else
+    {
+        if (u.shape.at(1) != 1 || v.shape.at(1) != 1)
+            throw std::runtime_error("Inputs to projection must be vectors, passed as 2D-arrays with 2nd unsqueezed dimension.");        
+    }
+
+    
+    array::Array<T> res = u;
+    T vuprod = v.vvprod(u); T uuprod = u.vvprod(u);
+
+    res = (vuprod / uuprod) * res;
+    return res;
+}
+
+
+template <typename T>
+std::pair<int, array::Array<T>> GramSchmidtOrtho(const array::Array<T>& input, const bool rows)
+{
+    // Add linear independence check if neccessary
+
+    if (input.ndim != 2)
+        throw std::runtime_error("Only 2D-arrays, aka matrices, can be orthogonalized.");
+
+    if (input.shape.at(0) != input.shape.at(1))
+        throw std::runtime_error("Only square matrices, can be orthogonalized.");
+
+    array::Array<T> result, orthogonalized;
+    result = input;
+
+    if (rows)
+    {
+        for (luint i = 0; i < result.shape.at(0); i++)
+        {
+            
+            orthogonalized = input.get_slice(std::make_tuple(i, i+1, 1),
+                                             std::make_tuple(0, result.shape.at(1), 1));
+
+            for (luint j = 0; j < i; j++)
+            {
+                array::Array<T> proj = projection(result.get_slice(std::make_tuple(j, j+1, 1),
+                                                                   std::make_tuple(0, result.shape.at(1), 1)),
+                                                  orthogonalized, rows);
+
+                orthogonalized = orthogonalized - proj;
+            }
+            T norm_val = std::sqrt(orthogonalized.vvprod(orthogonalized));
+
+            orthogonalized = (T(1.) / norm_val) * orthogonalized;
+
+            result.set_slice(std::make_tuple(i, i+1, 1),
+                             std::make_tuple(0, result.shape.at(1), 1),
+                             orthogonalized);
+        }
+        return std::make_pair(1, result);
+    }
+    else
+    {
+        for (luint i = 0; i < result.shape.at(1); i++)
+        {
+            
+            orthogonalized = input.get_slice(std::make_tuple(0, result.shape.at(1), 1),
+                                             std::make_tuple(i, i+1, 1));
+
+            for (luint j = 0; j < i; j++)
+            {
+                array::Array<T> proj = projection(result.get_slice(std::make_tuple(0, result.shape.at(1), 1),
+                                                                   std::make_tuple(j, j+1, 1)),
+                                                  orthogonalized, rows);
+
+                orthogonalized = orthogonalized - proj;
+            }
+            T norm_val = std::sqrt(orthogonalized.vvprod(orthogonalized));
+
+            orthogonalized = (T(1.) / norm_val) * orthogonalized;
+            result.set_slice(std::make_tuple(0, result.shape.at(1), 1), 
+                            std::make_tuple(i, i+1, 1),
+                            orthogonalized);
+        }
+        return std::make_pair(1, result);
+    }
+}
+
+// Explicit instantiation for functions
+
+// LUP decomposition templates
+
+template std::tuple<array::Array<float>, array::Array<float>, array::Array<luint>>
+    lup<float>(array::Array<float>& A, bool det_check);
+
+template std::tuple<array::Array<double>, array::Array<double>, array::Array<luint>>
+    lup<double>(array::Array<double>& A, bool det_check);
+
+template std::tuple<array::Array<long double>, array::Array<long double>, array::Array<luint>>
+    lup<long double>(array::Array<long double>& A, bool det_check);
+
+template std::tuple<array::Array<complexf>, array::Array<complexf>, array::Array<luint>>
+    lup<complexf>(array::Array<complexf>& A, bool det_check);
+
+template std::tuple<array::Array<complexd>, array::Array<complexd>, array::Array<luint>>
+    lup<complexd>(array::Array<complexd>& A, bool det_check);
+
+template std::tuple<array::Array<complexdd>, array::Array<complexdd>, array::Array<luint>>
+    lup<complexdd>(array::Array<complexdd>& A, bool det_check);
+
+//
+
+template array::Array<float> // std::tuple<array::Array<float>, array::Array<float>, >
+    diagScaling(array::Array<float>& A, array::Array<float>& b);
+
+template array::Array<double> // std::tuple<array::Array<double>, array::Array<double>, >
+    diagScaling(array::Array<double>& A, array::Array<double>& b);
+
+template array::Array<long double> // std::tuple<array::Array<long double>, array::Array<long double>, >
+    diagScaling(array::Array<long double>& A, array::Array<long double>& b);
+
+template array::Array<complexf> // std::tuple<array::Array<complexf>, array::Array<complexf>, >
+    diagScaling(array::Array<complexf>& A, array::Array<complexf>& b);
+
+template array::Array<complexd> // std::tuple<array::Array<complexd>, array::Array<complexd>, > 
+    diagScaling(array::Array<complexd>& A, array::Array<complexd>& b);
+
+template array::Array<complexdd> // std::tuple<array::Array<complexdd>, , array::Array<complexdd>>
+    diagScaling(array::Array<complexdd>& A, array::Array<complexdd>& b);
+
+
+// system of linear equations solve template
+
+template array::Array<float> solve(array::Array<float> A, array::Array<float> b);
+
+template array::Array<double> solve(array::Array<double> A, array::Array<double> b);
+
+template array::Array<long double> solve(array::Array<long double> A, array::Array<long double> b);
+
+template array::Array<complexf> solve<complexf>(array::Array<complexf> A, array::Array<complexf> b);
+
+template array::Array<complexd> solve<complexd>(array::Array<complexd> A, array::Array<complexd> b);
+
+template array::Array<complexdd> solve<complexdd>(array::Array<complexdd> A, array::Array<complexdd> b);
+
+// simple projection
+
+template array::Array<float> projection(const array::Array<float>& u, const array::Array<float>& v, const bool rows);
+
+template array::Array<double> projection(const array::Array<double>& u, const array::Array<double>& v, const bool rows);
+
+template array::Array<long double> projection(const array::Array<long double>& u, const array::Array<long double>& v, const bool rows);
+
+template array::Array<complexf> projection(const array::Array<complexf>& u, const array::Array<complexf>& v, const bool rows);
+
+template array::Array<complexd> projection(const array::Array<complexd>& u, const array::Array<complexd>& v, const bool rows);
+
+template array::Array<complexdd> projection(const array::Array<complexdd>& u, const array::Array<complexdd>& v, const bool rows);
+
+// Gram-Schmidt orthogonalization
+
+template std::pair<int, array::Array<float>> GramSchmidtOrtho(const array::Array<float>& input, const bool rows);
+
+template std::pair<int, array::Array<double>> GramSchmidtOrtho(const array::Array<double>& input, const bool rows);
+
+template std::pair<int, array::Array<long double>> GramSchmidtOrtho(const array::Array<long double>& input, const bool rows);
+
+template std::pair<int, array::Array<complexf>> GramSchmidtOrtho(const array::Array<complexf>& input, const bool rows);
+
+template std::pair<int, array::Array<complexd>> GramSchmidtOrtho(const array::Array<complexd>& input, const bool rows);
+
+template std::pair<int, array::Array<complexdd>> GramSchmidtOrtho(const array::Array<complexdd>& input, const bool rows);
+
+}; // namespace gallite::linalg
