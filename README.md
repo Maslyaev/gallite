@@ -1,2 +1,2 @@
 # gallite
-Prototype of lightweight ODE and PDE solver, based on Galerkin methods
+Prototype of lightweight ODE (already) and PDE (not yet) solver, based on Galerkin methods
