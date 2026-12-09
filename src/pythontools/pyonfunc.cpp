@@ -4,24 +4,17 @@
 
 #include <Python.h>
 
+#include "types.hpp"
+
 #include "array/array.hpp"
 #include "pythontools/pythonmisc.hpp"
 #include "pythontools/pyonfunc.hpp"
 #include "pythontools/pyloaders.hpp"
 
-typedef unsigned int uint;
-typedef long unsigned int luint;
-
-typedef std::complex<float> complexf;
-typedef std::complex<double> complexd;
-typedef std::complex<long double> complexdd;
-
-#ifndef UNUSED
-#define UNUSED(x) (void)(x)
-#endif
-
 namespace gallite::pyonfuncs
 {
+
+using namespace gallite::types;
 
 template <typename T>
 TorchNNFunc<T>::TorchNNFunc() : input_count(0), output_count(0) {}

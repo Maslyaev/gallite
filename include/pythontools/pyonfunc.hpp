@@ -6,13 +6,15 @@
 
 #include <Python.h>
 
-#include <array/array.hpp>
+#include "types.hpp"
 
-typedef unsigned int uint;
-typedef long unsigned int luint;
+#include "array/array.hpp"
+
 
 namespace gallite::pyonfuncs
 {
+
+using namespace gallite::types;
 
 template <typename T>
 class TorchNNFunc

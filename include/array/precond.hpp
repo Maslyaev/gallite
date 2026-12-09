@@ -2,15 +2,16 @@
 
 #include <cstdlib>
 #include <cstddef>
-// #include <initializer_list>
 #include <vector>
+
+#include "types.hpp"
 
 #include "array/array.hpp"
 
-typedef long unsigned int luint;
-
 namespace gallite::precond
 {
+
+using namespace gallite::types;
 
 template <typename T>
 T norm(const array::Array<T>& A, int ord);

@@ -13,6 +13,8 @@
 #include <string>
 #include <filesystem>
 
+#include "types.hpp"
+
 #include "array/array.hpp"
 #include "array/optimize.hpp"
 
@@ -25,19 +27,10 @@
 
 #include "core/integrate.hpp"
 
-typedef unsigned int uint;
-// typedef long int lint;
-typedef long unsigned int luint;
-
-typedef std::complex<float> complexf;
-typedef std::complex<double> complexd;
-typedef std::complex<long double> complexdd;
-
-#ifndef UNUSED
-#define UNUSED(x) (void)(x)
-#endif
 
 namespace gallite::integrate{
+
+using namespace gallite::types;
 
 template <typename T, typename G>
 IntegratorLogger<T, G>::IntegratorLogger(std::string filename)
@@ -106,13 +99,13 @@ Integrate<T, G>::Integrate(std::vector<equation::Equation<T, G>>& equations, pro
     for (luint idx = 0; idx < luint(n_freq/2); idx++)
     {
         std::cout << (domain.right() - domain.left()) * freq.at(idx) << ' ';
-        harmonic_basis.push_back(basisfunc::Harmonic<T, G>( (domain.right() - domain.left()) * freq.at(idx)));
+        harmonic_basis.push_back(basisfunc::Harmonic<T, G>(2*gallite::equation::getPI<G>() * freq.at(idx)));
     }
 
     for (luint idx = 0; idx < luint(n_freq/2); idx++)
     {
         std::cout << (domain.right() - domain.left()) * freq.at(freq_size - 1 - idx) << ' ';
-        harmonic_basis.push_back(basisfunc::Harmonic<T, G>((domain.right() - domain.left()) * freq.at(freq_size - 1 - idx)));
+        harmonic_basis.push_back(basisfunc::Harmonic<T, G>(2*gallite::equation::getPI<G>() * freq.at(freq_size - 1 - idx)));
     }
     std::cout << '\n';
 
@@ -148,7 +141,7 @@ std::map<uint, fourier::CorrectedFourierSeries<T, G>> Integrate<T, G>::solve(lui
                                                                              bool armijo_on)
 {
     // In the further reworks after tests: merge logic with constructor's one and split into multiple methods.
-    newtonRaphsonSolve(T(1E-11), epochs, levenberg_marquardt_on, armijo_on);
+    newtonRaphsonSolve(1E-11, epochs, levenberg_marquardt_on, armijo_on);
     return series;
 }
 
@@ -215,7 +208,7 @@ void Integrate<T, G>::setDisrepancies(luint total_params,
         consistency_cond.at((1 + luint(include_heaviside) * (domain.grid.size()-2)) * eq_idx) =
             discrepancies::ConsistencyDiscrepancy<T, G>(series, equations.at(eq_idx),
                                                         std::make_pair(domain.left(),
-                                                                       domain.right()));
+                                                                       domain.right()), domain);
         consistency_cond.at((1 + luint(include_heaviside) * (domain.grid.size()-2)) * eq_idx).createLambdas();
         discrepancies_func.at(discr_idx) = consistency_cond.at((1 + luint(include_heaviside) *
                                                                 (domain.grid.size()-2)) * eq_idx).getEvalLambda();
@@ -235,7 +228,7 @@ void Integrate<T, G>::setDisrepancies(luint total_params,
                 consistency_cond.at((1+luint(include_heaviside) * (domain.grid.size()-2)) * eq_idx + discont_idx) = 
                     discrepancies::ConsistencyDiscrepancy<T, G>(series, equations.at(eq_idx), 
                                                                 std::make_pair(domain.grid.at(discont_idx) - EPS,
-                                                                               domain.grid.at(discont_idx) + EPS));
+                                                                               domain.grid.at(discont_idx) + EPS), domain);
                 consistency_cond.at((1+luint(include_heaviside) * (domain.grid.size()-2)) * 
                     eq_idx + discont_idx).createLambdas();
                 discrepancies_func.at(discr_idx) = 
@@ -389,8 +382,8 @@ void Integrate<T, G>::setAproriSolution(std::vector<equation::Equation<T, G>>& e
     apriori_used_as_initials = set_apriori_as_initials;
 
     apriori.from_vector_c(passed_apriori);
-    std::cout << "--------------------- Aprior solution trunk. FFT + polynomials: ---------------------\n";
-    apriori.numpyOutput();
+    // std::cout << "--------------------- Aprior solution trunk. FFT + polynomials: ---------------------\n";
+    // apriori.numpyOutput();
 
     if (apriori_used_as_initials)
     {
@@ -411,7 +404,7 @@ std::map<uint, fourier::CorrectedFourierSeries<T, G>>& Integrate<T, G>::getSerie
 }
 
 template <typename T, typename G>
-void Integrate<T, G>::newtonRaphsonSolve(T eps, luint epochs_max, bool levenberg_marquardt_on, bool armijo_on)
+void Integrate<T, G>::newtonRaphsonSolve(real_type_t<T> eps, luint epochs_max, bool levenberg_marquardt_on, bool armijo_on)
 {
     std::cout << "Initiating discrepancy & consistency equation solution with Newton-Raphson method on ";
     std::cout << epochs_max << " epochs and LM flag " << levenberg_marquardt_on << " .\n";

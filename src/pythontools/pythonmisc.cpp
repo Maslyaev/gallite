@@ -8,30 +8,13 @@
 
 #include <complex>
 #include <stdexcept>
-// #include <algorithm>
 
-typedef unsigned int uint;
-typedef long int lint;
-typedef long unsigned int luint;
-
-typedef std::complex<float> complexf;
-typedef std::complex<double> complexd;
-typedef std::complex<long double> complexdd;
-
-// #ifndef complexf
-// #define complexf std::complex<float>
-// #endif
-
-// #ifndef complexd
-// #define complexd std::complex<double>
-// #endif
-
-// #ifndef complexdd
-// #define complexdd std::complex<long double>
-// #endif
+#include "types.hpp"
 
 namespace gallite::pythontools
 {
+
+using namespace gallite::types;
 
 template <typename T>
 T pyComplex_AsTrueCComplex(PyObject* num)

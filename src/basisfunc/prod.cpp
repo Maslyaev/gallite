@@ -8,6 +8,8 @@
 #include <numeric>
 #include <Python.h>
 
+#include "types.hpp"
+
 #include "array/array.hpp"
 #include "array/linalg.hpp"
 #include "array/optimize.hpp"
@@ -15,15 +17,10 @@
 
 #include "basisfunc/prod.hpp"
 
-typedef unsigned int uint;
-typedef long unsigned int luint;
-
-typedef std::complex<float> complexf;
-typedef std::complex<double> complexd;
-typedef std::complex<long double> complexdd;
-
 
 namespace gallite::prod{
+
+using namespace gallite::types;
 
 constexpr float E = 2.7182818;
 
@@ -333,7 +330,7 @@ template <typename G>
 array::Array<G> Domain1D<G>::getGrid(const bool for_fft) const
 {
     if (for_fft)
-        return grid.get_slice(std::make_tuple(0, -2, 1)); // WEAK SPOT grid.size()
+        return grid.get_slice({0, static_cast<lint>(grid.size() - 1), 1});   // WEAK SPOT grid.size() std::make_tuple(0, -2, 1)
     else
         return grid;
 }
@@ -365,7 +362,7 @@ array::Array<G> Domain1D<G>::discontinuities() const
 template <typename G>
 std::tuple<array::Array<G>, array::Array<G>, array::Array<G>> 
     Domain1D<G>::valsFromFunc(const std::function<G(G)> func, bool include_discont,
-                              G eps, bool for_fft) const
+                              G eps, bool for_fft) const // 
 {
     if (include_discont && (std::abs(eps) > std::abs((this->grid.at(1) - this->grid.at(0))/G(2.))))
         throw std::runtime_error("EPS exceeds grid step, calculations terminated due to high expected error.");

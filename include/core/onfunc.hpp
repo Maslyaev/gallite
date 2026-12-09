@@ -11,15 +11,17 @@
 
 #include <Python.h>
 
+#include "types.hpp"
+
 #include "basisfunc/fourier.hpp"
 #include "basisfunc/prod.hpp"
 #include "pythontools/pyonfunc.hpp"
 
-typedef unsigned int uint;
-typedef long unsigned int luint;
 
 namespace gallite::onfunc
 {
+
+using namespace gallite::types;
 
 template <typename T>
 const std::function<T(T)> mapUfuncsCallable(const char *name);

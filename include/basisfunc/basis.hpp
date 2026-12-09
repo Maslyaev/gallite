@@ -5,16 +5,12 @@
 #include <math.h>
 #include <complex>
 
+#include "types.hpp"
 #include "array/array.hpp"
 
-typedef long int lint;
-typedef unsigned int uint;
-
-#ifndef UNUSED
-#define UNUSED(x) (void)(x)
-#endif
-
 namespace gallite::basisfunc{
+
+using namespace gallite::types;
 
 template <typename T>
 T getPI();

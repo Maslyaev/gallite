@@ -5,13 +5,14 @@
 #include <complex>
 #include <functional>
 
+#include "types.hpp"
+
 #include "array/array.hpp"
 #include "basisfunc/basis.hpp"
 
-typedef unsigned int uint;
-typedef long unsigned int luint;
-
 namespace gallite::prod{
+
+using namespace gallite::types;
 
 template <typename T>
 bool closeToInt(T value, T eps);

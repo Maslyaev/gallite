@@ -12,6 +12,8 @@
 #include <functional>
 #include <iostream>
 
+#include "types.hpp"
+
 #include "array/array.hpp"
 
 #include "core/equation.hpp"
@@ -20,6 +22,8 @@
 #include "pythontools/pyloaders.hpp"
 
 namespace gallite{
+
+using namespace gallite::types;
 
 void parseTermDictElem(PyObject* pylist, std::pair<uint, std::vector<std::vector<uint>>>& term_info); // maybe, switch to unsigned int?
 

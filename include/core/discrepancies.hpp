@@ -4,14 +4,16 @@
 #include <map>
 #include <functional>
 
+#include "types.hpp"
+
 #include "array/array.hpp"
 
 #include "core/equation.hpp"
 
-typedef unsigned int uint;
-typedef long unsigned int luint;
 
 namespace gallite::discrepancies{
+
+using namespace gallite::types;
 
 #ifndef unred_info_tuple
 #define unred_info_tuple(G) std::tuple<bool, bool, luint, std::pair<G, G>>
@@ -144,7 +146,7 @@ class ConsistencyDiscrepancy : public Discrepancy<T, G>{
 
     ConsistencyDiscrepancy(const std::map<uint, fourier::CorrectedFourierSeries<T, G>>& series,
                            const equation::Equation<T, G>& input_equation,
-                           std::pair<G, G> loc);
+                           std::pair<G, G> loc, const prod::Domain1D<G>& domain); // TODO: refactor loc into <luint, luint> 
 };
 
 

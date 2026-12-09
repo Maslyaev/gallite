@@ -9,28 +9,17 @@
 #include <stdexcept>
 #include <iostream>
 
+#include "types.hpp"
 
 #include "array/array.hpp"
 #include "pythontools/pythonmisc.hpp"
 #include "pythontools/pyloaders.hpp"
 
-typedef unsigned int uint;
-typedef long int lint;
-typedef long unsigned int luint;
-
-typedef std::complex<float> complexf;
-typedef std::complex<double> complexd;
-typedef std::complex<long double> complexdd;
-
-#ifndef UNUSED
-#define UNUSED(x) (void)(x)
-#endif
 
 namespace gallite::pyloaders
 {
 
-// PyObject* PyZero = PyLong_FromLong(0); // Where to implement Py_DecRef for these?
-// PyObject* PyOne = PyLong_FromLong(1);
+using namespace gallite::types;
 
 template <typename T>
 void vectorFromPyList(std::pair<uint, std::vector<T>>& res_vec, PyObject* pylist)

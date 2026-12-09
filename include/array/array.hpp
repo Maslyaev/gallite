@@ -10,46 +10,65 @@
 
 #include <iostream>
 
-// #ifndef uint
-// #define uint unsigned int
-// #endif
+#include "types.hpp"
 
-typedef unsigned int uint;
-typedef long int lint;
-typedef long unsigned int luint;
-
-// typedef std::tuple<luint, luint> index2d;
-typedef std::tuple<lint, lint> index2d; // aka uindex2d
-
-typedef std::tuple<lint, lint, lint> slice_1D;
-typedef std::tuple<std::tuple<lint, lint, lint>, std::tuple<lint, lint, lint>> slice_2D;
-
-// #ifndef lint
-// #define lint long int
-// #endif
-
-// #ifndef luint
-// #define luint long unsigned int
-// #endif
-
-// #define index2d std::tuple<lint, lint>
-// #define slice_1D std::tuple<lint, lint, lint>
-// #define slice_2D std::tuple<std::tuple<lint, lint, lint>, std::tuple<lint, lint, lint>>
 
 namespace gallite::array
 {
 
-template<typename T>
-inline std::complex<T> complexPow(const std::complex<T>& base, const std::complex<T>& exponent);
+using namespace gallite::types;
 
 template<typename T>
-inline std::complex<T> complexPow(const std::complex<T>& base, const uint& exponent);
+inline std::complex<T> complexPow(const std::complex<T>& base, const std::complex<T>& exponent)
+{
+    using HighPrec = long double;
+
+    HighPrec r = std::abs(static_cast <HighPrec> (base.real()) + 
+                          std::complex<HighPrec>(0., 1.) * static_cast <HighPrec> (base.imag()));
+    HighPrec theta = std::arg(static_cast <HighPrec> (base.real()) + 
+                              std::complex<HighPrec>(0., 1.) * static_cast <HighPrec> (base.imag()));
+    
+    // Use identity: (r * e^(iθ))^(a+bi) = exp((a+bi) * (ln(r) + iθ))
+    // = exp(a*ln(r) - b*θ + i(a*θ + b*ln(r)))
+    HighPrec ln_r = std::log(r);
+    HighPrec a = static_cast<HighPrec>(exponent.real());
+    HighPrec b = static_cast<HighPrec>(exponent.imag());
+
+    HighPrec real_exp = a * ln_r - b * theta;
+    HighPrec imag_exp = a * theta + b * ln_r;
+    
+    std::complex<HighPrec> result = std::exp(std::complex<HighPrec>(real_exp, imag_exp));
+    return std::complex<T>(static_cast<T>(result.real()), 
+                           static_cast<T>(result.imag())); // std::exp(std::complex<T>(real_exp, imag_exp));
+}
+
+template<typename T>
+inline std::complex<T> complexPow(const std::complex<T>& base, const uint& exponent)
+{
+    using HighPrec = long double;
+
+    HighPrec r = std::abs(static_cast <HighPrec> (base.real()) + 
+                          std::complex<HighPrec>(0., 1.) * static_cast <HighPrec> (base.imag()));
+    HighPrec theta = std::arg(static_cast <HighPrec> (base.real()) + 
+                              std::complex<HighPrec>(0., 1.) * static_cast <HighPrec> (base.imag()));
+    
+    // Use identity: (r * e^(iθ))^(a+bi) = exp((a+bi) * (ln(r) + iθ))
+    // = exp(a*ln(r) - b*θ + i(a*θ + b*ln(r)))
+    HighPrec ln_r = std::log(r);
+    HighPrec a = static_cast<HighPrec>(exponent);
+
+    HighPrec real_exp = a * ln_r;
+    HighPrec imag_exp = a * theta;
+    
+    std::complex<HighPrec> result = std::exp(std::complex<HighPrec>(real_exp, imag_exp));
+    return std::complex<T>(static_cast<T>(result.real()), 
+                           static_cast<T>(result.imag()));    
+}
+
 
 template <typename T> 
 class Array{
-    // std::size_t dsize;
     luint size_;
-    // bool transposed_ = false;
 
     public:
     uint ndim;
@@ -104,55 +123,51 @@ class Array{
 
     Array<T> operator-();
 
-    Array<T> operator*(Array<T>& arg);
+    Array<T> operator*(const Array<T>& arg);
 
-    Array<T> operator*(T arg);
+    Array<T> operator*(const T arg);
 
-    Array<T> operator/(Array<T>& arg);
+    Array<T> operator/(const Array<T>& arg);
 
-    Array<T> operator/(T arg);
+    Array<T> operator/(const T arg);
 
-    Array<T> power(uint exp);
+    Array<T> power(const uint exp);
 
-    Array<T> operator+(Array<T>& arg);
+    Array<T> operator+(const Array<T>& arg);
 
-    Array<T> operator-(Array<T>& arg);
+    Array<T> operator-(const Array<T>& arg);
 
-    Array<T>& operator+=(Array<T>& arg); 
+    Array<T>& operator+=(const Array<T>& arg); 
 
-    Array<T> operator+(T arg);
+    Array<T> operator+(const T arg);
 
-    Array<T>& operator+=(T arg);
+    Array<T>& operator+=(const T arg);
 
-    Array<T> operator-(T arg);
+    Array<T> operator-(const T arg);
 
-    Array<T>& operator-=(T arg);
+    Array<T>& operator-=(const T arg);
 
-    T& at(lint index);
+    T& at(const lint index);
 
-    T at(lint index) const;    
+    T at(const lint index) const;    
 
-    T& at(index2d index);
+    T& at(const index2d index);
 
-    T at(index2d index) const;
+    T at(const index2d index) const;
 
-    Array<T> get_slice(slice_1D indexes) const;
+    Array<T> get_slice(const slice_1D indexes) const;
 
-    // Array<T>& get_slice(slice_1D indexes);
+    Array<T> get_slice(const slice_1D indexes_i, const slice_1D indexes_j) const;
 
-    Array<T> get_slice(slice_1D indexes_i, slice_1D indexes_j) const;
+    void set_slice(const slice_1D indexes, const Array<T>& values);
 
-    // Array<T>& get_slice(slice_1D indexes_i, slice_1D indexes_j);
-
-    void set_slice(slice_1D indexes, const Array<T>& values);
-
-    void set_slice(slice_1D indexes_i, slice_1D indexes_j, const Array<T>& values);
+    void set_slice(const slice_1D indexes_i, const slice_1D indexes_j, const Array<T>& values);
 
     void append(const Array<T>& arg);
 
-    void push_back(T elem);
+    void push_back(const T elem);
 
-    void numpyOutput(std::ostream& stream = std::cout);  // std::ostream&  = std::ostream()
+    void numpyOutput(std::ostream& stream = std::cout) const;  // std::ostream&  = std::ostream()
 
     T vvprod(const Array<T>& arg) const;
 
@@ -174,16 +189,16 @@ template <typename T, typename U>
 Array<T> apply(const Array<U>& arg, const std::function<T(U)>& func);
 
 template <typename T> 
-Array<T> default_constructor(std::vector<luint> shape, T value);
+Array<T> default_constructor(const std::vector<luint> shape, T value);
 
 template <typename T, typename V> 
 Array<T> full_like(const Array<V>& like, T value);
 
 template <typename T> 
-Array<T> zeros(luint shape);
+Array<T> zeros(const luint shape);
 
 template <typename T> 
-Array<T> zeros(std::vector<luint> shape);
+Array<T> zeros(const std::vector<luint> shape);
 
 template <typename T> 
 Array<T> zeros_like(const Array<T>& like);
@@ -215,14 +230,14 @@ Array<T> operator+(T a, Array<T>& b);
 template <typename T> 
 Array<T> operator*(T a, Array<T>& b);
 
-template <typename T> 
-Array<T> operator-(Array<T>& a, Array<T>& b);
+// template <typename T> 
+// Array<T> operator-(Array<T>& a, Array<T>& b);
 
 template <typename T> 
 Array<T> operator-(T a, Array<T>& b);
 
-template <typename T> 
-Array<T> operator/(Array<T>& a, Array<T>& b);
+// template <typename T> 
+// Array<T> operator/(Array<T>& a, Array<T>& b);
 
 template <typename T> 
 Array<T> operator/(T a, Array<T>& b);
@@ -232,5 +247,8 @@ bool is_close(const Array<T>& a, const Array<T>& b, T eps = static_cast<T>(1E-7)
 
 template <typename T> 
 Array<T> mvprod(const Array<T>& matrix, const Array<T>& vector, bool transpose_m = false);
+
+template <typename T>
+real_type_t<T> norm2(const Array<T> vec, bool squared);
 
 } // namespace gallite::array

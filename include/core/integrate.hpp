@@ -11,6 +11,8 @@
 #include <fstream>
 #include <string>
 
+#include "types.hpp"
+
 #include "array/array.hpp"
 #include "array/optimize.hpp"
 
@@ -21,19 +23,10 @@
 #include "core/discrepancies.hpp"
 #include "core/equation.hpp"
 
-typedef unsigned int uint;
-typedef long int lint;
-typedef long unsigned int luint;
 
 namespace gallite::integrate{
 
-#ifndef PARAMARR
-#define PARAMARR(T) array::Array<T>
-#endif
-
-#ifndef PARAMREF
-#define PARAMREF(T) std::vector<std::reference_wrapper<T>>
-#endif
+using namespace gallite::types;
 
 template <typename T, typename G>
 class IntegratorLogger
@@ -109,7 +102,7 @@ class Integrate
 
     void setLogger();
 
-    void newtonRaphsonSolve(T eps, luint epochs_max = 1E5, bool levenberg_marquardt_on = true, bool armijo_on = false);
+    void newtonRaphsonSolve(real_type_t<T> eps, luint epochs_max = 1E5, bool levenberg_marquardt_on = true, bool armijo_on = false);
 
     PARAMARR(T)& getParams();
 

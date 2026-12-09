@@ -8,6 +8,8 @@
 #include <complex>
 #include <memory>
 
+#include "types.hpp"
+
 #include "array/array.hpp"
 #include "array/linalg.hpp"
 // #include "array/optimize.hpp"
@@ -19,14 +21,10 @@
 #include "core/operator.hpp"
 #include "core/onfunc.hpp"
 
-typedef long unsigned int luint;
-typedef unsigned int uint;
-
-// #ifndef DEFFUNC
-// #define DEFFUNC(T) std::function<T(T)>
-// #endif
 
 namespace gallite::equation{
+
+using namespace gallite::types;
 
 template <typename T>
 constexpr std::function<T(T)> map_ufuncs_callable(const char * name); // static 
@@ -269,7 +267,8 @@ class Equation
     std::pair<T, std::vector<T>> getCParamMultipliers(const std::map<uint, 
                                                                      fourier::CorrectedFourierSeries<T, G>>& series,
                                                       const std::vector<std::vector<std::pair<uint, luint>>>& keys,
-                                                      G left, G right) const;
+                                                      G left, G right, 
+                                                      const prod::Domain1D<G>& domain) const;
 };
 
 template <typename T, typename G>

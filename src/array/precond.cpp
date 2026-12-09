@@ -6,26 +6,17 @@
 #include <math.h>
 #include <iostream>
 
-// #include <quadmath.h>
-// typedef __float128 quad;
+#include "types.hpp"
 
 #include "array/array.hpp"
 #include "array/linalg.hpp"
 
-typedef long unsigned int luint;
-
-typedef std::complex<float> complexf;
-typedef std::complex<double> complexd;
-typedef std::complex<long double> complexdd;
-
-#ifndef UNUSED
-#define UNUSED(x) (void)(x)
-#endif
-
-#include "array/array.hpp"
 #include "array/precond.hpp"
 
+
 namespace gallite::precond{
+
+using namespace gallite::types;
 
 template <typename T>
 T norm(const array::Array<T>& A, int ord){
@@ -110,6 +101,23 @@ template <typename T>
 std::tuple<array::Array<T>, array::Array<T>, array::Array<T>> precondMatrix(const array::Array<T>& arg, 
                                                                             const uint iter_max, const T eps)
 {
+    // Implement non-square matrix logic:
+    //
+    // Non-square matrix bugs in precondMatrix
+    // Location: src/array/precond.cpp:113-114, 131, 141
+    //
+    // Issues:
+    // D_R and D_C are allocated with zeros_like(arg) ($M \times N$) instead of $M \times M$ 
+    // and $N \times N$ (contradicting D_1 = eye(shape[0]) and D_2 = eye(shape[1])).
+    // Line 131 slices {0, res.shape.at(0), 1} for columns instead of res.shape.at(1).
+    // Line 141 loops over D_1.shape.at(1) instead of D_2.shape.at(0) (or res.shape.at(1)).
+    // Never checks arg.ndim == 2.
+    //
+    // Fix: Represent D_R and D_C as 1D vectors of lengths arg.shape[0] and arg.shape[1], and validate arg.ndim == 2.
+
+    if (arg.ndim != 2)
+        throw std::runtime_error("Preconditioner is implemented only for square matrices.");
+
     array::Array<T> D_R = array::zeros_like(arg);
     array::Array<T> D_C = array::zeros_like(arg);
     

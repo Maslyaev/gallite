@@ -16,6 +16,8 @@
 #include <iostream>
 #include <type_traits>
 
+#include "types.hpp"
+
 #include "array/array.hpp"
 #include "basisfunc/fourier.hpp"
 
@@ -30,15 +32,9 @@
 #include "gallite.hpp"
 
 
-typedef unsigned int uint;
-typedef long unsigned int luint;
-
-typedef std::complex<float> complexf;
-typedef std::complex<double> complexd;
-typedef std::complex<long double> complexdd;
-
-
 namespace gallite{
+
+using namespace gallite::types;
 
 void parseTermDictElem(PyObject* pylist, std::pair<uint, std::vector<std::vector<uint>>>& term_info) // maybe, switch to unsigned int?
 {
@@ -526,7 +522,7 @@ std::pair<uint, std::vector<operators::BoundaryCond<G, T>>> prepareCond(PyObject
         return errorCondCreation<T, G>();
     }
 
-    G cappa_coeff_minus_1 = (domain.right() + domain.getStep() - domain.left()) / (G(2.)*equation::getPI<G>());
+    G kappa = (domain.right() + domain.getStep() - domain.left()) / (G(2.)*equation::getPI<G>());
 
     Py_ssize_t psize = PyList_Size(cond_pylist);
     uint cond_count(psize);
@@ -564,8 +560,8 @@ std::pair<uint, std::vector<operators::BoundaryCond<G, T>>> prepareCond(PyObject
         
 
         operators::BoundaryCond<G, T> cond(op_info.second.first,
-                                           cappa_coeff_minus_1 * (loc.second - domain.left()), 
-                                           value.second, op_info.second.second); // Terrific constructions
+                                           (loc.second - domain.left()) / kappa, 
+                                           value.second * T(std::pow(kappa, G(op_info.second.second.size()))), op_info.second.second); // Terrific constructions
         conditions.push_back(cond);
     }
     return std::make_pair(1, conditions);
@@ -682,11 +678,11 @@ std::pair<uint, std::vector<T>> getParamsFromSolution(const array::Array<T>& val
                                                       const prod::Domain1D<G>& domain)
 {
     array::Array<T> temp_params, parameters(0), values_periodized = values; 
-    array::Array<T> tmatched_grid = array::matchTypes<T, G>(domain.getGrid());
+    array::Array<T> tmatched_grid = array::matchTypes<T, G>(domain.getGrid(true));
     
     luint dsize = domain.size(true);
     if (freq_num <= 0 || freq_num > dsize)
-        freq_num = domain.size();
+        freq_num = domain.size(true);
 
     if (freq_num % 2 == 1)
         freq_num += 1;
@@ -696,7 +692,7 @@ std::pair<uint, std::vector<T>> getParamsFromSolution(const array::Array<T>& val
     {
         poly_coeffs_inv_order.at(pidx) = (getFDDerivative(values, domain, false, eq_order - pidx) -
                                           getFDDerivative(values, domain, true,  eq_order - pidx)) /
-                                        (domain.right() - domain.left());
+                                         (domain.right(true) - domain.left());
 
         for (uint subidx = 0; subidx < pidx; subidx++)
         {
@@ -714,7 +710,7 @@ std::pair<uint, std::vector<T>> getParamsFromSolution(const array::Array<T>& val
     std::reverse(poly_coeffs_inv_order.begin(), poly_coeffs_inv_order.end());
     temp_params.from_vector(poly_coeffs_inv_order);
 
-    array::Array<T> fftcomp = fourier::fft<T>(values_periodized.get_slice(std::make_tuple(0, -2, 1))) / T(dsize); // Check types & misc info
+    array::Array<T> fftcomp = fourier::fft<T>(values_periodized.get_slice(std::make_tuple(0, -1, 1))) / T(dsize); // Check types & misc info
 
     parameters.append(fftcomp.get_slice(std::make_tuple(0, luint(freq_num/2), 1)));
     parameters.append(fftcomp.get_slice(std::make_tuple(dsize - luint(freq_num/2), dsize, -1)));
@@ -780,7 +776,6 @@ std::pair<uint, std::vector<T>> parseAprioriSolution(PyObject* apriori_sol,
 extern "C" {
 #endif
 
-// PyObject* gallite_solve(PyObject *self, PyObject *args) // PyListObject* equation, PyObject* grid, PyObject* conditions static  __declspec(dllimport) 
 PyObject* galliteSolve(PyObject *pyequation, PyObject *pygrid, PyObject *pyconditions, 
                        PyObject *parameter_dict, PyObject *apriori_solution_info) // , PyObject *reference_solution_info
 {
@@ -851,9 +846,11 @@ PyObject* galliteSolve(PyObject *pyequation, PyObject *pygrid, PyObject *pycondi
 
     std::cout << "Condidtions initialized!\n";
 
-    G cappa_coeff = G(2.) * equation::getPI<G>() / (domain.right() - domain.left()); // + domain.getStep()
-    array::Array<G> corr_grid = (domain.grid - domain.grid.at(0)) * cappa_coeff;
-    domain = prod::Domain1D<G>(corr_grid, legendre_poly_ord, true);
+    G cappa_coeff = G(2.) * equation::getPI<G>() / (domain.right() + domain.getStep() - domain.left()); // + domain.getStep()
+    array::Array<G> corr_grid = (domain.grid - domain.left()) * cappa_coeff;
+    domain = prod::Domain1D<G>(corr_grid, legendre_poly_ord, false);
+    if ((domain.size(true) & (domain.size(true) - 1)) != 0)
+        throw std::runtime_error("FFT grid size domain.size(true) must be a power of 2!");    
     std::cout << "Corrected domain: from " << domain.left() << " to " << domain.right() << '\n';
     std::cout << "Diff: " << domain.getStep() << " vs " << (domain.right(true) - domain.left()) / G(domain.size(true)) << '\n';
 
@@ -862,6 +859,24 @@ PyObject* galliteSolve(PyObject *pyequation, PyObject *pygrid, PyObject *pycondi
 
     domain.setFreqs(freqs_init);
 
+// For N = 2^m input points on [a, b]:
+    if (!(domain.size(true) == grid.second.size()))
+        throw std::runtime_error("Assertion 0 failed"); // FFT length = N (power of 2)
+    if (!(domain.size(false) == grid.second.size() + 1))
+        throw std::runtime_error("Assertion 1 failed"); // Closed grid = N + 1 nodes
+    if (!(std::abs(domain.left() - G(0)) < G(1e-12)))
+        throw std::runtime_error("Assertion 2 failed"); // tau_0 == 0
+    if (!(std::abs(domain.right(false) - G(2) * equation::getPI<G>()) < G(1e-12)))
+        throw std::runtime_error("Assertion 3 failed"); // tau_N == 2*pi
+    if (!(std::abs(domain.right(true) + domain.getStep() - G(2) * equation::getPI<G>()) < G(1e-12))) 
+        throw std::runtime_error("Assertion 4 failed"); // tau_{N-1} + delta == 2*pi
+    if (!(std::abs(G(domain.size(true)) * domain.getStep() - G(2) * equation::getPI<G>()) < G(1e-12))) 
+        throw std::runtime_error("Assertion 5 failed"); // N * delta == 2*pi
+
+    std::cout << "Sanity checks safely passed!";
+    // And frequencies satisfy:
+    // 2 * PI * freqs[k] == k  (exact integer for k = 0, 1, ..., N/2-1, -N/2, ..., -1)
+    
     // TODO: specify variables and orders from objects
 
     integrate::Integrate<T, G> integrator(equations.second,
@@ -899,7 +914,7 @@ PyObject* galliteSolve(PyObject *pyequation, PyObject *pygrid, PyObject *pycondi
 
     integrator.solve(epochs_max, levenberg_marquardt, armijo_on); // Maybe, use N-R solve method to set custom termination precision
     
-    std::map<uint, std::pair<array::Array<T>, array::Array<T>>> solution_arrays = integrator.getSplitSolutions(domain.grid);
+    std::map<uint, std::pair<array::Array<T>, array::Array<T>>> solution_arrays = integrator.getSplitSolutions(domain.getGrid(true));
 
     Py_ssize_t solutions_components = solution_arrays.size();
 

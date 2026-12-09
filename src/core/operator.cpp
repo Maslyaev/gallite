@@ -5,18 +5,16 @@
 #include <string>
 #include <tuple>
 
+#include "types.hpp"
+
 #include "array/array.hpp"
 
 #include "core/operator.hpp"
 
-typedef unsigned int uint;
-typedef long unsigned int luint;
-
-typedef std::complex<float> complexf;
-typedef std::complex<double> complexd;
-typedef std::complex<long double> complexdd;
 
 namespace gallite::operators{
+
+using namespace gallite::types;
 
 template <typename GridType, typename ValType>
 BoundaryCond<GridType, ValType>::BoundaryCond(){}

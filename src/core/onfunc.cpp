@@ -10,30 +10,16 @@
 #include <type_traits>
 #include <memory>
 
+#include "types.hpp"
+
 #include "pythontools/pythonmisc.hpp"
 #include "core/onfunc.hpp"
 
-typedef unsigned int uint;
-typedef long unsigned int luint;
-
-typedef std::complex<float> complexf;
-typedef std::complex<double> complexd;
-typedef std::complex<long double> complexdd;
-
-// #ifndef complexf
-// #define complexf std::complex<float>
-// #endif
-
-// #ifndef complexd
-// #define complexd std::complex<double>
-// #endif
-
-// #ifndef complexdd
-// #define complexdd std::complex<long double>
-// #endif
 
 namespace gallite::onfunc
 {
+
+using namespace gallite::types;
 
 template <typename T>
 const std::function<T(T)> mapUfuncsCallable(const char *name)

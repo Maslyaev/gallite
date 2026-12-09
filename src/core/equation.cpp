@@ -12,6 +12,8 @@
 
 #include <iostream>
 
+#include "types.hpp"
+
 #include "core/equation.hpp"
 #include "core/operator.hpp"
 
@@ -22,24 +24,13 @@
 #include "basisfunc/basis.hpp"
 #include "basisfunc/fourier.hpp"
 
-typedef unsigned int uint;
-// typedef long int lint;
-typedef long unsigned int luint;
-// typedef std::tuple<lint, lint> index2d;
-
-typedef std::complex<float> complexf;
-typedef std::complex<double> complexd;
-typedef std::complex<long double> complexdd;
-
-#ifndef UNUSED
-#define UNUSED(x) (void)(x)
-#endif
 
 namespace gallite::equation{
 
 using std::pair;
 using std::map;
 using array::Array;
+using namespace gallite::types;
 
 constexpr long double PI = 3.14159265358979323846;
 
@@ -48,14 +39,6 @@ T getPI()
 {
     return static_cast<T> (PI);
 }
-
-#ifndef PARAMREF
-#define PARAMREF(T) std::vector<std::reference_wrapper<T>>
-#endif
-
-#ifndef PARAMARR
-#define PARAMARR(T) Array<T>
-#endif
 
 template <typename RangeType>
 std::vector<RangeType> cartprod_by_elem(std::vector<RangeType> const &r1, RangeType const &r2)
@@ -120,7 +103,7 @@ ParamInitializer<T, G>::ParamInitializer(luint param_count, uint var_name, const
 
         else if (dirichlet_bc.size() == 2)
         {
-            Array<T> interp_vals = array::linspace<T>(0, 1, dsize);
+            Array<T> interp_vals = array::linspace<T>(0, 1, dsize, true);
             for (auto it = interp_vals.begin(); it != interp_vals.end(); ++it)
             {
                 *it = (T(1.) - *it) * dirichlet_bc.at(0).value + *it * dirichlet_bc.at(1).value;
@@ -477,7 +460,7 @@ EquationIndepPart<T, G>::EquationIndepPart(){}
 template <typename T, typename G>
 EquationIndepPart<T, G>::EquationIndepPart(std::vector<Term<T, G>*> terms, const prod::Domain1D<G>& domain, luint n_freq)
 {
-    if (n_freq == 0 || n_freq > domain.size())
+    if (n_freq == 0 || n_freq > domain.size(true))
         n_freq = domain.size(true);
 
     elementary_callables.reserve(terms.size());
@@ -666,7 +649,7 @@ void UnreducedPart<T, G>::update() // Recalculate FFT, based on the new paramete
 
         for (luint p_idx = 0; p_idx < grad_funcs.size(); p_idx++)
         {
-            fft_comp_full = this->grad_funcs.at(p_idx).apply(domain.grid);
+            fft_comp_full = this->grad_funcs.at(p_idx).apply(domain.getGrid(true));
 
             // std::cout << "------------------------ grad_fft_comp before fft at " << p_idx << " ------------------------\n";
             // fft_comp_full.numpyOutput();       
@@ -959,7 +942,8 @@ template <typename T, typename G>
 pair<T, std::vector<T>> 
     Equation<T, G>::getCParamMultipliers(const map<uint, fourier::CorrectedFourierSeries<T, G>>& series,
                                          const std::vector<std::vector<pair<uint, luint>>>& keys,
-                                         G left, G right) const // int loc_idx, bool total_consistency
+                                         G left, G right, // TODO: refactor left & right into ints and get pos from domain
+                                         const prod::Domain1D<G>& domain) const // int loc_idx, bool total_consistency
 {
     // This method differs from the getODParamMultipliers only by absence of Fourier domain integration
 
@@ -1074,7 +1058,7 @@ pair<T, std::vector<T>>
         for (term_idx = 0; term_idx < eval_func_exp_part.size(); term_idx++)
         {
             right_sum += eval_func_coeff_part.at(term_idx).first * eval_func_exp_part.at(term_idx)(right)*
-                         eval_func_coeff_part.at(term_idx).second(std::make_pair(1, 0));
+                         eval_func_coeff_part.at(term_idx).second(std::make_pair(domain.size()-1, 0));
 
             left_sum += eval_func_coeff_part.at(term_idx).first * eval_func_exp_part.at(term_idx)(left)*
                         eval_func_coeff_part.at(term_idx).second(std::make_pair(0, 0));

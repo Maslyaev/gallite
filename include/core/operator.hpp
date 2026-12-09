@@ -7,11 +7,14 @@
 #include <string>
 #include <tuple>
 
+#include "types.hpp"
+
 #include "array/array.hpp"
 
-typedef unsigned int uint;
 
 namespace gallite::operators{
+
+using namespace gallite::types;
 
 enum class CondType{
     Operator,

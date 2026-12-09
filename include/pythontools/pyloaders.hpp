@@ -6,11 +6,15 @@
 
 #include <Python.h>
 
-#include <array/array.hpp>
+#include "types.hpp"
+
+#include "array/array.hpp"
 
 
 namespace gallite::pyloaders
 {
+
+using namespace gallite::types;
 
 // extern PyObject *PyZero, *PyOne; // = PyLong_FromLong(0), = PyLong_FromLong(1)
 

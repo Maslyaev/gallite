@@ -2,23 +2,22 @@
 
 #include <cstdlib>
 #include <cstddef>
-// #include <initializer_list>
 #include <vector>
 
+#include "types.hpp"
 #include "array/array.hpp"
 
-typedef long unsigned int luint;
-
-// #ifndef luint
-// #define luint long unsigned int
-// #endif
 
 namespace gallite::linalg
 {
 
+using namespace gallite::types;
+
 class linalg_exception : public std::runtime_error
 {
 public:
+   using std::runtime_error::runtime_error;
+
    explicit linalg_exception(const std::string& msg);
 
    virtual ~linalg_exception() throw();
@@ -29,8 +28,8 @@ private:
    std::string msg_;
 };
 
-template <typename T, typename G>
-G norm(const array::Array<T>& A, int ord);
+// template <typename T, typename G>
+// G norm(const array::Array<T>& A, int ord);
 
 // array::Array<luint> formPMatrix(array::Array<luint> p);
 

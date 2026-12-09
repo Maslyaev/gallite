@@ -7,21 +7,15 @@
 #include <iostream>
 #include <functional>
 
+#include "types.hpp"
+
 #include "array/array.hpp"
 #include "array/linalg.hpp"
 
-#ifndef UNUSED
-#define UNUSED(x) (void)(x)
-#endif
-
-typedef long int lint;
-typedef long unsigned int luint;
-
-typedef std::complex<float> complexf;
-typedef std::complex<double> complexd;
-typedef std::complex<long double> complexdd;
 
 namespace gallite::linalg{
+
+using namespace gallite::types;
 
 linalg_exception::linalg_exception(const std::string& msg)
     : std::runtime_error(msg)
@@ -87,10 +81,15 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Arr
 
         if (permute_k >= 0)
         {
+            // Check, if permute_pow *= -1 is really neccessary here, if permute_k == idx_k
             permute_pow *= -1;
 
-            P.swap(permute_k, idx_k, 0);
-            A.swap(permute_k, idx_k, 0);
+            if (permute_k != static_cast<lint>(idx_k))
+            {
+                corr.swap(permute_k, idx_k, 0);
+                P.swap(permute_k, idx_k, 0);
+                A.swap(permute_k, idx_k, 0);
+            }
         }
         else
         {
@@ -138,54 +137,50 @@ std::tuple<array::Array<T>, array::Array<T>, array::Array<luint>> lup(array::Arr
 
 
 template <typename T>
-array::Array<T> diagScaling(array::Array<T>& A, array::Array<T>& b) // , array::Array<T>, array::Array<T>>
+array::Array<T> diagScaling(array::Array<T>& A, array::Array<T>& b)
 {
-    /// Returning values and in-place modification just in case,,,
-    std::function<T(T)> sqrt = [](T input){return std::sqrt(input);};
-    std::function<T(T)> abs  = [](T input){return std::abs(input);};
+    if (A.ndim != 2)
+        throw std::runtime_error("Only a square matrix can be scaled here, got non-2D array.");
+    if (A.shape[0] != A.shape[1])
+        throw std::runtime_error("Only a square matrix can be scaled here. NRows and NCols mismatch.");
 
-    array::Array<T> D = array::diag<T>(A);
-    D = D.apply(abs).apply(sqrt);
-    D = D + T(1e-12);
-    D = T(1.0) / D;
-    D = array::diag(D);
+    const luint n = A.shape[0];
+    if (b.size() != n)
+        throw std::runtime_error("Dimension mismatch between A and b in diagScaling.");
 
-    A = (D.mmprod(A)).mmprod(D);
-    b = array::mvprod(D, b);
-    return D; //std::make_tuple(A, b, );
+    array::Array<T> d(n);
+    for (luint i = 0; i < n; i++)
+    {
+        auto diag_mag = std::sqrt(std::abs(A.vals[i * n + i]));
+        d.vals[i] = T(1.0) / (T(diag_mag) + T(1e-12));
+    }
+
+    for (luint i = 0; i < n; i++)
+    {
+        const T d_i = d.vals[i];
+        b.vals[i] *= d_i;
+
+        T* row = A.vals.data() + i * n;
+        for (luint j = 0; j < n; j++)
+        {
+            row[j] *= d_i * d.vals[j];
+        }
+    }
+
+    return d;
 }
 
-// template <typename T>
-// std::tuple<array::Array<T>, array::Array<T>, array::Array<T>> rcRuizScaling(const array::Array<T>& A, const array::Array<T>& b)
-// {
-
-// }
-
-// array::Array<luint> formPMatrix(array::Array<luint> p)
-// {
-//     std::vector<luint> shape = {p.size(), p.size()};
-//     array::Array<luint> result = array::zeros<luint>(shape);
-
-//     for (luint idx = 0; idx < shape.at(0); idx++)
-//         result.at({idx, p.at(idx)}) = 1;
-    
-//     return result;
-// }
 
 template <typename T>
 array::Array<T> solve(array::Array<T> A, array::Array<T> b){
     // Solve system Ax = b, using lup-algorithm
 
-    // A.numpyOutput();
-    array::Array<T> D = diagScaling<T>(A, b); // std::tie(A, b, D)
+    array::Array<T> D = diagScaling<T>(A, b);
 
-    // A.numpyOutput();
     auto [L, U, P] = lup<T>(A);
 
     if (L.shape[0] != b.size())
-    {
         throw linalg_exception("Dims of matrix A and b mismatch, no solution can be produced.");
-    }
 
     luint n = L.shape[0];
     array::Array<T> x{n};
@@ -196,20 +191,18 @@ array::Array<T> solve(array::Array<T> A, array::Array<T> b){
     {
         if (idx_i == 0)
         {
-            y.at(idx_i) = b.at(P.at(idx_i)); // [idx_i] Ugly!
+            y.at(idx_i) = b.at(P.at(idx_i)); 
         }
         else
         {
             T subst_sum(0);
             luint idx_j;
-
-            // #pragma omp parallel for reduction(+ : subst_sum)// pragma private(idx_j) public(y, L, idx_i)
-            // #pragma pragma omp for reduction(+ : subst_sum)                       
+                  
             for (idx_j = 0; idx_j < idx_i; idx_j++)
             {
                 subst_sum += y.at(idx_j) * L.at({idx_i, idx_j});
             }
-            y.at(idx_i) = b.at(P.at(idx_i)) - subst_sum; // Ugly!
+            y.at(idx_i) = b.at(P.at(idx_i)) - subst_sum;
         }
     }
 
@@ -223,27 +216,21 @@ array::Array<T> solve(array::Array<T> A, array::Array<T> b){
         else
         {
             T subst_sum(0.);
+            T subst_part(0.); 
 
-            #pragma omp parallel
+            for (luint idx_j = idx_i+1; idx_j < n; idx_j++)
             {
-                T subst_part(0.); 
-                #pragma omp for
-                for (luint idx_j = idx_i+1; idx_j < n; idx_j++)
-                {
-                    subst_part += U.at({idx_i, idx_j}) * x.at(idx_j);
-                } 
+                subst_part += U.at({idx_i, idx_j}) * x.at(idx_j);
+            } 
 
-                #pragma omp critical
-                {
-                    subst_sum += subst_part;
-                }
+            {
+                subst_sum += subst_part;
             }
             x.at(idx_i) = (y.at(idx_i) - subst_sum) / U.at({idx_i, idx_i});
 
         }
     }
-    // std::cout << "Reached mvprod\n";
-    return array::mvprod(D, x);
+    return D * x;
     // return x; // array::mvprod(D, x);
 }
 

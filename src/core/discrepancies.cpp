@@ -6,20 +6,17 @@
 #include <iostream>
 #include <cmath>
 
+#include "types.hpp"
+
 #include "array/array.hpp"
 #include "core/equation.hpp"
 
 #include "core/discrepancies.hpp"
 
-typedef unsigned int uint;
-typedef long unsigned int luint;
-
-typedef long double ldouble;
-typedef std::complex<float> complexf;
-typedef std::complex<double> complexd;
-typedef std::complex<long double> complexdd;
 
 namespace gallite::discrepancies{
+
+using namespace gallite::types;
 
 #ifndef unred_info_tuple
 #define unred_info_tuple(G) std::tuple<bool, bool, luint, std::pair<G, G>>
@@ -30,9 +27,6 @@ namespace gallite::discrepancies{
 //                                   3 - long unsigned int, number of FFT comp, if 1st is false, it does not matter
 //                                   4 - G, location of unreduced part evaluation
 
-#ifndef PARAMARR
-#define PARAMARR(T) array::Array<T>
-#endif
 
 template <typename T, typename G>
 EvalFunc<T, G>::EvalFunc(){}
@@ -267,12 +261,14 @@ ConsistencyDiscrepancy<T, G>::ConsistencyDiscrepancy(){}
 
 template <typename T, typename G>
 ConsistencyDiscrepancy<T, G>::ConsistencyDiscrepancy(const std::map<uint, fourier::CorrectedFourierSeries<T, G>>& series,
-                                                     const equation::Equation<T, G>& input_equation, std::pair<G, G> loc)
+                                                     const equation::Equation<T, G>& input_equation, std::pair<G, G> loc,
+                                                     const prod::Domain1D<G>& domain)
 {
     this->constructParamIdxs(series);
 
     this->parameters_keys = input_equation.getParametersKeys();
-    auto precalc = input_equation.getCParamMultipliers(series, this->parameters_keys, loc.first, loc.second);
+    auto precalc = input_equation.getCParamMultipliers(series, this->parameters_keys, 
+                                                       loc.first, loc.second, domain);
     this->precalculated_additive     = precalc.first;
     this->precalculated_multipliers  = precalc.second;
 

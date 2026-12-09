@@ -3,10 +3,11 @@
 # add_subdirectory(gallite)
 
 set(ARRAY_HDR
+    "array/kahan.hpp"  
     "array/array.hpp"
     "array/linalg.hpp"
     "array/optimize.hpp"
-    "array/precond.hpp"  
+    "array/precond.hpp"
     )
 
 set(BASIS_HDR
@@ -30,6 +31,7 @@ set(PYTHON_HDR
     )
 
 set(ROOT_HDR
+    "types.hpp"
     "gallite.hpp"
     )
 

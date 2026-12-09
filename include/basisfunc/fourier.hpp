@@ -7,20 +7,15 @@
 #include <vector>
 #include <tuple>
 
+#include "types.hpp"
 #include "array/array.hpp"
 #include "basisfunc/basis.hpp"
 #include "basisfunc/prod.hpp"
 
-#ifndef DEFFUNC
-#define DEFFUNC(T) std::function<T(T)>
-#endif
-
-typedef unsigned int uint;
-typedef long unsigned int luint;
 
 namespace gallite::fourier{
 
-// using std::vector;
+using namespace gallite::types;
 
 #define PARAMREF(T) std::vector<std::reference_wrapper<T>>
 

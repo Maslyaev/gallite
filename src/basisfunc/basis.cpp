@@ -6,29 +6,15 @@
 #include <type_traits>
 #include <iostream>
 
+#include "types.hpp"
+
 #include "array/array.hpp"
 #include "basisfunc/basis.hpp"
 
-typedef unsigned int uint;
-
-typedef std::complex<float> complexf;
-typedef std::complex<double> complexd;
-typedef std::complex<long double> complexdd;
-
-
-// #ifndef complexf
-// #define complexf std::complex<float>
-// #endif
-
-// #ifndef complexd
-// #define complexd std::complex<double>
-// #endif
-
-// #ifndef complexdd
-// #define complexdd std::complex<long double>
-// #endif
 
 namespace gallite::basisfunc{
+
+using namespace gallite::types;
 
 constexpr long double PI = 3.14159265358979323846;
 

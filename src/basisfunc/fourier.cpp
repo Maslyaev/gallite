@@ -10,39 +10,22 @@
 #include <vector>
 #include <cmath>
 
-#include "basisfunc/fourier.hpp"
+#include "types.hpp"
+
 #include "array/array.hpp"
+
+#include "basisfunc/fourier.hpp"
 #include "basisfunc/basis.hpp"
 #include "basisfunc/prod.hpp"
-
-typedef unsigned int uint;
-typedef long unsigned int luint;
-
-typedef std::complex<float> complexf;
-typedef std::complex<double> complexd;
-typedef std::complex<long double> complexdd;
-
-#ifndef UNUSED
-#define UNUSED(x) (void)(x)
-#endif
-
-#ifndef PARAMREF
-#define PARAMREF(T) std::vector<std::reference_wrapper<T>>
-#endif
-
-#ifndef DEFFUNC
-#define DEFFUNC(T) function<T(T)>
-#endif
 
 
 namespace gallite::fourier{
 
-// using std::vector;
+using namespace gallite::types;
 using std::function;
 
 constexpr complexdd I1(0., 1.);
 
-// static const complexd I1()
 template <typename T>
 T getI1()
 {
@@ -324,7 +307,7 @@ array::Array<T> performIFFT(array::Array<T> f, luint n_freq, luint s){ //  = 1
 template <typename T, typename G>
 array::Array<T> fourierCoeffToIntegration(array::Array<T> fourier_coeffs, const prod::Domain1D<G>& domain)
 {
-    return fourier_coeffs * static_cast<T> ((domain.right() - domain.left())/G(domain.size()));
+    return fourier_coeffs * static_cast<T> ((domain.right() - domain.left())/G(domain.size(true)));
 }
 
 

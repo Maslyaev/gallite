@@ -4,42 +4,25 @@
 #include <complex>
 #include <typeinfo>
 
+#include "types.hpp"
+
 #include "array/array.hpp"
 #include "array/optimize.hpp"
 
 #include "../tester.hpp"
 
-#ifndef complexf
-#define complexf std::complex<float>
-#endif
-
-#ifndef complexd
-#define complexd std::complex<double>
-#endif
-
-#ifndef complexdd
-#define complexdd std::complex<long double>
-#endif
-
 using namespace gallite::array;
 using namespace gallite::optimize;
 
-#ifndef UNUSED
-#define UNUSED(x) (void)(x)
-#endif
+using namespace gallite::types;
 
-// template <typename T>
-// T getEps()
-// {
-//     return static_cast<>
-// }
 
 template <typename T>
 void runOptimizeTest()
 {
     // Testing initital position generation 
 
-    T eps = static_cast<T> (1E-6); 
+    real_type_t<T> eps = 1E-6; 
 
     int legendre_poly_ord = 5;
     Array<T> legendre_positions(legendre_poly_ord);
